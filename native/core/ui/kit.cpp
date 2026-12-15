@@ -51,6 +51,8 @@ struct NoHalo {
     Canvas& c;
     bool was;
     NoHalo(Canvas& canvas, bool off) : c(canvas), was(canvas.halo) { c.halo = was && !off; }
+    NoHalo(const NoHalo&) = delete;
+    NoHalo& operator=(const NoHalo&) = delete;
     ~NoHalo() { c.halo = was; }
 };
 
@@ -119,16 +121,16 @@ void Button(Canvas& c, const Theme& t, D2D1_RECT_F r, const std::wstring& label,
         c.Text(label, D2D1::RectF(x, r.top, x + textW + 1, r.bottom), size, ink);
 }
 
-void IconButton(Canvas& c, const Theme& t, D2D1_POINT_2F o, float diameter, Icon icon, Style style, const State& s)
+void IconButton(Canvas& c, const Theme& t, D2D1_POINT_2F centre, float diameter, Icon icon, Style style, const State& s)
 {
     const float r = diameter / 2;
     if (style == Style::Raised && !s.disabled)
-        c.Circle(o.x, o.y + 1, r + 1.5f, D2D1::ColorF(0, 0, 0, 0.16f));
-    c.Circle(o.x, o.y, r, Face(t, style, s));
+        c.Circle(centre.x, centre.y + 1, r + 1.5f, D2D1::ColorF(0, 0, 0, 0.16f));
+    c.Circle(centre.x, centre.y, r, Face(t, style, s));
     const NoHalo plain(c, style == Style::Accent || style == Style::Raised || style == Style::OnAccent || s.selected);
     const float k = 1 - (1 - design::kControlIconButtonPressScale) * s.press;
-    c.BeginGroup(1, k, o.x, o.y);
-    c.Icon(icon, D2D1::RectF(o.x - r, o.y - r, o.x + r, o.y + r), IconFor(diameter), Ink(t, style, s, t.text));
+    c.BeginGroup(1, k, centre.x, centre.y);
+    c.Icon(icon, D2D1::RectF(centre.x - r, centre.y - r, centre.x + r, centre.y + r), IconFor(diameter), Ink(t, style, s, t.text));
     c.EndGroup();
 }
 

@@ -40,6 +40,12 @@ std::wstring EngineBucketKey(std::wstring_view instance)
 } // namespace
 
 struct SystemMonitor::Impl {
+    Impl() = default;
+    Impl(const Impl&) = delete;
+    Impl& operator=(const Impl&) = delete;
+    Impl(Impl&&) = delete;
+    Impl& operator=(Impl&&) = delete;
+
     PDH_HQUERY query = nullptr;
     PDH_HCOUNTER gpuCounter = nullptr;
     std::vector<BYTE> buffer;
@@ -92,7 +98,7 @@ struct SystemMonitor::Impl {
                 buffer.resize(bytes);
             st = PdhGetFormattedCounterArrayW(gpuCounter, PDH_FMT_DOUBLE, &bytes, &count, reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buffer.data()));
         }
-        if (st != ERROR_SUCCESS || count == 0)
+        if (st != static_cast<PDH_STATUS>(ERROR_SUCCESS) || count == 0)
             return -1;
         const auto* items = reinterpret_cast<const PDH_FMT_COUNTERVALUE_ITEM_W*>(buffer.data());
         std::unordered_map<std::wstring, double> buckets;
