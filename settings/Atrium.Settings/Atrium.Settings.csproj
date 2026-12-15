@@ -34,7 +34,7 @@
     <Content Include="..\..\tools\Update.ps1" Link="Update.ps1" CopyToOutputDirectory="PreserveNewest" />
     <!-- WinUI component only: the metapackage would also ship AI/ML/Search/Widgets
          (onnxruntime, DirectML, ...) in a self-contained build. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.4" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <!-- Device-independent paths clip the platform acrylic without replacing its material. -->
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
   </ItemGroup>
