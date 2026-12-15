@@ -750,8 +750,8 @@ TEST(QueryEngineTest, PinyinInitialsFullPinyinPolyphonesAndUmlautMatching)
 TEST(QueryEngineTest, TypoFallbackHandlesSingleEditAndTranspositionWhenExactHitsAreScarce)
 {
     EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"kernel32", L"kerenl32"));  // transposition
-    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"TO", L"atrum"));       // deletion in query
-    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"TO", L"atriuum"));     // insertion in query
+    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"notepad", L"notepd"));    // deletion in query
+    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"notepad", L"notepadd"));  // insertion in query
     EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"kernel32", L"kernal32"));  // substitution
     EXPECT_FALSE(IsDamerauDistanceAtMostOne(L"kernel32", L"kernxx32")); // distance 2
 
@@ -761,8 +761,8 @@ TEST(QueryEngineTest, TypoFallbackHandlesSingleEditAndTranspositionWhenExactHits
     store.Upsert(12, 11, L"kernel32.dll", 0);
     store.Upsert(13, 11, L"kernel32base.dll", 0);
     store.Upsert(20, kRootFrn, L"Projects", kFlagFolder);
-    store.Upsert(21, 20, L"TO.exe", 0);
-    store.Upsert(22, 20, L"to-desktop", kFlagFolder);
+    store.Upsert(21, 20, L"notepad.exe", 0);
+    store.Upsert(22, 20, L"notepad-desktop", kFlagFolder);
 
     QueryContext ctx;
     ctx.enforcePrivacy = false;
@@ -773,11 +773,11 @@ TEST(QueryEngineTest, TypoFallbackHandlesSingleEditAndTranspositionWhenExactHits
     EXPECT_EQ(k32.items[0].path, L"C:\\Windows\\System32\\kernel32.dll");
     EXPECT_EQ(k32.items[1].path, L"C:\\Windows\\System32\\kernel32base.dll");
 
-    // Deletion: "atrum" finds TO.exe (stem) and to-desktop (prefix).
-    const SearchResult atrum = ExecuteQuery(store, L"atrum", ctx);
-    ASSERT_EQ(atrum.items.size(), 2u);
-    EXPECT_EQ(atrum.items[0].path, L"C:\\Projects\\TO.exe");
-    EXPECT_EQ(atrum.items[1].path, L"C:\\Projects\\to-desktop");
+    // Deletion: "notepd" finds notepad.exe (stem) and notepad-desktop (word).
+    const SearchResult notepd = ExecuteQuery(store, L"notepd", ctx);
+    ASSERT_EQ(notepd.items.size(), 2u);
+    EXPECT_EQ(notepd.items[0].path, L"C:\\Projects\\notepad.exe");
+    EXPECT_EQ(notepd.items[1].path, L"C:\\Projects\\notepad-desktop");
 
     // Substitution: "kernal32" finds kernel32.dll.
     const SearchResult subst = ExecuteQuery(store, L"kernal32", ctx);
@@ -1040,8 +1040,8 @@ TEST(FrecencyStoreTest, ComputesDecayingBoostEnforcesBoundPersistsAndIsolatesPer
     const std::wstring sidBob = L"S-1-5-21-111-222-1002";
     {
         FrecencyManager mgr(root.wstring());
-        mgr.NoteOpened(sidAlice, L"D:\\Projects\\to-desktop\\", kNowTime - 1 * kHourTicks);
-        mgr.NoteOpened(sidAlice, L"d:/projects/to-desktop", kNowTime);
+        mgr.NoteOpened(sidAlice, L"D:\\Projects\\notepad-desktop\\", kNowTime - 1 * kHourTicks);
+        mgr.NoteOpened(sidAlice, L"d:/projects/notepad-desktop", kNowTime);
         EXPECT_EQ(mgr.SnapshotForSid(sidBob), nullptr);
         EXPECT_TRUE(std::filesystem::exists(mgr.FilePathForSid(sidAlice)));
         EXPECT_FALSE(std::filesystem::exists(mgr.FilePathForSid(sidBob)));
@@ -1067,9 +1067,9 @@ TEST(FrecencyStoreTest, ComputesDecayingBoostEnforcesBoundPersistsAndIsolatesPer
     store.Upsert(10, kRootFrn, L"Users", kFlagFolder);
     store.Upsert(11, 10, L"Alice", kFlagFolder);
     store.Upsert(12, 11, L"Documents", kFlagFolder);
-    store.Upsert(13, 12, L"to_notes.txt", kFlagHasMetadata, 512, kNowTime - 1 * kHourTicks);
+    store.Upsert(13, 12, L"notepad_notes.txt", kFlagHasMetadata, 512, kNowTime - 1 * kHourTicks);
     store.Upsert(20, kRootFrn, L"Projects", kFlagFolder);
-    store.Upsert(21, 20, L"to-desktop", kFlagFolder | kFlagHasMetadata, 0, kNowTime - 5 * kDayTicks);
+    store.Upsert(21, 20, L"notepad-desktop", kFlagFolder | kFlagHasMetadata, 0, kNowTime - 5 * kDayTicks);
 
     QueryContext ctx;
     ctx.userProfileDir = L"D:\\Users\\Alice";
@@ -1077,15 +1077,15 @@ TEST(FrecencyStoreTest, ComputesDecayingBoostEnforcesBoundPersistsAndIsolatesPer
     ctx.nowFileTime = kNowTime;
 
     // Without frecency (or for Bob): Documents\to_notes.txt wins via +6000 user-primary boost.
-    const SearchResult baseline = ExecuteQuery(store, L"atriu", ctx);
+    const SearchResult baseline = ExecuteQuery(store, L"notepa", ctx);
     ASSERT_EQ(baseline.items.size(), 2u);
-    EXPECT_EQ(baseline.items[0].path, L"D:\\Users\\Alice\\Documents\\to_notes.txt");
+    EXPECT_EQ(baseline.items[0].path, L"D:\\Users\\Alice\\Documents\\notepad_notes.txt");
 
-    // With Alice's frecency snapshot: D:\Projects\to-desktop jumps to #1.
+    // With Alice's frecency snapshot: D:\Projects\notepad-desktop jumps to #1.
     ctx.frecency = aliceSnap;
-    const SearchResult boosted = ExecuteQuery(store, L"atriu", ctx);
+    const SearchResult boosted = ExecuteQuery(store, L"notepa", ctx);
     ASSERT_EQ(boosted.items.size(), 2u);
-    EXPECT_EQ(boosted.items[0].path, L"D:\\Projects\\to-desktop");
+    EXPECT_EQ(boosted.items[0].path, L"D:\\Projects\\notepad-desktop");
     EXPECT_GT(boosted.items[0].score, boosted.items[1].score);
 
     std::error_code ec;
