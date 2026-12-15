@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(atrium_native VERSION 3.3.0 LANGUAGES CXX RC)
+project(atrium_native VERSION 1.1.0 LANGUAGES CXX RC)
 option(ATRIUM_DEVELOPMENT "Run without changing installed-app registration or Windows startup" ON)
 option(ATRIUM_ASAN "Build with AddressSanitizer" OFF)
 
