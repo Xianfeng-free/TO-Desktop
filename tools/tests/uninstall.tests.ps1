@@ -521,8 +521,11 @@ function Start-Process {
 
         $first = Invoke-Uninstaller $inst
         if ($first.ExitCode -eq 0) { throw 'Case 6: expected first uninstall attempt to fail while DLL was locked' }
-        if (Test-Path -LiteralPath (Join-Path $inst 'TO.exe')) { throw 'Case 6: expected TO.exe to be deleted before locked DLL' }
-        foreach ($retained in @('Uninstall.ps1', 'package-manifest.json', 'Settings\TO.Settings.dll')) {
+        # Deletion follows case-insensitive path order: with TO naming, "Settings\TO.Settings.dll"
+        # sorts before "TO.exe", so the locked DLL aborts the pass before TO.exe's turn (Atrium-era
+        # naming sorted the core exe first). TO.exe must survive for the retry below.
+        if (!(Test-Path -LiteralPath (Join-Path $inst 'TO.exe') -PathType Leaf)) { throw 'Case 6: expected TO.exe to be retained until retry' }
+        foreach ($retained in @('TO.exe', 'Uninstall.ps1', 'package-manifest.json', 'Settings\TO.Settings.dll')) {
             if (!(Test-Path -LiteralPath (Join-Path $inst $retained) -PathType Leaf)) {
                 throw "Case 6: expected $retained to remain after partial uninstall"
             }
