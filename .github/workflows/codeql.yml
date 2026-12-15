@@ -1,0 +1,83 @@
+name: codeql
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '27 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: windows-2022
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [c-cpp, csharp]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        if: matrix.language == 'csharp'
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Configure MSVC x64
+        if: matrix.language == 'c-cpp'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -property installationPath 2>$null } else { $null }
+          $vcvars = if ($vs) { Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat' } else { $null }
+          if (-not $vcvars -or -not (Test-Path $vcvars)) {
+            throw 'codeql: Visual Studio vcvars64.bat not found'
+          }
+          $before = @{}
+          Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+          $envLines = & cmd /c "`"$vcvars`" >nul && set"
+          if ($LASTEXITCODE) { throw "codeql: vcvars64.bat failed (exit $LASTEXITCODE)" }
+          foreach ($line in $envLines) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              $k = $Matches[1]; $v = $Matches[2]
+              if ($k -ieq 'PATH' -or $before[$k] -cne $v) {
+                "$k=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+              }
+            }
+          }
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: manual
+          queries: security-extended
+      - name: Build native C++ (manual)
+        if: matrix.language == 'c-cpp'
+        shell: pwsh
+        run: |
+          cmake -G Ninja -S native -B native/build/codeql -DCMAKE_BUILD_TYPE=Release -DATRIUM_DEVELOPMENT=OFF -DATRIUM_BUILD_TESTS=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build native/build/codeql
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build C# Settings (manual)
+        if: matrix.language == 'csharp'
+        shell: pwsh
+        run: |
+          dotnet build settings/Atrium.Settings/Atrium.Settings.csproj -c Release -p:UseSharedCompilation=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          category: "/language:${{ matrix.language }}"

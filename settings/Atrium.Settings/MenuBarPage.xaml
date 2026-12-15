@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu bar's page (MainWindow.MenuBar.cs fills it): the strip over the previews' photo, and the apps kept on it. -->
+<UserControl
+    x:Class="Atrium.Settings.MenuBarPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Atrium.Settings">
+
+    <StackPanel Spacing="8">
+        <Border x:Name="MenuBarStage" x:FieldModifier="internal" Height="300" CornerRadius="24" Background="{StaticResource StagePlaceholderBrush}">
+            <Grid>
+                <Border x:Name="MenuBarPreviewStrip" x:FieldModifier="internal" Height="24" VerticalAlignment="Top" CornerRadius="24,24,0,0"
+                        Padding="16,0,16,0">
+                    <Grid>
+                        <StackPanel x:Name="MenuBarPreviewLeft" x:FieldModifier="internal" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" />
+                        <StackPanel x:Name="MenuBarPreviewRight" x:FieldModifier="internal" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Right"
+                                    VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border CornerRadius="24" BorderThickness="1" BorderBrush="#1F000000" IsHitTestVisible="False" />
+            </Grid>
+        </Border>
+        <!-- The apps kept on the menu bar (menuBarApps), chosen in Launchpad, listed as the notification sources are -->
+        <StackPanel Margin="0,16,0,0">
+            <Grid Margin="0,0,0,8">
+                <TextBlock Text="Apps on the menu bar" Style="{StaticResource SectionStyle}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <TextBlock x:Name="MenuBarAppCount" x:FieldModifier="internal" Style="{StaticResource FootnoteStyle}" VerticalAlignment="Center"
+                               Margin="0,0,8,0" Typography.NumeralAlignment="Tabular" />
+                    <Button x:Name="AddAppsButton" x:FieldModifier="internal" Content="Add app…" Style="{StaticResource PrimaryButtonStyle}"
+                            ToolTipService.ToolTip="Choose them in Launchpad. They sit left of the menu bar's entries as in the tray: an app's tray icon, its red dot for news, its clicks and its menu." />
+                </StackPanel>
+            </Grid>
+            <Border x:Name="MenuBarAppsGroup" x:FieldModifier="internal" Style="{StaticResource GroupStyle}">
+                <Grid>
+                    <ListView x:Name="MenuBarAppList" x:FieldModifier="internal" SelectionMode="None" CanReorderItems="True" CanDragItems="True"
+                              AllowDrop="True" ItemContainerStyle="{StaticResource PinItemStyle}" DragItemsCompleted="OnMenuBarAppsDragCompleted"
+                              AutomationProperties.Name="Apps on the menu bar">
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:MenuBarAppVm">
+                                <Grid Padding="16,0,12,0" ColumnSpacing="12" MinHeight="56" Background="Transparent" Loaded="OnLocalizeTemplate">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle Grid.Column="2" Grid.ColumnSpan="2" Height="1" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                               Margin="0,0,-12,0" Fill="{ThemeResource SeparatorBrush}" Visibility="{x:Bind CanUp, Mode=OneWay}" />
+                                    <local:IconView Icon="GripVertical" Size="Sm" VerticalAlignment="Center"
+                                                    Foreground="{ThemeResource InkTertiaryBrush}" />
+                                    <Grid Grid.Column="1" Width="40" Height="40" VerticalAlignment="Center">
+                                        <local:IconView Icon="{x:Bind FallbackIcon}" Size="Lg" Visibility="{x:Bind FallbackVisibility, Mode=OneWay}"
+                                                        Foreground="{ThemeResource InkSecondaryBrush}" />
+                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="32" Height="32" />
+                                    </Grid>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{x:Bind Title, Mode=OneWay}"
+                                               Style="{StaticResource RowTitleStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <local:ListReorderButtons Grid.Column="3" CanUp="{x:Bind CanUp, Mode=OneWay}" CanDown="{x:Bind CanDown, Mode=OneWay}"
+                                                              UpName="{x:Bind UpName}" DownName="{x:Bind DownName}" RemoveName="{x:Bind RemoveName}"
+                                                              MoveUp="{x:Bind MoveUp}" MoveDown="{x:Bind MoveDown}" Remove="{x:Bind Remove}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel x:Name="MenuBarAppsEmpty" x:FieldModifier="internal" Visibility="Collapsed" Padding="24"
+                                Spacing="8" HorizontalAlignment="Center">
+                        <TextBlock Text="No apps on the menu bar yet" Style="{StaticResource EmptyTitleStyle}" />
+                        <TextBlock Text="Choose apps with Add app… to keep their tray icons on the menu bar."
+                                   Style="{StaticResource EmptyNoteStyle}" MaxWidth="360" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,28 @@
+#include <winres.h>
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,@ATRIUM_INDEXER_BUILD_LOW16@
+ PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,@ATRIUM_INDEXER_BUILD_LOW16@
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "Atrium contributors"
+            VALUE "FileDescription", "Atrium Indexer Service"
+            VALUE "FileVersion", "@PROJECT_VERSION@.@ATRIUM_INDEXER_BUILD@"
+            VALUE "IndexerBuild", "@ATRIUM_INDEXER_BUILD@"
+            VALUE "InternalName", "AtriumIndexer"
+            VALUE "LegalCopyright", "MIT License"
+            VALUE "OriginalFilename", "AtriumIndexer.exe"
+            VALUE "ProductName", "Atrium"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END

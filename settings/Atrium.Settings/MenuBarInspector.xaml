@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu bar's inspector (MainWindow.MenuBar.cs wires it): on, its look, its titles at the left. The
+     entries on its right have their switches on their own pages (MenuBarToggles). -->
+<UserControl
+    x:Class="Atrium.Settings.MenuBarInspector"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Atrium.Settings">
+
+    <StackPanel Style="{StaticResource InspectorPageStyle}">
+        <StackPanel>
+            <TextBlock Text="Menu bar" Style="{StaticResource SectionStyle}" />
+            <local:ToggleTile x:Name="MenuBarSwitch" x:FieldModifier="internal" Title="Menu bar" SwitchName="Menu bar" Flat="True"
+                              Note="A menu bar at the top of the main display, as on macOS: Atrium at the left opens these settings, the status and time are on the right. Maximized windows end below it." />
+            <StackPanel Style="{StaticResource FlatRowStyle}">
+                <TextBlock Text="Menu bar style" Style="{StaticResource RowTitleStyle}" />
+                <local:SegmentTrack>
+                    <RadioButton x:Name="MenuBarLight" x:FieldModifier="internal" GroupName="menubarstyle" Content="Light" Tag="light"
+                                 Style="{StaticResource SegmentStyle}" />
+                    <RadioButton x:Name="MenuBarDark" x:FieldModifier="internal" GroupName="menubarstyle" Content="Dark" Tag="dark"
+                                 Style="{StaticResource SegmentStyle}" />
+                    <RadioButton x:Name="MenuBarTransparent" x:FieldModifier="internal" GroupName="menubarstyle" Content="Transparent" Tag="transparent"
+                                 Style="{StaticResource SegmentStyle}" />
+                    <RadioButton x:Name="MenuBarSystem" x:FieldModifier="internal" GroupName="menubarstyle" Content="Follow system" Tag="system"
+                                 Style="{StaticResource SegmentStyle}" />
+                </local:SegmentTrack>
+            </StackPanel>
+            <local:ToggleTile x:Name="MenuBarMonochrome" x:FieldModifier="internal" Title="Monochrome icons" SwitchName="Monochrome icons" Flat="True"
+                              Note="Turn off to keep the original colors of app icons on the right side of the menu bar." />
+        </StackPanel>
+        <StackPanel x:Name="MenuBarItemTiles" x:FieldModifier="internal">
+            <TextBlock Text="Show on the menu bar" Style="{StaticResource SectionStyle}" />
+            <local:ToggleTile Tag="atrium" Title="Atrium" SwitchName="Atrium" Flat="True"
+                              Note="At the left, where macOS has its Apple menu: a click opens these settings." />
+            <local:ToggleTile Tag="settings" Title="Settings" SwitchName="Settings" Flat="True"
+                              Note="Opens Windows' Settings." />
+            <local:ToggleTile Tag="files" Title="Files" SwitchName="Files" Flat="True"
+                              Note="Opens File Explorer." />
+            <TextBlock Style="{StaticResource FootnoteStyle}" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Text="Weather, Bluetooth, battery and network are always on the menu bar (battery and Bluetooth where the computer has them). The tray, input method, Spotlight, status, now playing and time are turned on under “Show on the menu bar” on their own pages." />
+        </StackPanel>
+        <StackPanel x:Name="MenuBarMonitorTiles" x:FieldModifier="internal">
+            <Border Height="1" Background="{ThemeResource SeparatorBrush}" Margin="0,0,0,16" />
+            <TextBlock Text="System monitor" Style="{StaticResource SectionStyle}" />
+            <local:ToggleTile Tag="netspeed" Title="Network speed" SwitchName="Network speed" Flat="True"
+                              Note="Show live upload and download rates on the menu bar." />
+            <local:ToggleTile Tag="sysmon" Title="CPU, GPU and memory" SwitchName="CPU, GPU and memory" Flat="True"
+                              Note="Show live CPU, GPU and memory usage on the menu bar." />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

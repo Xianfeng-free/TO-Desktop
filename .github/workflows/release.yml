@@ -1,0 +1,132 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate tag and version consistency
+        id: validate
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_TYPE" != "tag" ]]; then
+            echo "::error::Release workflow must run on a version tag, not ref_type=$REF_TYPE ($REF_NAME)"
+            exit 1
+          fi
+          if [[ ! "$REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Tag '$REF_NAME' does not match ^v([0-9]+\.[0-9]+\.[0-9]+)$"
+            exit 1
+          fi
+          VER="${BASH_REMATCH[1]}"
+          python3 - "$VER" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          expected = sys.argv[1]
+          checks = [
+              ("native/CMakeLists.txt", r"project\(\w+ VERSION (\d+\.\d+\.\d+)", "CMakeLists VERSION"),
+              ("settings/Atrium.Settings/Atrium.Settings.csproj", r"<Version>(\d+\.\d+\.\d+)</Version>", "csproj Version"),
+              ("native/core/core.manifest", r'<assemblyIdentity type="win32" name="Atrium" version="(\d+\.\d+\.\d+)\.0"', "core.manifest"),
+              ("settings/Atrium.Settings/app.manifest", r'<assemblyIdentity version="(\d+\.\d+\.\d+)\.0"', "app.manifest"),
+              ("native/core/core.rc", r"\bFILEVERSION\s+(\d+),(\d+),(\d+),0\b", "core.rc FILEVERSION"),
+              ("native/core/core.rc", r"\bPRODUCTVERSION\s+(\d+),(\d+),(\d+),0\b", "core.rc PRODUCTVERSION"),
+              ("native/core/core.rc", r'"FileVersion",\s*"(\d+\.\d+\.\d+)"', "core.rc FileVersion"),
+              ("native/core/core.rc", r'"ProductVersion",\s*"(\d+\.\d+\.\d+)"', "core.rc ProductVersion"),
+          ]
+          errors = []
+          for rel, pattern, label in checks:
+              text = Path(rel).read_text(encoding="utf-8")
+              m = re.search(pattern, text)
+              if not m:
+                  errors.append(f"{rel} ({label}): missing version")
+              else:
+                  found = ".".join(m.groups()) if len(m.groups()) == 3 else m.group(1)
+                  if found != expected:
+                      errors.append(f"{rel} ({label}): found {found}, expected {expected}")
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print(f"Verified tag v{expected} against all 5 version sources.")
+          PY
+          echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: validate-tag
+    uses: ./.github/workflows/build.yml
+    with:
+      force_full: true
+
+  publish-draft:
+    needs: [validate-tag, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download package artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Atrium-win-x64
+          path: release-assets
+      - name: Download symbols artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Atrium-symbols-win-x64
+          path: symbols-tmp
+      - name: Package symbols and compute checksums
+        env:
+          VERSION: ${{ needs.validate-tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          pkg="Atrium-${VERSION}-win-x64.zip"
+          sym="Atrium-${VERSION}-symbols-win-x64.zip"
+          test -f "release-assets/${pkg}"
+          test -f "symbols-tmp/Atrium.pdb"
+          test -f "symbols-tmp/AtriumIndexer.pdb"
+          zip -j "release-assets/${sym}" "symbols-tmp/Atrium.pdb" "symbols-tmp/AtriumIndexer.pdb"
+          (cd release-assets && sha256sum "${pkg}" "${sym}" > SHA256SUMS.txt)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-assets/Atrium-${{ needs.validate-tag.outputs.version }}-win-x64.zip
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate-tag.outputs.tag }}
+          VERSION: ${{ needs.validate-tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            --draft \
+            --verify-tag \
+            --title "Atrium Desktop $TAG" \
+            --generate-notes \
+            "release-assets/Atrium-${VERSION}-win-x64.zip" \
+            "release-assets/Atrium-${VERSION}-symbols-win-x64.zip" \
+            "release-assets/SHA256SUMS.txt"
