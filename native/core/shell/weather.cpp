@@ -360,8 +360,8 @@ HINTERNET WeatherSource::State::EnsureHttpSession(bool direct)
 {
     HINTERNET& slot = direct ? directSession_ : proxySession_;
     if (!slot) {
-        slot = WinHttpOpen(L"TO", direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
-                           WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC);
+        slot = WinHttpOpen(L"TO", direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS,
+                           WINHTTP_FLAG_ASYNC);
         if (slot)
             WinHttpSetTimeouts(slot, 8000, 8000, 8000, 8000);
     }

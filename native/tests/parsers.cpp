@@ -248,8 +248,7 @@ TEST(ParsersTest, StartLayout)
     EXPECT_EQ(g[3].items[1].value, L"Pkg3!App") << "xml";
     EXPECT_TRUE(to::ParseStartLayoutXml(L"<start:Group Name=\"Bad\"><start:Tile AppUserModelID=\"x").empty()) << "xml";
 
-    std::vector<to::StartTile> ft = {
-        {L"a", L"A", {}}, {L"folder:1", L"F1", {{L"b", L"B", {}}, {L"c", L"C", {}}}}, {L"folder:2", L"F2", {{L"d", L"D", {}}}}};
+    std::vector<to::StartTile> ft = {{L"a", L"A", {}}, {L"folder:1", L"F1", {{L"b", L"B", {}}, {L"c", L"C", {}}}}, {L"folder:2", L"F2", {{L"d", L"D", {}}}}};
     EXPECT_FALSE(to::RemoveStartFolder(ft, L"folder:9")) << "folder ops";
     EXPECT_TRUE(to::RemoveStartFolder(ft, L"folder:1")) << "folder ops";
     ASSERT_EQ(ft.size(), 2u) << "folder ops";

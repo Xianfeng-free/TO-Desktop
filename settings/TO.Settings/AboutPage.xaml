@@ -11,13 +11,13 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Image x:Name="AboutLogo" Width="96" Height="96" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="TO Desktop" Style="{StaticResource LargeTitleStyle}" />
+                    <TextBlock Text="TO-Desktop" Style="{StaticResource LargeTitleStyle}" />
                     <TextBlock x:Name="VersionText" Style="{StaticResource RowNoteStyle}" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Style="{StaticResource RowNoteStyle}" Margin="0,8,0,0"
                                Text="A native glass desktop for Windows 11: a floating taskbar and desktop widgets with real-time refraction" />
                     <TextBlock Style="{StaticResource RowNoteStyle}" Margin="0,8,0,0">
-                        <Hyperlink NavigateUri="https://github.com/wynter-yaxley/to-desktop"
-                                   UnderlineStyle="None">github.com/wynter-yaxley/to-desktop</Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/Xianfeng-free/TO-Desktop"
+                                   UnderlineStyle="None">github.com/Xianfeng-free/TO-Desktop</Hyperlink>
                     </TextBlock>
                 </StackPanel>
             </Grid>

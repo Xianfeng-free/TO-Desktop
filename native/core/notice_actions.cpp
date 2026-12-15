@@ -395,8 +395,7 @@ IconImage ResolveTrayNoticeIcon(const TrayModel* tray, const Notice& n, int icon
 IconImage ResolveNoticeIcon(const NoticeActionEnv& env, const Notice& n)
 {
     constexpr int kIconPx = 96;
-    if (n.source == L"to" || n.source == L"to-update" || n.source == L"test" ||
-        (n.appId.empty() && !n.app.empty() && _wcsicmp(n.app.c_str(), L"TO") == 0))
+    if (n.source == L"to" || n.source == L"to-update" || n.source == L"test" || (n.appId.empty() && !n.app.empty() && _wcsicmp(n.app.c_str(), L"TO") == 0))
         return ResolveSelfNoticeIcon(kIconPx);
 
     const std::wstring aumid(NoticeAumidView(n));

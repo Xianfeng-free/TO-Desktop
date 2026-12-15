@@ -196,8 +196,8 @@ bool TestFixtureBackgroundOnly(HWND window, const wchar_t* path, const wchar_t* 
 
 bool RunFixtureClicks(HWND window, const WNDCLASSW& wc, const wchar_t* path, const wchar_t* uidTip, const wchar_t* guidTip, TrayModel& probe)
 {
-    g_fixtureView = CreateWindowW(wc.lpszClassName, L"TO tray interaction test", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 360, 180, nullptr,
-                                  nullptr, wc.hInstance, nullptr);
+    g_fixtureView = CreateWindowW(wc.lpszClassName, L"TO tray interaction test", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 360, 180, nullptr, nullptr,
+                                  wc.hInstance, nullptr);
     // Explicit manual test: materialize the native popup, then use the production worker.
     bool ok = g_fixtureView && OpenOverflow(probe);
     std::wcout << L"fixture popup prepared=" << ok << '\n';

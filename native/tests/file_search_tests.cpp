@@ -100,10 +100,7 @@ std::wstring LocateBuiltIndexerExe()
     dir.resize(slash);
 
     const std::vector<std::wstring> candidates = {
-        dir + L"\\TOIndexer.exe",
-        dir + L"\\..\\TOIndexer.exe",
-        dir + L"\\..\\..\\Release\\TOIndexer.exe",
-        dir + L"\\..\\..\\Debug\\TOIndexer.exe",
+        dir + L"\\TOIndexer.exe",         dir + L"\\..\\TOIndexer.exe", dir + L"\\..\\..\\Release\\TOIndexer.exe", dir + L"\\..\\..\\Debug\\TOIndexer.exe",
         dir + L"\\..\\..\\TOIndexer.exe",
     };
     for (const std::wstring& c : candidates) {
@@ -173,8 +170,7 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
 
     // 1. Running service matches local bundled build -> serviceOutdated == false.
     {
-        const std::wstring pipeName =
-            L"\\\\.\\pipe\\TOFileSearchCurrent." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        const std::wstring pipeName = L"\\\\.\\pipe\\TOFileSearchCurrent." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
         to::index::PipeServerConfig cfg;
         cfg.pipeName = pipeName;
         cfg.useProductionSecurity = false;
@@ -203,8 +199,7 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
 
     // 2. Running service reports an older build -> serviceOutdated == true.
     {
-        const std::wstring pipeName =
-            L"\\\\.\\pipe\\TOFileSearchOldBuild." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        const std::wstring pipeName = L"\\\\.\\pipe\\TOFileSearchOldBuild." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
         to::index::PipeServerConfig cfg;
         cfg.pipeName = pipeName;
         cfg.useProductionSecurity = false;
@@ -229,8 +224,7 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
 
     // 3. Simulated legacy v1 service (ignores unknown ClientHello, sends exact 32-byte v1 StatusReply and handles QueryRequest).
     {
-        const std::wstring pipeName =
-            L"\\\\.\\pipe\\TOFileSearchLegacyV1." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        const std::wstring pipeName = L"\\\\.\\pipe\\TOFileSearchLegacyV1." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
         HANDLE stopEv = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         HANDLE pipe = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
                                        PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 65536, 65536, 0, nullptr);
@@ -289,12 +283,9 @@ TEST(FileSearchClientTest, NoteOpenedBoostsServiceResultsOverIsolatedPipe)
     cfg.useProductionSecurity = false;
     cfg.workerCount = 1;
     cfg.onStatus = [&store]() {
-        return to::index::StatusReplyMsg{to::index::IndexerState::Ready, 1, store.Size(), 0, to::index::kProtocolVersion,
-                                             to::index::kIndexerBuild};
+        return to::index::StatusReplyMsg{to::index::IndexerState::Ready, 1, store.Size(), 0, to::index::kProtocolVersion, to::index::kIndexerBuild};
     };
-    cfg.onOpened = [&frecency](const to::index::OpenedRequestMsg& msg, const to::index::QueryContext& ctx) {
-        frecency.NoteOpened(ctx.clientSid, msg.path);
-    };
+    cfg.onOpened = [&frecency](const to::index::OpenedRequestMsg& msg, const to::index::QueryContext& ctx) { frecency.NoteOpened(ctx.clientSid, msg.path); };
     cfg.onQuery = [&store, &frecency](const to::index::QueryRequestMsg& req, const to::index::QueryContext& ctx) {
         to::index::QueryContext qctx = ctx;
         qctx.frecency = frecency.SnapshotForSid(ctx.clientSid);

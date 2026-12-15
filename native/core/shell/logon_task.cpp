@@ -290,8 +290,8 @@ bool StartupTurnedOff()
 {
     BYTE state[12]{};
     DWORD size = sizeof(state);
-    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", L"TO", RRF_RT_REG_BINARY,
-                        nullptr, state, &size) == ERROR_SUCCESS &&
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", L"TO", RRF_RT_REG_BINARY, nullptr,
+                        state, &size) == ERROR_SUCCESS &&
            IsStartupApprovedDisabled(state, size);
 }
 

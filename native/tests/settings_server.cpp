@@ -305,8 +305,7 @@ TEST(SettingsServerTest, PostsReadyMessage)
     ReadyTestState state;
     SetWindowLongPtrW(windowGuard.hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&state));
     {
-        const std::wstring pipeName =
-            L"\\\\.\\pipe\\TO.Core.ReadyTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        const std::wstring pipeName = L"\\\\.\\pipe\\TO.Core.ReadyTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
         to::SettingsServer server(windowGuard.hwnd, initial, pipeName, cfgPath.wstring());
         state.server = &server;
 

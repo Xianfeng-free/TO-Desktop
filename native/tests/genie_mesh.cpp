@@ -563,8 +563,7 @@ TEST(GenieMeshTest, GenieSpeedPresets)
 
     for (const wchar_t* invalid : {L"", L"turbo", L"NORMAL"}) {
         const to::GenieTiming fallback = to::GenieTimingForSpeed(invalid);
-        EXPECT_TRUE(fallback.flightMs == to::kGenieFlightMs && fallback.dissolveMs == to::kGenieDissolveMs)
-            << "invalid genie speed must fall back to normal";
+        EXPECT_TRUE(fallback.flightMs == to::kGenieFlightMs && fallback.dissolveMs == to::kGenieDissolveMs) << "invalid genie speed must fall back to normal";
     }
 
     const HWND w1 = FakeHwnd(0x8001);

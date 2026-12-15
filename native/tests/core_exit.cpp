@@ -57,8 +57,8 @@ TEST(CoreExitTest, CoreLaunchOptions)
         EXPECT_TRUE(trailing.guard && trailing.guardPid == 0) << "--guard 12abc must leave guardPid=0";
     }
     {
-        const CoreLaunchOptions opt = ParseCoreLaunchOptions(
-            {L"TO.exe", L"--guard", L"4242", L"--data-dir", L"D:\\tests\\--exit-case", L"--ready-event", L"Local\\TO.Update.Core.abc"});
+        const CoreLaunchOptions opt =
+            ParseCoreLaunchOptions({L"TO.exe", L"--guard", L"4242", L"--data-dir", L"D:\\tests\\--exit-case", L"--ready-event", L"Local\\TO.Update.Core.abc"});
         EXPECT_TRUE(opt.guard && opt.guardPid == 4242 && !opt.exitRequested && opt.readyEvent == L"Local\\TO.Update.Core.abc")
             << "--guard 4242 with --data-dir and --ready-event must parse all tokens accurately";
     }

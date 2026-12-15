@@ -9,12 +9,10 @@ TEST(StageWatchTest, OuterEdgeVsInteriorSeamReveal)
     const RECT primary{1920, 0, 3840, 1080};
     const RECT primaryWork{1920, 0, 3840, 1032};
 
-    const to::StageEdgeResult outerMiss =
-        to::EvaluateStageEdge(primary, primaryWork, POINT{1925, 400}, false, false, 1.0f, false, false, 40, 100, 14.0f);
+    const to::StageEdgeResult outerMiss = to::EvaluateStageEdge(primary, primaryWork, POINT{1925, 400}, false, false, 1.0f, false, false, 40, 100, 14.0f);
     EXPECT_FALSE(outerMiss.atEdge) << "outer left edge stays tight at 2px";
 
-    const to::StageEdgeResult outerHit =
-        to::EvaluateStageEdge(primary, primaryWork, POINT{1921, 400}, false, false, 1.0f, false, false, 40, 100, 14.0f);
+    const to::StageEdgeResult outerHit = to::EvaluateStageEdge(primary, primaryWork, POINT{1921, 400}, false, false, 1.0f, false, false, 40, 100, 14.0f);
     EXPECT_TRUE(outerHit.atEdge) << "outer left edge triggers within 2px at 40ms dwell";
     EXPECT_EQ(outerHit.dwellMs, 40) << "outer left edge triggers within 2px at 40ms dwell";
 
@@ -22,21 +20,17 @@ TEST(StageWatchTest, OuterEdgeVsInteriorSeamReveal)
     EXPECT_TRUE(seamHit.atEdge) << "interior seam widens left trigger band and uses 100ms dwell";
     EXPECT_EQ(seamHit.dwellMs, 100) << "interior seam widens left trigger band and uses 100ms dwell";
 
-    const to::StageEdgeResult seamRightHit =
-        to::EvaluateStageEdge(primary, primaryWork, POINT{3825, 400}, true, true, 1.25f, false, false, 40, 100, 14.0f);
+    const to::StageEdgeResult seamRightHit = to::EvaluateStageEdge(primary, primaryWork, POINT{3825, 400}, true, true, 1.25f, false, false, 40, 100, 14.0f);
     EXPECT_TRUE(seamRightHit.atEdge) << "scaled interior right seam widens proportionally";
     EXPECT_EQ(seamRightHit.dwellMs, 100) << "scaled interior right seam widens proportionally";
 
-    const to::StageEdgeResult staggeredTight =
-        to::EvaluateStageEdge(primary, primaryWork, POINT{1932, 950}, false, false, 1.0f, false, false, 40, 100, 14.0f);
+    const to::StageEdgeResult staggeredTight = to::EvaluateStageEdge(primary, primaryWork, POINT{1932, 950}, false, false, 1.0f, false, false, 40, 100, 14.0f);
     EXPECT_FALSE(staggeredTight.atEdge) << "non-adjacent height on staggered dual display stays tight";
 
-    const to::StageEdgeResult belowWork =
-        to::EvaluateStageEdge(primary, primaryWork, POINT{1921, 1050}, false, true, 1.0f, false, false, 40, 100, 14.0f);
+    const to::StageEdgeResult belowWork = to::EvaluateStageEdge(primary, primaryWork, POINT{1921, 1050}, false, true, 1.0f, false, false, 40, 100, 14.0f);
     EXPECT_FALSE(belowWork.atEdge) << "cursor below work area does not trigger Stage reveal";
 
-    const to::StageEdgeResult fileDragBlocked =
-        to::EvaluateStageEdge(primary, primaryWork, POINT{1921, 400}, false, false, 1.0f, true, false, 40, 100, 14.0f);
+    const to::StageEdgeResult fileDragBlocked = to::EvaluateStageEdge(primary, primaryWork, POINT{1921, 400}, false, false, 1.0f, true, false, 40, 100, 14.0f);
     EXPECT_FALSE(fileDragBlocked.atEdge) << "button drag without dragWindow does not auto-reveal edge";
 }
 
@@ -49,8 +43,7 @@ TEST(StageWatchTest, DesktopDragDoesNotStowAndSelfResets)
     EXPECT_FALSE(to::StepStageDesktopStow(state, true, true, start, 4, 4, 100, 250)) << "press on desktop file must not stow";
     EXPECT_FALSE(to::StepStageDesktopStow(state, true, true, dragged, 4, 4, 450, 250)) << "dragging desktop file past 250ms must not stow";
     EXPECT_FALSE(to::StepStageDesktopStow(state, true, false, dragged, 4, 4, 480, 250)) << "releasing drag on desktop must not stow";
-    EXPECT_FALSE(to::StepStageDesktopStow(state, true, false, dragged, 4, 4, 900, 250))
-        << "remaining on desktop after drag drop/cancel must stay suppressed";
+    EXPECT_FALSE(to::StepStageDesktopStow(state, true, false, dragged, 4, 4, 900, 250)) << "remaining on desktop after drag drop/cancel must stay suppressed";
 
     // Next independent plain click on desktop must reset suppression cleanly and stow after 250ms.
     EXPECT_FALSE(to::StepStageDesktopStow(state, true, true, dragged, 4, 4, 1000, 250)) << "plain click press starts fresh";

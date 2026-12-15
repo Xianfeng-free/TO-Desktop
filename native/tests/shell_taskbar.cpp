@@ -249,8 +249,7 @@ TEST(ShellTaskbarTest, WebAppAndLauncherMatching)
         << "shell_taskbar IsHostRelaunchIcon check failed";
     EXPECT_TRUE(to::IsHostRelaunchIcon(L"\"C:\\Users\\u\\AppData\\Local\\Microsoft\\Edge\\User Data\\Default\\Edge Profile.ico\",0"))
         << "shell_taskbar IsHostRelaunchIcon check failed";
-    EXPECT_FALSE(to::IsHostRelaunchIcon(L"\"C:\\Users\\u\\Web Applications\\_crx_abc\\WhatsApp.ico\",0"))
-        << "shell_taskbar IsHostRelaunchIcon check failed";
+    EXPECT_FALSE(to::IsHostRelaunchIcon(L"\"C:\\Users\\u\\Web Applications\\_crx_abc\\WhatsApp.ico\",0")) << "shell_taskbar IsHostRelaunchIcon check failed";
 
     const std::wstring kso = L"C:\\Users\\u\\AppData\\Local\\Kingsoft\\WPS Office\\ksolaunch.exe";
     const std::wstring wpsVer = L"C:\\Users\\u\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.1234\\office6\\wps.exe";
@@ -272,13 +271,13 @@ TEST(ShellTaskbarTest, WebAppAndLauncherMatching)
     EXPECT_FALSE(to::PinMatchesSubdirLauncherExe(kso, L"D:\\Other\\WPS Office\\12.1.0.1234\\office6\\wps.exe"))
         << "shell_taskbar PinMatchesSubdirLauncherExe negative check failed";
     EXPECT_FALSE(to::PinMatchesSubdirLauncherExe(L"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-                                                     L"C:\\Program Files\\Google\\Chrome\\Application\\chrome_proxy.exe"))
+                                                 L"C:\\Program Files\\Google\\Chrome\\Application\\chrome_proxy.exe"))
         << "shell_taskbar PinMatchesSubdirLauncherExe negative check failed";
 
     EXPECT_TRUE(to::IsInSubdirectory(L"c:\\apps\\netdisk\\baidunetdisk.exe", L"c:\\apps\\netdisk\\module\\browserengine\\baidunetdiskunite.exe"))
         << "shell_taskbar IsInSubdirectory check failed";
-    EXPECT_TRUE(to::IsInSubdirectory(L"c:\\program files\\netease\\gameviewer\\gameviewerlauncher.exe",
-                                         L"c:\\program files\\netease\\gameviewer\\bin\\gameviewer.exe"))
+    EXPECT_TRUE(
+        to::IsInSubdirectory(L"c:\\program files\\netease\\gameviewer\\gameviewerlauncher.exe", L"c:\\program files\\netease\\gameviewer\\bin\\gameviewer.exe"))
         << "shell_taskbar IsInSubdirectory check failed";
     EXPECT_FALSE(to::IsInSubdirectory(L"c:\\apps\\foo\\foo.exe", L"c:\\apps\\foo\\bar.exe")) << "shell_taskbar IsInSubdirectory check failed";
     EXPECT_FALSE(to::IsInSubdirectory(L"c:\\apps\\foo\\foo.exe", L"c:\\apps\\foobar\\sub\\foo.exe")) << "shell_taskbar IsInSubdirectory check failed";
@@ -303,10 +302,10 @@ TEST(ShellTaskbarTest, WebAppAndLauncherMatching)
     EXPECT_TRUE(to::PinMatchesSubdirLauncherExe(L"C:\\Program Files\\Netease\\GameViewer\\bin\\GameViewerLauncher.exe", gvBin))
         << "shell_taskbar #220 UU Remote launcher matching failed";
     EXPECT_FALSE(to::PinMatchesSubdirLauncherExe(L"C:\\Program Files\\Netease\\GameViewer\\UU_Launcher.exe",
-                                                     L"C:\\Program Files\\Netease\\GameViewer\\bin\\CrashReportHelper.exe"))
+                                                 L"C:\\Program Files\\Netease\\GameViewer\\bin\\CrashReportHelper.exe"))
         << "shell_taskbar #220 UU Remote launcher matching failed";
     EXPECT_FALSE(to::PinMatchesSubdirLauncherExe(L"C:\\Program Files\\Netease\\GameViewer\\bin\\GameViewer.exe",
-                                                     L"C:\\Program Files\\Netease\\GameViewer\\bin\\GameViewerLauncher.exe"))
+                                                 L"C:\\Program Files\\Netease\\GameViewer\\bin\\GameViewerLauncher.exe"))
         << "shell_taskbar #220 UU Remote launcher matching failed";
 
     const auto desktopUnpinned = to::detail::BuildLaunchPlan(nullptr, {}, L"E:\\ComfyUI-aki-v3\\launcher.exe", L"e:\\comfyui-aki-v3\\launcher.exe");
@@ -428,13 +427,11 @@ TEST(ShellTaskbarTest, OverlayWindowFiltering)
     EXPECT_EQ(to::PickHiddenMainWindow(overlays), -1) << "shell_taskbar PickHiddenMainWindow overlay check failed";
     EXPECT_EQ(to::PickHiddenMainWindow(withCustomChrome), 1) << "shell_taskbar PickHiddenMainWindow overlay check failed";
 
-    EXPECT_FALSE(to::IsVisibleAppWindowCandidate(WS_OVERLAPPEDWINDOW, 0, false, true, 800, 600))
-        << "shell_taskbar IsVisibleAppWindowCandidate check failed";
+    EXPECT_FALSE(to::IsVisibleAppWindowCandidate(WS_OVERLAPPEDWINDOW, 0, false, true, 800, 600)) << "shell_taskbar IsVisibleAppWindowCandidate check failed";
     EXPECT_FALSE(to::IsVisibleAppWindowCandidate(WS_OVERLAPPEDWINDOW, 0, false, false, 90, 50)) << "shell_taskbar IsVisibleAppWindowCandidate check failed";
     EXPECT_FALSE(to::IsVisibleAppWindowCandidate(WS_OVERLAPPEDWINDOW, WS_EX_TRANSPARENT | WS_EX_LAYERED, false, false, 800, 600))
         << "shell_taskbar IsVisibleAppWindowCandidate check failed";
-    EXPECT_FALSE(to::IsVisibleAppWindowCandidate(WS_POPUP, WS_EX_TOPMOST, false, false, 1134, 361))
-        << "shell_taskbar IsVisibleAppWindowCandidate check failed";
+    EXPECT_FALSE(to::IsVisibleAppWindowCandidate(WS_POPUP, WS_EX_TOPMOST, false, false, 1134, 361)) << "shell_taskbar IsVisibleAppWindowCandidate check failed";
     EXPECT_TRUE(to::IsVisibleAppWindowCandidate(WS_OVERLAPPEDWINDOW, WS_EX_TOPMOST, false, false, 800, 600))
         << "shell_taskbar IsVisibleAppWindowCandidate check failed";
 }
@@ -468,8 +465,7 @@ TEST(ShellTaskbarTest, PackagedManifestSelection)
                                "<Application Id=\"MainHidden\" Executable=\"app\\Claude.exe\"><uap:VisualElements AppListEntry=\"none\" /></Application>"
                                "</Applications>";
     EXPECT_EQ(to::SelectPackagedAppIdFromManifest(claudeXml, "app\\Claude.exe"), "Claude") << "shell_taskbar SelectPackagedAppIdFromManifest check failed";
-    EXPECT_EQ(to::SelectPackagedAppIdFromManifest(selfClosingXml, "app\\Missing.exe"), "Stub")
-        << "shell_taskbar SelectPackagedAppIdFromManifest check failed";
+    EXPECT_EQ(to::SelectPackagedAppIdFromManifest(selfClosingXml, "app\\Missing.exe"), "Stub") << "shell_taskbar SelectPackagedAppIdFromManifest check failed";
     EXPECT_EQ(to::SelectPackagedAppIdFromManifest(normalizedXml, ".\\app\\Claude.exe"), "Visible")
         << "shell_taskbar SelectPackagedAppIdFromManifest check failed";
     EXPECT_EQ(to::SelectPackagedAppIdFromManifest(allHiddenXml, "app\\Claude.exe"), "MainHidden")

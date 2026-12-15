@@ -171,8 +171,8 @@ bool IsRegisteredApplication(const std::wstring& directory)
 {
     wchar_t value[32768]{};
     DWORD bytes = sizeof(value);
-    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TO", L"InstallLocation", RRF_RT_REG_SZ, nullptr,
-                        value, &bytes) == ERROR_SUCCESS &&
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TO", L"InstallLocation", RRF_RT_REG_SZ, nullptr, value,
+                        &bytes) == ERROR_SUCCESS &&
            _wcsicmp(value, directory.c_str()) == 0;
 }
 

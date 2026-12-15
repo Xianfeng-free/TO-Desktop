@@ -411,10 +411,7 @@ TEST(IndexProtocolTest, ReadsVersionInfoFromBuiltIndexerExecutable)
 
     // Search likely build-tree sibling locations for TOIndexer.exe (Ninja single-config or VS multi-config).
     const std::vector<std::wstring> candidates = {
-        dir + L"\\TOIndexer.exe",
-        dir + L"\\..\\TOIndexer.exe",
-        dir + L"\\..\\..\\Release\\TOIndexer.exe",
-        dir + L"\\..\\..\\Debug\\TOIndexer.exe",
+        dir + L"\\TOIndexer.exe",         dir + L"\\..\\TOIndexer.exe", dir + L"\\..\\..\\Release\\TOIndexer.exe", dir + L"\\..\\..\\Debug\\TOIndexer.exe",
         dir + L"\\..\\..\\TOIndexer.exe",
     };
     std::wstring foundExe;

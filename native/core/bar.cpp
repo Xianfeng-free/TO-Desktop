@@ -176,13 +176,13 @@ Bar::Bar(HINSTANCE instance, bool debugCapturable, std::wstring display)
 
     // Visual: never hit-tested (layered + transparent), no redirection bitmap.
     visual_ = CreateWindowExW( // NOLINT(cppcoreguidelines-prefer-member-initializer): after RegisterClasses
-        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_LAYERED, kVisualClass, L"TO Bar",
-        WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
+        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_LAYERED, kVisualClass, L"TO Bar", WS_POPUP,
+        0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
     SetLayeredWindowAttributes(visual_, 0, 255, LWA_ALPHA);
     // Input: draws nothing, so it is invisible; its window region is the shape.
     input_ = CreateWindowExW( // NOLINT(cppcoreguidelines-prefer-member-initializer): after RegisterClasses
-        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, kInputClass, L"TO Bar Input", WS_POPUP, 0, 0, 1, 1, nullptr,
-        nullptr, instance, nullptr);
+        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, kInputClass, L"TO Bar Input", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
+        instance, nullptr);
     RegisterTouchWindow(input_, TWF_WANTPALM);
     SetWindowLongPtrW(input_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     SetWindowLongPtrW(input_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&Bar::InputProc));

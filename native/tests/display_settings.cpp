@@ -329,8 +329,8 @@ TEST(DisplaySettingsTest, MenuBarItemsKeepTheirOrderAndTheSystemsEntries)
 {
     Settings parsed;
     ASSERT_TRUE(Settings::FromJson(LR"({"menuBarItems":["clock","netspeed","nowplaying","to","sysmon","tray","bogus","tray"]})", Settings{}, parsed));
-    EXPECT_EQ(parsed.menuBarItems, (std::vector<std::wstring>{L"to", L"sysmon", L"netspeed", L"tray", L"weather", L"bluetooth", L"battery", L"network",
-                                                              L"nowplaying", L"clock"}))
+    EXPECT_EQ(parsed.menuBarItems,
+              (std::vector<std::wstring>{L"to", L"sysmon", L"netspeed", L"tray", L"weather", L"bluetooth", L"battery", L"network", L"nowplaying", L"clock"}))
         << "known entries once, in the bar's order; weather, Bluetooth, battery and network always there";
     ASSERT_TRUE(Settings::FromJson(LR"({"menuBarItems":[]})", Settings{}, parsed));
     EXPECT_EQ(parsed.menuBarItems, (std::vector<std::wstring>{L"weather", L"bluetooth", L"battery", L"network"}));
@@ -544,11 +544,9 @@ TEST(DisplaySettingsTest, DataDirArgument)
     bool specified = true;
     EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--development"}, dir, specified) && !specified && dir.empty())
         << "missing --data-dir leaves specified false";
-    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--data-dir", L"C:/temp/foo/../to-data/"}, dir, specified) && specified &&
-                dir == L"C:\\temp\\to-data")
+    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--data-dir", L"C:/temp/foo/../to-data/"}, dir, specified) && specified && dir == L"C:\\temp\\to-data")
         << "valid drive-rooted --data-dir normalizes";
-    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--data-dir", L"\\\\server\\share\\to\\"}, dir, specified) && specified &&
-                dir == L"\\\\server\\share\\to")
+    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--data-dir", L"\\\\server\\share\\to\\"}, dir, specified) && specified && dir == L"\\\\server\\share\\to")
         << "valid UNC --data-dir normalizes";
     for (const auto& bad : std::vector<std::vector<std::wstring>>{
              {L"TO.exe", L"--data-dir"},

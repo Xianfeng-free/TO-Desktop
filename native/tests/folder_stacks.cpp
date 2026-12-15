@@ -76,8 +76,7 @@ TEST(FolderStacksTest, ModelRemoteAndMissing)
     EXPECT_TRUE(snap[0].path == L"\\\\nonexistent-server\\share\\docs" && snap[0].name == L"docs" && !snap[0].missing && !snap[0].isFile &&
                 snap[0].icon.Empty())
         << "remote path skips disk probe and uses tail segment";
-    EXPECT_TRUE(snap[1].path == L"C:\\__to_missing_folder_test__" && snap[1].name == L"__to_missing_folder_test__" && snap[1].missing &&
-                !snap[1].isFile)
+    EXPECT_TRUE(snap[1].path == L"C:\\__to_missing_folder_test__" && snap[1].name == L"__to_missing_folder_test__" && snap[1].missing && !snap[1].isFile)
         << "missing local path marks missing and keeps tail name";
     EXPECT_TRUE(snap[2].path == L"\\\\nonexistent-server\\share\\deck.pptx" && snap[2].name == L"deck" && !snap[2].missing && snap[2].isFile &&
                 snap[2].icon.Empty())
@@ -94,11 +93,9 @@ TEST(FolderStacksTest, ModelTrailingSpace)
     const std::vector<StackFolder> snap = WaitForSnapshot(model);
 
     ASSERT_EQ(snap.size(), 2u) << "model resolves trailing-space extended entries";
-    EXPECT_TRUE(snap[0].path == L"\\\\?\\C:\\__to_missing_space_dir " && snap[0].name == L"__to_missing_space_dir " && snap[0].missing &&
-                !snap[0].isFile)
+    EXPECT_TRUE(snap[0].path == L"\\\\?\\C:\\__to_missing_space_dir " && snap[0].name == L"__to_missing_space_dir " && snap[0].missing && !snap[0].isFile)
         << "extended folder path preserves trailing space in path and fallback name";
-    EXPECT_TRUE(snap[1].path == L"\\\\?\\C:\\__to_missing_space_file " && snap[1].name == L"__to_missing_space_file " && snap[1].missing &&
-                snap[1].isFile)
+    EXPECT_TRUE(snap[1].path == L"\\\\?\\C:\\__to_missing_space_file " && snap[1].name == L"__to_missing_space_file " && snap[1].missing && snap[1].isFile)
         << "extended file path preserves trailing space in path and stem";
 }
 

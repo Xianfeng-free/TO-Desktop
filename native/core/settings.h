@@ -18,9 +18,9 @@ namespace to {
 
 // The menu bar's entries (menuBarItems): TO at its left, then those on its right, from the left, in
 // the bar's order where the bar has them (optional monitors, the tray, the input method, the status, now playing, the clock).
-inline constexpr const wchar_t* kMenuBarItems[] = {L"to",    L"settings", L"files",   L"sysmon",    L"netspeed", L"tray",       L"ime",  L"weather",
+inline constexpr const wchar_t* kMenuBarItems[] = {L"to",        L"settings", L"files",   L"sysmon",    L"netspeed", L"tray",       L"ime",  L"weather",
                                                    L"bluetooth", L"battery",  L"network", L"spotlight", L"control",  L"nowplaying", L"clock"};
-inline constexpr const wchar_t* kMenuBarDefaultItems[] = {L"to",  L"settings", L"files",     L"tray",    L"ime",        L"weather", L"bluetooth",
+inline constexpr const wchar_t* kMenuBarDefaultItems[] = {L"to",      L"settings", L"files",     L"tray",    L"ime",        L"weather", L"bluetooth",
                                                           L"battery", L"network",  L"spotlight", L"control", L"nowplaying", L"clock"};
 // Always on it: the system's own state (no switch for them).
 inline constexpr const wchar_t* kMenuBarFixedItems[] = {L"weather", L"bluetooth", L"battery", L"network"};

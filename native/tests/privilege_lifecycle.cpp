@@ -342,8 +342,7 @@ TEST(PrivilegeLifecycleTest, LifecycleAndSettingsServers)
 
     const std::wstring settingsPipe =
         L"\\\\.\\pipe\\TO.Settings.LifecycleTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-    const std::wstring lifecyclePipe =
-        L"\\\\.\\pipe\\TO.Lifecycle.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring lifecyclePipe = L"\\\\.\\pipe\\TO.Lifecycle.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
 
     SettingsServer settingsServer(nullptr, initial, settingsPipe, cfgPath.wstring());
     ASSERT_TRUE(WaitReady(settingsServer)) << "SettingsServer becomes ready";

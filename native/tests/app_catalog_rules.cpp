@@ -91,7 +91,7 @@ TEST(AppCatalogRulesTest, PinIdentityAndEmbeddedIcons)
 {
     // #156: AppCatalog::PinFor preserves aumid alongside desktop exe target/args.
     const to::CatalogApp hybridApp{L"Hybrid App", L"Contoso.Hybrid_8wekyb3d8bbwe!App", L"Contoso.Hybrid_8wekyb3d8bbwe!App",
-                                       L"C:\\Program Files\\Contoso\\hybrid.exe", L"--mode=dock"};
+                                   L"C:\\Program Files\\Contoso\\hybrid.exe", L"--mode=dock"};
     const to::PinnedApp hybridPin = to::AppCatalog::PinFor(hybridApp);
     EXPECT_TRUE(hybridPin.name == L"Hybrid App" && hybridPin.path == L"C:\\Program Files\\Contoso\\hybrid.exe" && hybridPin.args == L"--mode=dock" &&
                 hybridPin.aumid == L"Contoso.Hybrid_8wekyb3d8bbwe!App")
@@ -129,8 +129,7 @@ TEST(AppCatalogRulesTest, PinIdentityAndEmbeddedIcons)
 
 TEST(AppCatalogRulesTest, LaunchWorkingDirectorySpec)
 {
-    EXPECT_EQ(to::CatalogParentDir(L"E:\\ComfyUI-aki-v3\\launcher.exe"), L"E:\\ComfyUI-aki-v3")
-        << "#247: CatalogParentDir extracts folder from drive exe path";
+    EXPECT_EQ(to::CatalogParentDir(L"E:\\ComfyUI-aki-v3\\launcher.exe"), L"E:\\ComfyUI-aki-v3") << "#247: CatalogParentDir extracts folder from drive exe path";
     EXPECT_EQ(to::CatalogParentDir(L"C:\\launcher.exe"), L"C:\\") << "#247: CatalogParentDir preserves drive root trailing backslash";
 
     const to::CatalogApp portableExe{L"Launcher", L"E:\\ComfyUI-aki-v3\\launcher.exe", L"", L"E:\\ComfyUI-aki-v3\\launcher.exe", L"--fast"};
@@ -159,7 +158,7 @@ TEST(AppCatalogRulesTest, LaunchWorkingDirectorySpec)
         << "#247: packaged AUMID app stays AppUserModelId with empty workingDirectory";
 
     const to::CatalogApp lnkCustomWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"--admin", 0, false,
-                                              false,       L"D:\\Apps\\Data"};
+                                          false,       L"D:\\Apps\\Data"};
     const to::CatalogLaunchSpec adminExistingWorkDir = to::BuildCatalogAdminLaunchSpec(lnkCustomWorkDir, true);
     EXPECT_TRUE(adminExistingWorkDir.isShortcut && !adminExistingWorkDir.isExecutable && adminExistingWorkDir.target == L"C:\\Start\\Portable.lnk" &&
                 adminExistingWorkDir.parameters.empty() && adminExistingWorkDir.workingDirectory == L"D:\\Apps\\Data")
@@ -248,13 +247,11 @@ TEST(AppCatalogRulesTest, StartLayoutCacheRoundTripAndValidation)
     EXPECT_TRUE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[]}"), true, stamp11, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\""), true, stamp11, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":["), true, stamp11, parsed));
-    EXPECT_FALSE(
-        to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[{\"desktopAppId\":\"a\"}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[{\"desktopAppId\":\"a\"}"), true, stamp11, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":123}"), true, stamp11, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[garbage]}"), true, stamp11, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[1,]}"), true, stamp11, parsed));
-    EXPECT_FALSE(
-        to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[\"bad\\xescape\"]}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[\"bad\\xescape\"]}"), true, stamp11, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[]}{}"), true, stamp11, parsed));
 
     const std::wstring emptyWin10Xml =
@@ -264,17 +261,14 @@ TEST(AppCatalogRulesTest, StartLayoutCacheRoundTripAndValidation)
     parsed.clear();
     EXPECT_TRUE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/>"), false, stamp10, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><DefaultLayoutOverride>"), false,
-                                               stamp10, parsed));
+                                           stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></LayoutModificationTemplate>"),
+                                           false, stamp10, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(
-        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></LayoutModificationTemplate>"), false, stamp10, parsed));
+        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></Other></LayoutModificationTemplate>"), false, stamp10, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(
-        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></Other></LayoutModificationTemplate>"), false, stamp10,
-        parsed));
-    EXPECT_FALSE(to::ParseStartLayoutCache(
-        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate attr=\"unclosed></LayoutModificationTemplate>"), false, stamp10,
-        parsed));
-    EXPECT_FALSE(
-        to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/><Extra/>"), false, stamp10, parsed));
+        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate attr=\"unclosed></LayoutModificationTemplate>"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/><Extra/>"), false, stamp10, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate"), false, stamp10, parsed));
 
     const std::wstring validWin10WithGroups =
@@ -290,17 +284,17 @@ TEST(AppCatalogRulesTest, StartLayoutCacheRoundTripAndValidation)
 
     EXPECT_FALSE(to::ParseStartLayoutCache(
         to::SerializeStartLayoutCache(false, stamp10,
-                                          L"<LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
-                                          L"<start:DesktopApplicationTile DesktopApplicationLinkPath=\"a.lnk\" DesktopApplicationLinkPath=\"b.lnk\"/>"
-                                          L"</LayoutModificationTemplate>"),
+                                      L"<LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
+                                      L"<start:DesktopApplicationTile DesktopApplicationLinkPath=\"a.lnk\" DesktopApplicationLinkPath=\"b.lnk\"/>"
+                                      L"</LayoutModificationTemplate>"),
         false, stamp10, parsed));
     EXPECT_FALSE(to::ParseStartLayoutCache(
         to::SerializeStartLayoutCache(false, stamp10,
-                                          L"<LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
-                                          L"<start:Group Name=\"A & B\"/></LayoutModificationTemplate>"),
+                                      L"<LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
+                                      L"<start:Group Name=\"A & B\"/></LayoutModificationTemplate>"),
         false, stamp10, parsed));
-    EXPECT_FALSE(to::ParseStartLayoutCache(
-        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate>A & B</LayoutModificationTemplate>"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate>A & B</LayoutModificationTemplate>"),
+                                           false, stamp10, parsed));
 }
 
 } // namespace
