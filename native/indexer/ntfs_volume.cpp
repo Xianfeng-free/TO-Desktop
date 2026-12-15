@@ -11,7 +11,7 @@
 #include <limits>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -699,4 +699,4 @@ void WriteBackLazyMtimes(const std::vector<SearchHit>& hits, const std::vector<V
     }
 }
 
-} // namespace atrium::index
+} // namespace to::index

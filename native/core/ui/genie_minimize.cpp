@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -27,7 +27,7 @@ constexpr ULONGLONG kDrawnMs = 350, kNearMs = 1000, kFarMs = 8000;
 constexpr double kHoldMs = 90;
 constexpr int kRows = 64, kBoundsPadPx = 8;
 constexpr size_t kPictureBudget = 128ULL * 1024 * 1024; // pictures of windows not in front stay, for their caption-button minimize
-constexpr wchar_t kOverlayClass[] = L"AtriumGenieOverlay";
+constexpr wchar_t kOverlayClass[] = L"TOGenieOverlay";
 
 GenieMinimize* g_genie = nullptr; // the one effect, for its hook
 
@@ -214,7 +214,7 @@ LRESULT CALLBACK GenieMinimize::OverlayProc(HWND hwnd, UINT msg, WPARAM wParam, 
 
 GenieMinimize::GenieMinimize(HINSTANCE instance, std::function<std::optional<RECT>(HWND)> target, std::function<bool(HWND)> skip)
     : instance_(instance),
-      surface_(instance, L"Atrium Genie", false, 0, false, true),
+      surface_(instance, L"TO Genie", false, 0, false, true),
       snapshots_(surface_.Hwnd(), WM_GENIE_PICTURE),
       target_(std::move(target)),
       skip_(std::move(skip))
@@ -285,7 +285,7 @@ void GenieMinimize::EnsureOverlayWindow()
         registered = true;
     }
     hwOverlay_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_LAYERED,
-                                 kOverlayClass, L"Atrium Genie Overlay", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance_, nullptr);
+                                 kOverlayClass, L"TO Genie Overlay", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance_, nullptr);
     if (hwOverlay_) {
         SetLayeredWindowAttributes(hwOverlay_, 0, 255, LWA_ALPHA);
         SetWindowLongPtrW(hwOverlay_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
@@ -649,7 +649,7 @@ void GenieMinimize::Minimizing(HWND window)
         const auto meta = window == front_ ? pictureMeta_.find(window) : pictureMeta_.end();
         if (meta == pictureMeta_.end())
             return;
-        if (meta->second.higherIntegrity) { // Windows keeps an elevated app's picture and animation from Atrium (#412)
+        if (meta->second.higherIntegrity) { // Windows keeps an elevated app's picture and animation from TO (#412)
             Log(L"genie: %p went down without it (the app runs as administrator)", window);
             return;
         }
@@ -1010,4 +1010,4 @@ void GenieMinimize::PaintFlight(Canvas& c, const Flight& f, float t, float alpha
     PaintGenieSoftwareFlight(c, surface_.Rect(), f.key, *f.picture, f.from, f.to, t, alpha, kRows);
 }
 
-} // namespace atrium
+} // namespace to

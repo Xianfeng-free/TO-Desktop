@@ -1,4 +1,4 @@
-"""Writes Atrium's design tokens (docs/design-tokens.json) for both code bases, so the core and the
+"""Writes TO's design tokens (docs/design-tokens.json) for both code bases, so the core and the
 settings app read the same numbers and colours. Run after editing the JSON; the outputs are checked in:
 
     python3 tools/generate-design-tokens.py
@@ -8,7 +8,7 @@ import json
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HEADER = 'Atrium\'s design tokens (docs/design-tokens.json via tools/generate-design-tokens.py; do not edit).'
+HEADER = 'TO\'s design tokens (docs/design-tokens.json via tools/generate-design-tokens.py; do not edit).'
 
 
 def pascal(*parts):
@@ -56,7 +56,7 @@ def num(v):
 
 
 def write_cpp(pairs):
-    lines = ['// ' + HEADER, '#pragma once', '', 'namespace atrium::design {', '',
+    lines = ['// ' + HEADER, '#pragma once', '', 'namespace to::design {', '',
              '// Opacity of an ink over the glass: light ink (dark glass), dark ink (bright glass).',
              'struct InkAlpha {', '    float light, dark;', '};', '',
              '// A colour (0xAARRGGBB) over dark glass or the dark theme, and over bright glass or the light theme.',
@@ -71,13 +71,13 @@ def write_cpp(pairs):
             lines.append(f'inline constexpr InkAlpha k{name}{{{num(v[0])}f, {num(v[1])}f}};')
         else:
             lines.append(f'inline constexpr float k{name} = {num(v)}{"f" if "." in num(v) else ""};')
-    lines += ['', '} // namespace atrium::design', '']
+    lines += ['', '} // namespace to::design', '']
     with open(os.path.join(ROOT, 'native', 'core', 'design_tokens.h'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 
 
 def write_cs(pairs):
-    lines = ['// ' + HEADER, 'namespace Atrium.Settings;', '', 'internal static class Design', '{']
+    lines = ['// ' + HEADER, 'namespace TO.Settings;', '', 'internal static class Design', '{']
     for name, v in pairs:
         if is_color(v):
             if isinstance(v, list):
@@ -89,7 +89,7 @@ def write_cs(pairs):
         else:
             lines.append(f'    public const double {name} = {num(v)};')
     lines += ['}', '']
-    with open(os.path.join(ROOT, 'settings', 'Atrium.Settings', 'DesignTokens.cs'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(ROOT, 'settings', 'TO.Settings', 'DesignTokens.cs'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 
 
@@ -120,7 +120,7 @@ def write_xaml(tokens):
     for k, v in plain:
         lines += entries(k, v, 4)
     lines += ['</ResourceDictionary>', '']
-    with open(os.path.join(ROOT, 'settings', 'Atrium.Settings', 'DesignColors.xaml'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(ROOT, 'settings', 'TO.Settings', 'DesignColors.xaml'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 
 

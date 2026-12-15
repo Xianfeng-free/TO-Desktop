@@ -10,7 +10,7 @@
 
 #include <limits>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

@@ -12,17 +12,17 @@
 
 namespace {
 
-using atrium::GlassParams;
-using atrium::GlassRenderer;
-using atrium::Gpu;
-using atrium::render_test::BgraImage;
-using atrium::render_test::BgraPixel;
-using atrium::render_test::MakeBgraTexture;
-using atrium::render_test::MakeCheckerBgraTexture;
-using atrium::render_test::MakeSolidBgraTexture;
-using atrium::render_test::MakeStepEdgeBgraTexture;
-using atrium::render_test::PollGlassReadback;
-using atrium::render_test::ReadbackBgra;
+using to::GlassParams;
+using to::GlassRenderer;
+using to::Gpu;
+using to::render_test::BgraImage;
+using to::render_test::BgraPixel;
+using to::render_test::MakeBgraTexture;
+using to::render_test::MakeCheckerBgraTexture;
+using to::render_test::MakeSolidBgraTexture;
+using to::render_test::MakeStepEdgeBgraTexture;
+using to::render_test::PollGlassReadback;
+using to::render_test::ReadbackBgra;
 
 constexpr int kDefaultW = 256;
 constexpr int kDefaultH = 96;
@@ -383,7 +383,7 @@ TEST(GlassRenderTest, MeltedPartsAndCapsulesAndWaves)
     areaParams.shapeT = 12.0f;
     areaParams.shapeR = 244.0f;
     areaParams.shapeB = 84.0f;
-    areaParams.fromArea = atrium::EdgeFrame{atrium::BarEdge::Left, RECT{0, 0, kDefaultH, kDefaultW}}.FromAreaMatrix();
+    areaParams.fromArea = to::EdgeFrame{to::BarEdge::Left, RECT{0, 0, kDefaultH, kDefaultW}}.FromAreaMatrix();
     const BgraImage leftEdge = RenderOffscreen(gpu, leftGlass, bg.get(), 64, 64, areaParams);
     EXPECT_TRUE(leftEdge.AllPremultipliedValid());
     EXPECT_EQ(leftEdge.At(48, 128).a, 255);
@@ -498,7 +498,7 @@ TEST(GlassRenderTest, CompareRingBufferCoalescesBurst)
         EXPECT_TRUE(glass.Present(params, {}));
     }
 
-    std::optional<atrium::Readback> latest;
+    std::optional<to::Readback> latest;
     for (int i = 0; i < 4; ++i) {
         if (const auto rb = PollGlassReadback(gpu, glass))
             latest = *rb;
@@ -604,7 +604,7 @@ TEST(GlassRenderTest, HdrFp16BackdropNormalizesSdrWhiteWithoutOverexposure)
 
     // Second UpdateBackdrop after Present queues CompareCS readback for luminance verification.
     glass.UpdateBackdrop(fp16Bg.get(), 64, 64, kWhiteScale);
-    const std::optional<atrium::Readback> rb = PollGlassReadback(gpu, glass);
+    const std::optional<to::Readback> rb = PollGlassReadback(gpu, glass);
     if (!rb) {
         ADD_FAILURE() << "expected HDR readback";
         return;
@@ -668,7 +668,7 @@ TEST(GlassRenderTest, HdrFp16BackdropRollsOffPeakHighlightsAndClampsEdges)
 
     const auto sdrBg = MakeSolidBgraTexture(gpu, kFrameW, kFrameH, {40, 120, 200, 255});
     glass.UpdateBackdrop(sdrBg.get(), 64, 64);
-    const std::optional<atrium::Readback> rb = PollGlassReadback(gpu, glass);
+    const std::optional<to::Readback> rb = PollGlassReadback(gpu, glass);
     if (!rb) {
         ADD_FAILURE() << "expected SDR transition readback";
         return;

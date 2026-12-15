@@ -13,7 +13,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -502,4 +502,4 @@ float ShelfScrollMax(WidgetKind kind, WidgetSize size, const WidgetContent& cont
 
 float ShelfRowHeight(WidgetKind kind, WidgetSize size, bool hideNames) { return GridOf(kind, size, hideNames, WidgetWidth(size), WidgetHeight(size)).cellH; }
 
-} // namespace atrium
+} // namespace to

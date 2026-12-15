@@ -5,7 +5,7 @@
 
 #include <functional>
 
-namespace atrium::system_search_detail {
+namespace to::system_search_detail {
 namespace {
 
 // Optional, Windows-owned cache. Its schema is not an API: failure falls back to
@@ -91,4 +91,4 @@ SettingNames ReadSettingNames()
     return names;
 }
 
-} // namespace atrium::system_search_detail
+} // namespace to::system_search_detail

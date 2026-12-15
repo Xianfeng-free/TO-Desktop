@@ -1,4 +1,4 @@
-// Guard process (`--guard`) that restores Windows' taskbar if Atrium hangs or exits unexpectedly.
+// Guard process (`--guard`) that restores Windows' taskbar if TO hangs or exits unexpectedly.
 #pragma once
 
 #include <windows.h>
@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 std::wstring InstanceGenerationPath();
 uint64_t ReadInstanceGeneration(const std::wstring& path = InstanceGenerationPath());
@@ -25,4 +25,4 @@ void EnsureGuard(HANDLE& guard);
 int RunGuard(DWORD pid, const wchar_t* hostClass, uint64_t generation = 0);
 void WaitForGuard();
 
-} // namespace atrium
+} // namespace to

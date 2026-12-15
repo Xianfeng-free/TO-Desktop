@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -104,8 +104,8 @@ TaskModel::Impl::Impl(HWND window, std::function<void()> changed, std::function<
       openExisting(std::move(opener)),
       comOwned(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))),
       shellHookMsg(RegisterWindowMessageW(L"SHELLHOOK")),
-      readyMsg(RegisterWindowMessageW(L"Atrium.TaskModel.Ready")),
-      restoreMsg(RegisterWindowMessageW(L"Atrium.TaskModel.PendingRestore")),
+      readyMsg(RegisterWindowMessageW(L"TO.TaskModel.Ready")),
+      restoreMsg(RegisterWindowMessageW(L"TO.TaskModel.PendingRestore")),
       shellHooked(RegisterShellHookWindow(window) != FALSE)
 {
     g_self = this;
@@ -840,4 +840,4 @@ void TaskModel::OnCatalogLoaded() { impl_->iconWorker->RetryFailedIcons(); }
 
 bool TaskModel::HandleMessage(UINT msg, WPARAM wp, LPARAM lp) { return impl_->HandleMessage(msg, wp, lp); }
 
-} // namespace atrium
+} // namespace to

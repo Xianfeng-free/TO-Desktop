@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -346,4 +346,4 @@ void PipeServer::RunWorker(HANDLE initialPipe)
         CloseHandle(pipe);
 }
 
-} // namespace atrium::index
+} // namespace to::index

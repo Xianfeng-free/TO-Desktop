@@ -1,4 +1,4 @@
-// Atrium: the resident process. Owns the glass bar, its popups, the desktop
+// TO: the resident process. Owns the glass bar, its popups, the desktop
 // widgets, the tray icon and the settings pipe. Explorer's taskbar stays
 // unless the user hides it (setting hideTaskbar, shell/system_chrome.h; D37).
 
@@ -33,7 +33,7 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -59,13 +59,13 @@ void CreateHostWindow(HINSTANCE instance)
     wc.hInstance = instance;
     wc.lpfnWndProc = HostProc;
     wc.lpszClassName = kHostClass;
-    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_ATRIUM));
+    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_TO));
     wc.hIconSm = static_cast<HICON>(
-        LoadImageW(instance, MAKEINTRESOURCEW(IDI_ATRIUM), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
+        LoadImageW(instance, MAKEINTRESOURCEW(IDI_TO), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
     if (!wc.hIconSm)
         wc.hIconSm = wc.hIcon;
     RegisterClassExW(&wc);
-    g_app.host = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Atrium", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
+    g_app.host = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"TO", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     if (g_app.host && !WTSRegisterSessionNotification(g_app.host, NOTIFY_FOR_THIS_SESSION))
         Log(L"core: session notifications unavailable (%lu)", GetLastError());
     g_app.taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
@@ -85,7 +85,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     auto* startupArguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
     std::vector<std::wstring> args(startupArguments, startupArguments + (startupArguments ? argumentCount : 0));
     LocalFree(static_cast<HLOCAL>(startupArguments));
-    const atrium::CoreLaunchOptions launch = atrium::ParseCoreLaunchOptions(args);
+    const to::CoreLaunchOptions launch = to::ParseCoreLaunchOptions(args);
     g_app.readyEvent = launch.readyEvent;
     if (const std::optional<int> code = HandleLaunchCommand(launch, instance))
         return *code;
@@ -99,7 +99,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     g_app.instance = instance;
     Log(L"core: starting");
     if (LowIntegrity())
-        Log(L"core: running at low integrity (Atrium.exe has a Low label?): settings cannot be saved, the Windows key is left alone");
+        Log(L"core: running at low integrity (TO.exe has a Low label?): settings cannot be saved, the Windows key is left alone");
     RegisterApplication(ExeDir());
     InstallCrashHandlers(&SystemChrome::EmergencyRestore);
     g_app.chrome = std::make_unique<SystemChrome>();
@@ -116,7 +116,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     g_app.capturable = launch.debugCapturable;
     SetRemoteVisible(settings.remoteVisible);
     if (settings.remoteVisible)
-        Log(L"core: remote-control mode on: Atrium shows in every capture, the glass shows the wallpaper");
+        Log(L"core: remote-control mode on: TO shows in every capture, the glass shows the wallpaper");
 
     InitializeSubsystems(instance, settings);
     AddTrayIcon();
@@ -132,7 +132,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     g_app.tray->Refresh();
     if (!g_app.readyEvent.empty()) {
         SetTimer(g_app.host, kReadyTimer, 50, nullptr);
-        PostMessageW(g_app.host, WM_ATRIUM_SERVER_READY, 0, 0);
+        PostMessageW(g_app.host, WM_TO_SERVER_READY, 0, 0);
     }
 
     MSG msg;

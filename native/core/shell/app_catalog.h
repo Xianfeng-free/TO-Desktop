@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct StartPinGroup;
 
@@ -152,4 +152,4 @@ CatalogApp BuildCustomCatalogApp(const std::wstring& path, const std::wstring& n
 std::wstring SerializeStartLayoutCache(bool win11, FILETIME stamp, std::wstring_view payload);
 bool ParseStartLayoutCache(std::wstring_view cached, bool expectedWin11, FILETIME expectedStamp, std::wstring& payloadOut);
 
-} // namespace atrium
+} // namespace to

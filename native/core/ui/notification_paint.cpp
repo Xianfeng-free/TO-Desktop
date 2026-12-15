@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 namespace {
 
 constexpr float kW = 384, kHText = 112, kHIcon = 88, kGap = design::kPopupGap, kPeek = design::kSpaceS, kPill = design::kRowM;
@@ -373,7 +373,7 @@ D2D1_RECT_F PaintCardIconContent(Canvas& c, const Theme& t, const Notice& n, D2D
         kit::BadgeDotAt(c, t, D2D1::Point2F(tx + 3.f, ty + 10.f), kit::BadgeTone::Accent);
     const float titleX = tx + (n.unread ? 11.f : 0.f);
     const float timeLeft = x + w - 156.f;
-    const std::wstring heading = !n.title.empty() ? n.title : (!n.app.empty() ? n.app : std::wstring(L"Atrium"));
+    const std::wstring heading = !n.title.empty() ? n.title : (!n.app.empty() ? n.app : std::wstring(L"TO"));
     c.Text(heading, D2D1::RectF(titleX, ty, timeLeft - 6.f, ty + 20.f), design::kTypeBody, t.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     c.Text(when, D2D1::RectF(timeLeft, ty + 2.f, x + w - 42.f, ty + 18.f), design::kTypeFootnote, t.faint, DWRITE_FONT_WEIGHT_NORMAL, 2);
     const std::wstring body = hideBody ? Tr(L"Content hidden") : n.body;
@@ -389,7 +389,7 @@ D2D1_RECT_F PaintCardTextContent(Canvas& c, const Theme& t, const Notice& n, D2D
     if (n.unread)
         kit::BadgeDotAt(c, t, D2D1::Point2F(tx + 3.f, ty + 8.f), kit::BadgeTone::Accent);
     const float nameX = tx + (n.unread ? 12 : 0);
-    std::wstring app = n.app.empty() ? L"Atrium" : n.app;
+    std::wstring app = n.app.empty() ? L"TO" : n.app;
     if (n.count > 1)
         app = TrFormat(L"%s  \u00B7  %d messages", app.c_str(), n.count);
     c.Text(app, D2D1::RectF(nameX, ty, x + w - 170, ty + 16), design::kTypeFootnote, t.subtext, DWRITE_FONT_WEIGHT_SEMI_BOLD);
@@ -532,7 +532,7 @@ void Notifications::PaintCardLayer(View& v, Canvas& c, const std::vector<const N
         const bool full = !f.stack || v.cards[shown[i]->id].content > 0.01f;
         const size_t hitsBefore = v.hits.size();
         PaintCard(c, *shown[i], r, int(i), v, full, f.alphas[i] * v.cards[shown[i]->id].content, f.hideBody);
-        if (&v == &popup_ && full && (!f.stack || int(i) == v.front) && shown[i]->source == L"atrium-update" && !leaving_.contains(shown[i]->id))
+        if (&v == &popup_ && full && (!f.stack || int(i) == v.front) && shown[i]->source == L"to-update" && !leaving_.contains(shown[i]->id))
             paintedUpdateId = shown[i]->id;
         if (!f.stack)
             v.hits.push_back({r, L"card:" + std::to_wstring(i)});
@@ -623,4 +623,4 @@ void Notifications::Paint(Mode mode, Canvas& c)
     SyncToastRegion(v.surface->Hwnd(), v.regionTop, v.regionBottom, rr, regionTop, f.fromTop && !(f.dockTop && f.moving), f.bottom, c.scale);
 }
 
-} // namespace atrium
+} // namespace to

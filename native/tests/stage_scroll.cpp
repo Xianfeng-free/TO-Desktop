@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 void Bar::StopAppAudio()
 {
@@ -71,4 +71,4 @@ void Bar::ReceiveAppAudio()
     SetTimer(input_, kAudioFeedbackTimer, 1500, nullptr);
 }
 
-} // namespace atrium
+} // namespace to

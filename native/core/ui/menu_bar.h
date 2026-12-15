@@ -1,5 +1,5 @@
-// The menu bar at the top of the main display, after macOS's: Atrium at the left, where macOS has its
-// Apple menu (a click opens Atrium's settings), and on the right the entries chosen in menuBarItems
+// The menu bar at the top of the main display, after macOS's: TO at the left, where macOS has its
+// Apple menu (a click opens TO's settings), and on the right the entries chosen in menuBarItems
 // (the tray, input method, weather, Bluetooth, battery, network, the control centre, now playing, the
 // clock: the bar's own entries in the bar's order, opening the same panels below it), with the
 // apps kept on it (menuBarApps) to their left: an app with a tray icon shows that icon as the tray
@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct TrayIcon;
 
@@ -145,7 +145,7 @@ public:
 
     // The control centre, or its Wi-Fi, Bluetooth, weather or network page alone.
     std::function<void(RECT anchor, RECT bar)> onControl, onWifi, onBluetooth, onWeather, onNetSpeed, onClock, onTray, onNowPlaying;
-    std::function<void()> onIme, onAtrium, onSettings, onFiles, onSpotlight;
+    std::function<void()> onIme, onTO, onSettings, onFiles, onSpotlight;
     // The weather the entry shows, and when it changes (the weather page follows it).
     const Weather& CurrentWeather() const { return weather_; }
     std::function<void(const Weather& weather)> onWeatherChanged;
@@ -170,7 +170,7 @@ public:
 private:
     friend struct MenuBarTestAccess;
     struct Item {
-        std::wstring key; // left: "#atrium", "#settings", "#files"; right: "#ime", "#weather", "#bluetooth", ...
+        std::wstring key; // left: "#to", "#settings", "#files"; right: "#ime", "#weather", "#bluetooth", ...
         float left = 0, right = 0; // DIP: its content and kPad either side; neighbours abut
         float text = 0;            // the advance of its text (of one value, for the monitors)
     };
@@ -315,4 +315,4 @@ private:
     int hoverTipItem_ = -1;
 };
 
-} // namespace atrium
+} // namespace to

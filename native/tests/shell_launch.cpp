@@ -5,7 +5,7 @@
 #include <array>
 #include <string>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

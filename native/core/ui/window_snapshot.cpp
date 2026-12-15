@@ -16,7 +16,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -589,4 +589,4 @@ std::vector<WindowSnapshots::Result> WindowSnapshots::Take()
     return std::exchange(done_, {});
 }
 
-} // namespace atrium
+} // namespace to

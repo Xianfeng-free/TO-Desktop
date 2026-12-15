@@ -13,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 enum class MediaPlayer { Other, Netease, QqMusic, Spotify, AppleMusic };
 
@@ -57,4 +57,4 @@ bool ToggleLyrics(MediaPlayer p);
 // QQ Music's own command (QQMusic.exe /seekto <s>), passed to the running player; false if none runs.
 bool QqMusicSeek(int64_t positionUs);
 
-} // namespace atrium
+} // namespace to

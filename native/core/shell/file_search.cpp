@@ -23,7 +23,7 @@
 #include <thread>
 #include <utility>
 
-namespace atrium::filesearch {
+namespace to::filesearch {
 
 namespace {
 
@@ -75,7 +75,7 @@ std::wstring KnownFolderString(REFKNOWNFOLDERID id)
         return {};
     std::wstring path(raw);
     CoTaskMemFree(raw);
-    return atrium::index::NormalizeVolumeRoot(path);
+    return to::index::NormalizeVolumeRoot(path);
 }
 
 std::wstring EnvFolderString(const wchar_t* name)
@@ -88,7 +88,7 @@ std::wstring EnvFolderString(const wchar_t* name)
     if (written == 0 || written >= len)
         return {};
     value.resize(written);
-    return atrium::index::NormalizeVolumeRoot(value);
+    return to::index::NormalizeVolumeRoot(value);
 }
 
 std::wstring CurrentUserProfileDir()
@@ -106,7 +106,7 @@ std::wstring CurrentUserProfileDir()
         return {};
     while (!dir.empty() && dir.back() == L'\0')
         dir.pop_back();
-    return atrium::index::NormalizeVolumeRoot(dir);
+    return to::index::NormalizeVolumeRoot(dir);
 }
 
 bool DirectoryExists(const std::wstring& path)
@@ -148,7 +148,7 @@ std::vector<std::wstring> DiscoverFallbackRoots()
     std::vector<std::wstring> result;
     std::vector<std::wstring> foldedResult;
     for (std::wstring& cand : candidates) {
-        const std::wstring folded = atrium::index::FoldString(cand);
+        const std::wstring folded = to::index::FoldString(cand);
         const bool covered = std::ranges::any_of(foldedResult, [&folded](const std::wstring& existing) { return IsSubdirectoryOrSame(folded, existing); });
         if (!covered) {
             foldedResult.push_back(folded);
@@ -165,7 +165,7 @@ std::wstring DefaultBundledIndexerPath()
         return {};
     if (exeDir.back() != L'\\')
         exeDir.push_back(L'\\');
-    exeDir += L"AtriumIndexer.exe";
+    exeDir += L"TOIndexer.exe";
     return exeDir;
 }
 
@@ -174,7 +174,7 @@ HANDLE ConnectServicePipe(const std::wstring& pipeName, bool requireSystemServer
     const DWORD flags = FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IMPERSONATION;
     HANDLE pipe = INVALID_HANDLE_VALUE;
     for (int attempt = 0; attempt < 3; ++attempt) {
-        pipe = CreateFileW(pipeName.c_str(), atrium::index::kIndexerPipeClientAccess, 0, nullptr, OPEN_EXISTING, flags, nullptr);
+        pipe = CreateFileW(pipeName.c_str(), to::index::kIndexerPipeClientAccess, 0, nullptr, OPEN_EXISTING, flags, nullptr);
         if (pipe != INVALID_HANDLE_VALUE)
             break;
         if (GetLastError() != ERROR_PIPE_BUSY || !WaitNamedPipeW(pipeName.c_str(), kPipeConnectTimeoutMs))
@@ -183,7 +183,7 @@ HANDLE ConnectServicePipe(const std::wstring& pipeName, bool requireSystemServer
     if (pipe == INVALID_HANDLE_VALUE)
         return INVALID_HANDLE_VALUE;
 
-    if (requireSystemServer && !atrium::index::VerifyPipeServerIsSystem(pipe)) {
+    if (requireSystemServer && !to::index::VerifyPipeServerIsSystem(pipe)) {
         Log(L"filesearch: rejected pipe server not running as LocalSystem");
         CloseHandle(pipe);
         return INVALID_HANDLE_VALUE;
@@ -200,7 +200,7 @@ HANDLE ConnectServicePipe(const std::wstring& pipeName, bool requireSystemServer
 struct FallbackRoot {
     std::wstring rootPath;
     mutable std::shared_mutex mutex;
-    atrium::index::DirectoryIndex index;
+    to::index::DirectoryIndex index;
     std::atomic<bool> ready{false};
     std::atomic<uint64_t> fileCount{0};
     std::thread watcher;
@@ -233,9 +233,9 @@ struct FileSearch::Impl {
     ScopedWinHandle servicePipe;
     ScopedWinHandle pipeIoEvent;
     bool pipeHelloSent = false;
-    uint32_t serverProtocol = atrium::index::kProtocolVersionV1;
+    uint32_t serverProtocol = to::index::kProtocolVersionV1;
 
-    // Cached VERSIONINFO build for bundled AtriumIndexer.exe (accessed on monitor thread).
+    // Cached VERSIONINFO build for bundled TOIndexer.exe (accessed on monitor thread).
     uint64_t cachedExeMtime = 0;
     uint64_t cachedExeSize = 0;
     uint32_t cachedLocalBuild = 0;
@@ -269,7 +269,7 @@ struct FileSearch::Impl {
 
     // Local in-memory frecency table used when running in UserFolders fallback mode.
     mutable std::mutex frecencyMutex;
-    atrium::index::FrecencyTable fallbackFrecency;
+    to::index::FrecencyTable fallbackFrecency;
 
     std::thread queryThread;
     std::thread monitorThread;
@@ -278,7 +278,7 @@ struct FileSearch::Impl {
         : notify(notifyWnd),
           message(msg),
           options(std::move(opts)),
-          effectivePipeName(options.pipeName.empty() ? std::wstring(atrium::index::kIndexerPipeName) : options.pipeName),
+          effectivePipeName(options.pipeName.empty() ? std::wstring(to::index::kIndexerPipeName) : options.pipeName),
           effectiveBundledIndexerPath(options.bundledIndexerExePath.empty() ? DefaultBundledIndexerPath() : options.bundledIndexerExePath),
           userProfileDir(CurrentUserProfileDir())
     {
@@ -296,7 +296,7 @@ struct FileSearch::Impl {
     {
         servicePipe.Reset();
         pipeHelloSent = false;
-        serverProtocol = atrium::index::kProtocolVersionV1;
+        serverProtocol = to::index::kProtocolVersionV1;
     }
 
     bool EnsureConnectedWithHelloLocked()
@@ -309,20 +309,20 @@ struct FileSearch::Impl {
         if (!servicePipe.Valid()) {
             servicePipe.Reset(ConnectServicePipe(effectivePipeName, options.requireSystemServer));
             pipeHelloSent = false;
-            serverProtocol = atrium::index::kProtocolVersionV1;
+            serverProtocol = to::index::kProtocolVersionV1;
             if (!servicePipe.Valid())
                 return false;
         }
 
         if (!pipeHelloSent) {
             std::vector<uint8_t> helloBytes;
-            if (!atrium::index::EncodeClientHello(atrium::index::ClientHelloMsg{atrium::index::kProtocolVersion}, helloBytes)) {
+            if (!to::index::EncodeClientHello(to::index::ClientHelloMsg{to::index::kProtocolVersion}, helloBytes)) {
                 ResetPipeLocked();
                 return false;
             }
             OVERLAPPED ov{};
             ov.hEvent = pipeIoEvent.handle;
-            if (!atrium::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, helloBytes)) {
+            if (!to::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, helloBytes)) {
                 ResetPipeLocked();
                 return false;
             }
@@ -346,14 +346,14 @@ struct FileSearch::Impl {
         const uint64_t fsize = (static_cast<uint64_t>(attrs.nFileSizeHigh) << 32) | attrs.nFileSizeLow;
         if (hasCachedLocalBuild && mtime == cachedExeMtime && fsize == cachedExeSize)
             return cachedLocalBuild;
-        cachedLocalBuild = atrium::index::ReadIndexerBuildFromExecutable(effectiveBundledIndexerPath);
+        cachedLocalBuild = to::index::ReadIndexerBuildFromExecutable(effectiveBundledIndexerPath);
         cachedExeMtime = mtime;
         cachedExeSize = fsize;
         hasCachedLocalBuild = true;
         return cachedLocalBuild;
     }
 
-    bool ProbeServiceLocked(atrium::index::StatusReplyMsg& replyOut)
+    bool ProbeServiceLocked(to::index::StatusReplyMsg& replyOut)
     {
         const bool hadExistingPipe = servicePipe.Valid();
         for (int attempt = 0; attempt < (hadExistingPipe ? 2 : 1); ++attempt) {
@@ -362,14 +362,14 @@ struct FileSearch::Impl {
 
             std::vector<uint8_t> req;
             std::vector<uint8_t> rep;
-            if (!atrium::index::EncodeStatusRequest(req))
+            if (!to::index::EncodeStatusRequest(req))
                 return false;
 
             OVERLAPPED ov{};
             ov.hEvent = pipeIoEvent.handle;
-            if (atrium::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, req) &&
-                atrium::index::ReceivePipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, rep) &&
-                atrium::index::DecodeStatusReply(rep.data(), rep.size(), replyOut)) {
+            if (to::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, req) &&
+                to::index::ReceivePipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, rep) &&
+                to::index::DecodeStatusReply(rep.data(), rep.size(), replyOut)) {
                 serverProtocol = replyOut.protocolVersion;
                 return true;
             }
@@ -389,13 +389,13 @@ struct FileSearch::Impl {
         if (!pipeIoEvent.Valid())
             return false;
 
-        atrium::index::QueryRequestMsg wireReq;
+        to::index::QueryRequestMsg wireReq;
         wireReq.requestId = req.id;
-        wireReq.maxResults = static_cast<uint32_t>(std::clamp<size_t>(req.maxResults, 1, atrium::index::kMaxQueryResults));
-        wireReq.flags = req.sortNewestFirst ? atrium::index::kQueryFlagSortNewest : 0u;
+        wireReq.maxResults = static_cast<uint32_t>(std::clamp<size_t>(req.maxResults, 1, to::index::kMaxQueryResults));
+        wireReq.flags = req.sortNewestFirst ? to::index::kQueryFlagSortNewest : 0u;
         wireReq.text = req.text;
         std::vector<uint8_t> reqBytes;
-        if (!atrium::index::EncodeQueryRequest(wireReq, reqBytes))
+        if (!to::index::EncodeQueryRequest(wireReq, reqBytes))
             return false;
 
         for (int attempt = 0; attempt < 2; ++attempt) {
@@ -404,15 +404,15 @@ struct FileSearch::Impl {
             OVERLAPPED ov{};
             ov.hEvent = pipeIoEvent.handle;
             std::vector<uint8_t> replyBytes;
-            atrium::index::QueryReplyMsg reply;
-            if (atrium::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeQueryTimeoutMs, reqBytes) &&
-                atrium::index::ReceivePipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeQueryTimeoutMs, replyBytes) &&
-                atrium::index::DecodeQueryReply(replyBytes.data(), replyBytes.size(), reply)) {
+            to::index::QueryReplyMsg reply;
+            if (to::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeQueryTimeoutMs, reqBytes) &&
+                to::index::ReceivePipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeQueryTimeoutMs, replyBytes) &&
+                to::index::DecodeQueryReply(replyBytes.data(), replyBytes.size(), reply)) {
                 out.reserve(reply.items.size());
-                for (const atrium::index::QueryReplyItem& item : reply.items) {
+                for (const to::index::QueryReplyItem& item : reply.items) {
                     Result r;
                     r.path = item.fullPath;
-                    r.folder = (item.flags & atrium::index::kItemFlagFolder) != 0;
+                    r.folder = (item.flags & to::index::kItemFlagFolder) != 0;
                     r.size = item.size;
                     r.modified = UnpackFileTime(item.lastWrite);
                     out.push_back(std::move(r));
@@ -436,11 +436,11 @@ struct FileSearch::Impl {
         if (serverProtocol < 2u)
             return;
         std::vector<uint8_t> openedBytes;
-        if (!atrium::index::EncodeOpenedRequest(atrium::index::OpenedRequestMsg{path}, openedBytes))
+        if (!to::index::EncodeOpenedRequest(to::index::OpenedRequestMsg{path}, openedBytes))
             return;
         OVERLAPPED ov{};
         ov.hEvent = pipeIoEvent.handle;
-        if (!atrium::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, openedBytes)) {
+        if (!to::index::SendPipeMessage(servicePipe.handle, ov, stopEvent.handle, kPipeConnectTimeoutMs, openedBytes)) {
             ResetPipeLocked();
             WakeMonitor();
         }
@@ -450,15 +450,15 @@ struct FileSearch::Impl {
     {
         out.clear();
         totalMatchesOut = 0;
-        const atrium::index::ParsedQuery parsed = atrium::index::ParseQuery(req.text);
+        const to::index::ParsedQuery parsed = to::index::ParseQuery(req.text);
         if (parsed.empty)
             return;
 
-        atrium::index::QueryContext ctx;
+        to::index::QueryContext ctx;
         ctx.userProfileDir = userProfileDir;
         ctx.enforcePrivacy = false;
-        ctx.maxResults = std::clamp<size_t>(req.maxResults, 1, atrium::index::kMaxQueryResults);
-        ctx.sortMode = req.sortNewestFirst ? atrium::index::QuerySortMode::NewestFirst : atrium::index::QuerySortMode::Relevance;
+        ctx.maxResults = std::clamp<size_t>(req.maxResults, 1, to::index::kMaxQueryResults);
+        ctx.sortMode = req.sortNewestFirst ? to::index::QuerySortMode::NewestFirst : to::index::QuerySortMode::Relevance;
         {
             std::lock_guard fLock(frecencyMutex);
             ctx.frecency = fallbackFrecency.Snapshot();
@@ -466,7 +466,7 @@ struct FileSearch::Impl {
 
         std::shared_lock listLock(fallbackListMutex);
         std::vector<std::shared_lock<std::shared_mutex>> locks;
-        std::vector<const atrium::index::VolumeStore*> stores;
+        std::vector<const to::index::VolumeStore*> stores;
         locks.reserve(fallbackRoots.size());
         stores.reserve(fallbackRoots.size());
         for (const auto& root : fallbackRoots) {
@@ -478,10 +478,10 @@ struct FileSearch::Impl {
         if (stores.empty())
             return;
 
-        const atrium::index::SearchResult sr = atrium::index::ExecuteQuery(stores, parsed, ctx);
+        const to::index::SearchResult sr = to::index::ExecuteQuery(stores, parsed, ctx);
         totalMatchesOut = std::max<uint64_t>(sr.totalMatches, sr.items.size());
         out.reserve(sr.items.size());
-        for (const atrium::index::SearchHit& hit : sr.items) {
+        for (const to::index::SearchHit& hit : sr.items) {
             Result r;
             r.path = hit.path;
             r.folder = hit.folder;
@@ -564,7 +564,7 @@ struct FileSearch::Impl {
 
             auto item = std::make_unique<FallbackRoot>();
             item->rootPath = rootPath;
-            atrium::index::DirWalkOptions opts;
+            to::index::DirWalkOptions opts;
             opts.backgroundIoPriority = true;
             opts.stopEvent = stopEv;
             if (!item->index.WalkFull(rootPath, opts))
@@ -581,7 +581,7 @@ struct FileSearch::Impl {
             }
             raw->watcher = std::thread([this, raw, stopEv] {
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-                atrium::index::RunDirectoryWatchLoop(raw->rootPath, raw->index, raw->mutex, stopEv, [this, raw] {
+                to::index::RunDirectoryWatchLoop(raw->rootPath, raw->index, raw->mutex, stopEv, [this, raw] {
                     size_t count = 0;
                     {
                         std::shared_lock lock(raw->mutex);
@@ -602,7 +602,7 @@ struct FileSearch::Impl {
     {
         size_t idleStreak = 0;
         while (WaitForSingleObject(stopEvent.handle, 0) == WAIT_TIMEOUT) {
-            atrium::index::StatusReplyMsg svcStatus{};
+            to::index::StatusReplyMsg svcStatus{};
             bool connected = false;
             {
                 std::lock_guard lock(pipeMutex);
@@ -612,7 +612,7 @@ struct FileSearch::Impl {
             bool activeIndexing = false;
             if (connected) {
                 const uint32_t localBuild = ReadBundledIndexerBuild();
-                activeIndexing = (svcStatus.state == atrium::index::IndexerState::Indexing);
+                activeIndexing = (svcStatus.state == to::index::IndexerState::Indexing);
                 {
                     std::lock_guard lock(statusMutex);
                     status.serviceInstalled = true;
@@ -812,7 +812,7 @@ bool FileSearch::Take(uint32_t requestId, std::vector<Result>& out, uint64_t* to
 
 void FileSearch::NoteOpened(const std::wstring& path)
 {
-    if (path.empty() || path.size() > atrium::index::kMaxPathChars)
+    if (path.empty() || path.size() > to::index::kMaxPathChars)
         return;
     {
         std::lock_guard fLock(impl_->frecencyMutex);
@@ -838,7 +838,7 @@ bool ServiceInstalled()
     const ScopedScHandle scm(OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT));
     if (scm.handle == nullptr)
         return false;
-    const ScopedScHandle svc(OpenServiceW(scm.handle, atrium::index::kIndexerServiceName, SERVICE_QUERY_STATUS));
+    const ScopedScHandle svc(OpenServiceW(scm.handle, to::index::kIndexerServiceName, SERVICE_QUERY_STATUS));
     return svc.handle != nullptr;
 }
 
@@ -850,7 +850,7 @@ bool SetServiceInstalled(HWND owner, bool install)
     std::wstring indexerExe = exeDir;
     if (!indexerExe.empty() && indexerExe.back() != L'\\')
         indexerExe.push_back(L'\\');
-    indexerExe += L"AtriumIndexer.exe";
+    indexerExe += L"TOIndexer.exe";
     if (GetFileAttributesW(indexerExe.c_str()) == INVALID_FILE_ATTRIBUTES)
         return false;
 
@@ -874,4 +874,4 @@ bool SetServiceInstalled(HWND owner, bool install)
     return GetExitCodeProcess(proc.handle, &exitCode) && exitCode == 0;
 }
 
-} // namespace atrium::filesearch
+} // namespace to::filesearch

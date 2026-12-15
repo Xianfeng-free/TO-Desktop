@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline bool WaitCaptureAckOrQuit(HANDLE quit, HANDLE ack, DWORD timeoutMs)
 {
@@ -74,4 +74,4 @@ template<class T, class WaitFn> void CollectSlowWithinDeadline(std::vector<T>& r
     retired.clear();
 }
 
-} // namespace atrium
+} // namespace to

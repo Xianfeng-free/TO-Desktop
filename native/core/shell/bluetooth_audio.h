@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct BluetoothAudioEndpoint {
     std::wstring container; // the device's container id, "{...}" in capitals
@@ -23,4 +23,4 @@ std::wstring BluetoothContainerText(const GUID& id);
 // Asks every Bluetooth audio filter of the device to connect again or to let it go.
 bool ConnectBluetoothAudio(const std::wstring& container, const std::wstring& name, bool connect);
 
-} // namespace atrium
+} // namespace to

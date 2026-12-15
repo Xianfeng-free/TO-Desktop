@@ -9,7 +9,7 @@
 #include <limits>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -273,7 +273,7 @@ std::wstring DefaultCacheDirectory()
     }
     if (base.empty())
         base = L"C:\\Windows\\System32";
-    return base + L"\\config\\systemprofile\\AppData\\Local\\Atrium\\Index";
+    return base + L"\\config\\systemprofile\\AppData\\Local\\TO\\Index";
 }
 
 std::wstring CacheFilePath(std::wstring_view cacheDir, uint32_t volumeSerial)
@@ -596,4 +596,4 @@ bool ReplaceBinaryFileAtomically(std::wstring_view sourcePath, std::wstring_view
     return false;
 }
 
-} // namespace atrium::index
+} // namespace to::index

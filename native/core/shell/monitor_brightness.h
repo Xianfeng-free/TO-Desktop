@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 enum class BrightnessTransport { Wmi, DdcCi };
 
@@ -60,4 +60,4 @@ void UpdateCachedDisplayBrightness(int percent);
 bool SetDisplayBrightness(const DisplayBrightness& display, int percent);
 bool SetAllDisplaysBrightness(const std::vector<DisplayBrightness>& displays, int percent);
 
-} // namespace atrium
+} // namespace to

@@ -18,7 +18,7 @@
 
 namespace {
 
-using namespace atrium::index;
+using namespace to::index;
 
 struct TempDirGuard {
     std::filesystem::path dir;
@@ -27,7 +27,7 @@ struct TempDirGuard {
         wchar_t tempBuf[MAX_PATH]{};
         GetTempPathW(MAX_PATH, tempBuf);
         dir = std::filesystem::path(tempBuf) /
-              (L"atrium-idx-test-" + std::wstring(tag) + L"-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+              (L"to-idx-test-" + std::wstring(tag) + L"-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
         std::filesystem::create_directories(dir);
     }
     ~TempDirGuard()
@@ -399,7 +399,7 @@ TEST(IndexCacheTest, UpgradeHelpersReplaceBinaryAndPruneOnlyIncompatibleCaches)
     // 1. Atomic binary replacement creates target, overwrites existing target, and leaves no staging temp file.
     const std::filesystem::path src1 = tmp.dir / L"src1.bin";
     const std::filesystem::path src2 = tmp.dir / L"src2.bin";
-    const std::filesystem::path dst = tmp.dir / L"sub" / L"AtriumIndexer.exe";
+    const std::filesystem::path dst = tmp.dir / L"sub" / L"TOIndexer.exe";
     WriteTextFile(src1, "old-binary-payload");
     WriteTextFile(src2, "new-upgraded-binary-payload");
 
@@ -413,7 +413,7 @@ TEST(IndexCacheTest, UpgradeHelpersReplaceBinaryAndPruneOnlyIncompatibleCaches)
     const std::string finalBytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     EXPECT_EQ(finalBytes, "new-upgraded-binary-payload");
     for (const auto& entry : std::filesystem::directory_iterator(dst.parent_path()))
-        EXPECT_EQ(entry.path().filename(), L"AtriumIndexer.exe");
+        EXPECT_EQ(entry.path().filename(), L"TOIndexer.exe");
 
     // 2. PruneIncompatibleCacheFiles keeps current-version .idx and non-cache files, removes old-version .idx and .idx.tmp.*.
     const std::filesystem::path cacheDir = tmp.dir / L"cache";

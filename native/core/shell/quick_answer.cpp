@@ -6,7 +6,7 @@
 #include <cwctype>
 #include <numbers>
 
-namespace atrium::quick {
+namespace to::quick {
 
 namespace {
 
@@ -389,4 +389,4 @@ std::wstring FormatNumber(double v, int digits)
     return out == L"-0" ? L"0" : out;
 }
 
-} // namespace atrium::quick
+} // namespace to::quick

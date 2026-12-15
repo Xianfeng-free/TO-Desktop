@@ -1,4 +1,4 @@
-// Atrium's icons (assets/icons, docs/DESIGN.md §7): line symbols on a 24 grid, their paths within
+// TO's icons (assets/icons, docs/DESIGN.md §7): line symbols on a 24 grid, their paths within
 // 3..21, drawn at one of the icon sizes so the path and its stroke fill that size's live area and the
 // stroke is that size's token. Geometry is built once per factory in a caller-owned cache.
 #pragma once
@@ -13,7 +13,7 @@
 #include <array>
 #include <iterator>
 
-namespace atrium {
+namespace to {
 
 // An icon size: the live area its content fills and its stroke (DIP).
 struct IconSize {
@@ -55,4 +55,4 @@ struct IconCache {
 // `icon` at `size` centred on (cx, cy), all in px.
 void DrawIcon(ID2D1DeviceContext* d2d, ID2D1SolidColorBrush* brush, IconCache* cache, Icon icon, float cx, float cy, IconSize size, D2D1_COLOR_F ink);
 
-} // namespace atrium
+} // namespace to

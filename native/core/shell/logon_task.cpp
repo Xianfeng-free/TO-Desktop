@@ -12,7 +12,7 @@
 #include <iterator>
 #include <mutex>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -56,7 +56,7 @@ std::wstring UserSid()
 }
 
 // One task per user, as OneDrive names its own.
-std::wstring TaskName(const std::wstring& sid) { return L"Atrium Startup-" + sid; }
+std::wstring TaskName(const std::wstring& sid) { return L"TO Startup-" + sid; }
 
 bool ConnectTaskService(winrt::com_ptr<ITaskService>& service, winrt::com_ptr<ITaskFolder>& folder)
 {
@@ -85,7 +85,7 @@ bool ConfigureLogonTask(ITaskDefinition* def, const std::wstring& sid, const std
     winrt::com_ptr<ITaskSettings> settings;
     winrt::com_ptr<IActionCollection> actions;
     winrt::com_ptr<IAction> action;
-    if (FAILED(def->get_RegistrationInfo(reg.put())) || FAILED(reg->put_Description(Bstr(L"Starts Atrium when you sign in.").b)) ||
+    if (FAILED(def->get_RegistrationInfo(reg.put())) || FAILED(reg->put_Description(Bstr(L"Starts TO when you sign in.").b)) ||
         FAILED(def->get_Principal(principal.put())) || FAILED(principal->put_UserId(Bstr(sid).b)) ||
         FAILED(principal->put_LogonType(TASK_LOGON_INTERACTIVE_TOKEN)) || FAILED(principal->put_RunLevel(TASK_RUNLEVEL_LUA)) ||
         FAILED(def->get_Triggers(triggers.put())) || FAILED(triggers->Create(TASK_TRIGGER_LOGON, trigger.put())))
@@ -245,7 +245,7 @@ bool UpdateLogonTask(bool startOnLogin, StartupMode mode)
         return false;
     wchar_t current[32771]{};
     DWORD size = sizeof(current);
-    LSTATUS read = RegGetValueW(HKEY_CURRENT_USER, kRunKey, L"Atrium", RRF_RT_REG_SZ, nullptr, current, &size);
+    LSTATUS read = RegGetValueW(HKEY_CURRENT_USER, kRunKey, L"TO", RRF_RT_REG_SZ, nullptr, current, &size);
     const TaskQuery taskQuery = QueryLogonTask();
     const StartupState state{
         .exe = exe,
@@ -264,7 +264,7 @@ bool UpdateLogonTask(bool startOnLogin, StartupMode mode)
         return false;
     if (plan.writeRun) {
         const std::wstring command = L"\"" + state.exe + L"\"";
-        const LSTATUS result = RegSetKeyValueW(HKEY_CURRENT_USER, kRunKey, L"Atrium", REG_SZ, command.c_str(), DWORD((command.size() + 1) * sizeof(wchar_t)));
+        const LSTATUS result = RegSetKeyValueW(HKEY_CURRENT_USER, kRunKey, L"TO", REG_SZ, command.c_str(), DWORD((command.size() + 1) * sizeof(wchar_t)));
         if (result != ERROR_SUCCESS) {
             Log(L"startup: could not write Run entry (%lu)", result);
             return false;
@@ -273,7 +273,7 @@ bool UpdateLogonTask(bool startOnLogin, StartupMode mode)
     if (plan.removeTask && !RemoveLogonTask())
         return false;
     if (plan.deleteRun) {
-        const LSTATUS result = RegDeleteKeyValueW(HKEY_CURRENT_USER, kRunKey, L"Atrium");
+        const LSTATUS result = RegDeleteKeyValueW(HKEY_CURRENT_USER, kRunKey, L"TO");
         if (result != ERROR_SUCCESS && result != ERROR_FILE_NOT_FOUND) {
             Log(L"startup: could not remove Run entry (%lu)", result);
             return false;
@@ -290,9 +290,9 @@ bool StartupTurnedOff()
 {
     BYTE state[12]{};
     DWORD size = sizeof(state);
-    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", L"Atrium", RRF_RT_REG_BINARY,
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", L"TO", RRF_RT_REG_BINARY,
                         nullptr, state, &size) == ERROR_SUCCESS &&
            IsStartupApprovedDisabled(state, size);
 }
 
-} // namespace atrium
+} // namespace to

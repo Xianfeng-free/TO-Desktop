@@ -22,7 +22,7 @@
 #include <optional>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 // The card's drawing, shared with the music widget (widget_music_face.cpp): album art with the panels'
 // continuous corners (`radius` a share of its side), the art's colour, and the transport marks
@@ -123,4 +123,4 @@ private:
     kit::States states_;
 };
 
-} // namespace atrium
+} // namespace to

@@ -9,7 +9,7 @@
 #include <iterator>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 void SendWinShortcut(WORD key, bool ctrl)
 {
@@ -98,4 +98,4 @@ void RestoreHiddenOverflowFocus(HWND previous)
     Log(L"tray: the hidden overflow window had the focus; given back %s (%s, error %lu)", how, ok && GetForegroundWindow() == back ? L"ok" : L"failed", error);
 }
 
-} // namespace atrium
+} // namespace to

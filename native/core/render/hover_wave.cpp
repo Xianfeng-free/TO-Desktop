@@ -6,7 +6,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace atrium {
+namespace to {
 
 namespace {
 float Approach(float value, float target, double dtMs)
@@ -62,4 +62,4 @@ float HoverWave::Scale(float x, float width) const
     return (MapX(x + width / 2) - MapX(x - width / 2)) / width;
 }
 
-} // namespace atrium
+} // namespace to

@@ -12,7 +12,7 @@
 #include <memory>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // One piece of glass inside a popup window, window px.
 struct GlassShape {
@@ -134,4 +134,4 @@ struct PanelTone {
 };
 PanelTone PanelToneFor(uint32_t userTint, double transparency);
 
-} // namespace atrium
+} // namespace to

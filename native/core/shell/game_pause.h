@@ -1,11 +1,11 @@
-// Pure state machine and runtime settings overrides for suspending Atrium while a game runs.
+// Pure state machine and runtime settings overrides for suspending TO while a game runs.
 #pragma once
 
 #include "settings.h"
 
 #include <cstdint>
 
-namespace atrium {
+namespace to {
 
 struct GamePauseState {
     bool enabled = false;
@@ -26,8 +26,8 @@ struct GamePauseStep {
     std::uint32_t watchPid = 0;
 };
 
-// Pure transition function for suspending Atrium while a recognized game runs.
-// Once paused for `gamePid`, switching away (Win / Alt+Tab) keeps Atrium paused until that
+// Pure transition function for suspending TO while a recognized game runs.
+// Once paused for `gamePid`, switching away (Win / Alt+Tab) keeps TO paused until that
 // process closes (`watchedPidAlive == false`) or the user triggers manual resume.
 inline GamePauseStep StepGamePause(GamePauseState& state, bool enabled, std::uint32_t detectedGamePid, bool watchedPidAlive, bool manualResumeRequested = false)
 {
@@ -188,4 +188,4 @@ template<class AddFn, class ModifyFn> inline bool TryRegisterTrayIcon(AddFn&& tr
     return false;
 }
 
-} // namespace atrium
+} // namespace to

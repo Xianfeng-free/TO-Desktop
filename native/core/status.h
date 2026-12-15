@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct NetworkLink {
     enum class Kind { Ethernet, Wifi, Other };
@@ -39,4 +39,4 @@ struct SystemStatus {
 
 std::wstring FormatNetworkTooltip(const SystemStatus& status);
 
-} // namespace atrium
+} // namespace to

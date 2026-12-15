@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class Bar;
 
@@ -57,4 +57,4 @@ private:
     std::vector<std::unique_ptr<Host>> hosts_;
 };
 
-} // namespace atrium
+} // namespace to

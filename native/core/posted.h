@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace atrium {
+namespace to {
 
 template<class T> bool PostOwned(HWND hwnd, UINT message, WPARAM wParam, std::unique_ptr<T> value)
 {
@@ -18,4 +18,4 @@ template<class T> bool PostOwned(HWND hwnd, UINT message, WPARAM wParam, std::un
 
 template<class T> std::unique_ptr<T> TakePosted(LPARAM lParam) { return std::unique_ptr<T>(reinterpret_cast<T*>(lParam)); }
 
-} // namespace atrium
+} // namespace to

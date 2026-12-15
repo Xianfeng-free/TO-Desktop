@@ -5,7 +5,7 @@
 #include <cwchar>
 #include <limits>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -177,7 +177,7 @@ std::wstring BuildIndexerPipeSddl()
 
 namespace {
 
-// The running AtriumIndexer service's process id, 0 when it is not installed or not running.
+// The running TOIndexer service's process id, 0 when it is not installed or not running.
 DWORD IndexerServiceProcessId()
 {
     SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
@@ -279,7 +279,7 @@ bool VerifyPipeServerIsSystem(HANDLE pipeHandle)
     ULONG serverPid = 0;
     if (!GetNamedPipeServerProcessId(pipeHandle, &serverPid) || serverPid == 0)
         return false;
-    // The AtriumIndexer service's own process: only an administrator registers a service, and anyone may
+    // The TOIndexer service's own process: only an administrator registers a service, and anyone may
     // ask the service manager which process runs it. (A user cannot open a LocalSystem process's token,
     // so that check below only decides for an elevated client.)
     if (const DWORD servicePid = IndexerServiceProcessId(); servicePid != 0)
@@ -592,4 +592,4 @@ bool ReceivePipeMessage(HANDLE pipe, OVERLAPPED& ov, HANDLE stopEvent, DWORD tim
     return msgOut.empty() ? fail(ERROR_NO_DATA) : true;
 }
 
-} // namespace atrium::index
+} // namespace to::index

@@ -3,7 +3,7 @@
 
 #include <atomic>
 
-namespace atrium {
+namespace to {
 
 // Process-wide shell state: tray workers must not dereference a UI-owned
 // SystemChrome while restoring a temporary reveal (including during exit).
@@ -18,4 +18,4 @@ struct TaskbarVisibility {
     bool ShouldHide() const { return hidden && !stopping && reveals == 0; }
 };
 
-} // namespace atrium
+} // namespace to

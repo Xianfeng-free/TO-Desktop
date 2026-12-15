@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 enum class IntegrityRelation { Lower, Equal, Higher, Unknown };
 
@@ -94,4 +94,4 @@ private:
     SECURITY_ATTRIBUTES sa_{sizeof(SECURITY_ATTRIBUTES), nullptr, FALSE};
 };
 
-} // namespace atrium
+} // namespace to

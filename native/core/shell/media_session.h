@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class MediaSessionWatcher {
 public:
@@ -38,4 +38,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace atrium
+} // namespace to

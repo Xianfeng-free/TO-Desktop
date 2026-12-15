@@ -7,7 +7,7 @@
 
 #include <vector>
 
-using namespace atrium::tray;
+using namespace to::tray;
 
 namespace {
 
@@ -232,7 +232,7 @@ TEST(TrayClickTest, PointerRightFallbackAndActionTarget)
 
     // TrayIcon::ActionTarget() vs Target() separation.
     const ShellSession shell{42, 100, 200};
-    atrium::TrayIcon icon;
+    to::TrayIcon icon;
     icon.tip = L"App";
     icon.exe = L"app.exe";
     icon.hostKey = L"hwnd:1:1";

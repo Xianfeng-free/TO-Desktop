@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -44,7 +44,7 @@ constexpr ModuleSpec kSpecs[] = {
     {L"airplane", Icon::Plane, L"Airplane mode", nullptr, design::kColorOrange},
     {L"hideicons", Icon::EyeOff, L"Hide desktop icons"},
     {L"screenshot", Icon::Scissors, L"Screenshot", L"ms-screenclip:"},
-    {L"record", Icon::Record, L"Screen recording", L"ms-screenclip://capture/video?user-agent=Atrium"},
+    {L"record", Icon::Record, L"Screen recording", L"ms-screenclip://capture/video?user-agent=TO"},
     {L"calculator", Icon::Calculator, L"Calculator", L"calculator:"},
     {L"settings", Icon::Settings, L"Settings", L"ms-settings:"},
 };
@@ -392,4 +392,4 @@ void ControlCenter::TakeModules()
         surface_.Invalidate();
 }
 
-} // namespace atrium
+} // namespace to

@@ -1,6 +1,6 @@
 // A live check of the tray host (shell/tray_host.h) on this desktop: not part of
 // ctest, it puts a host in front of Explorer's tray for a few seconds. Run it with
-// Atrium's own host off. It registers two icons of its own (protocol 0 by window
+// TO's own host off. It registers two icons of its own (protocol 0 by window
 // and id, protocol 4 by GUID), checks that the host received them and Explorer
 // still has them, sends clicks and checks what the icons' window received, answers
 // for their place, survives malformed data, leaves another program's tray host in
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -115,7 +115,7 @@ NOTIFYICONDATAW Data(HWND w, bool v4)
     d.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | (v4 ? NIF_GUID : 0);
     d.uCallbackMessage = kCallback;
     d.hIcon = LoadIconW(nullptr, IDI_INFORMATION);
-    wcscpy_s(d.szTip, v4 ? L"Atrium probe v4" : L"Atrium probe v0");
+    wcscpy_s(d.szTip, v4 ? L"TO probe v4" : L"TO probe v0");
     d.guidItem = kGuid;
     return d;
 }
@@ -151,19 +151,19 @@ void ExerciseIconActions(TrayHost& host, HWND window)
     Check(Shell_NotifyIconW(NIM_SETVERSION, &v4) != FALSE, "set version 4");
     Pump(200);
     auto icons = host.Icons();
-    const HostIcon* a = Find(icons, L"Atrium probe v0");
-    const HostIcon* b = Find(icons, L"Atrium probe v4");
+    const HostIcon* a = Find(icons, L"TO probe v0");
+    const HostIcon* b = Find(icons, L"TO probe v4");
     Check(a && a->image && a->version == 0 && a->callback == kCallback && a->uid == 1, "the host has the protocol 0 icon, its picture and callback");
     Check(b && b->image && b->version == 4 && b->key.starts_with(L"guid:"), "the host has the GUID icon at protocol 4");
 
     // A changed tip is live in the host.
-    wcscpy_s(v0.szTip, L"Atrium probe v0 changed");
+    wcscpy_s(v0.szTip, L"TO probe v0 changed");
     v0.uFlags = NIF_TIP;
     Check(Shell_NotifyIconW(NIM_MODIFY, &v0) != FALSE, "modify");
     Pump(100);
     icons = host.Icons();
-    a = Find(icons, L"Atrium probe v0 changed");
-    b = Find(icons, L"Atrium probe v4");
+    a = Find(icons, L"TO probe v0 changed");
+    b = Find(icons, L"TO probe v4");
     Check(a != nullptr, "the change is live in the host");
 
     const POINT at{321, 654};
@@ -243,14 +243,14 @@ int wmain(int argc, wchar_t** argv)
         DWORD shell = 0;
         GetWindowThreadProcessId(GetShellWindow(), &shell);
         if (FirstTrayPid() != shell) {
-            std::printf("another tray host is in front (pid %lu): turn Atrium's off first\n", FirstTrayPid());
+            std::printf("another tray host is in front (pid %lu): turn TO's off first\n", FirstTrayPid());
             return 2;
         }
     }
     WNDCLASSW wc{};
     wc.lpfnWndProc = IconProc;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"AtriumTrayHostProbe";
+    wc.lpszClassName = L"TOTrayHostProbe";
     RegisterClassW(&wc);
     HWND window = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
 
@@ -263,7 +263,7 @@ int wmain(int argc, wchar_t** argv)
         Check(host.Running() && FirstTrayPid() == GetCurrentProcessId(), "the host is the first Shell_TrayWnd");
 
         APPBARDATA abd{sizeof(abd)};
-        Check(AppBarMessage(ABM_GETSTATE, abd) == stateBefore, "the taskbar state Atrium reads is Explorer's while its host is first");
+        Check(AppBarMessage(ABM_GETSTATE, abd) == stateBefore, "the taskbar state TO reads is Explorer's while its host is first");
         abd.lParam = LPARAM(stateBefore);
         AppBarMessage(ABM_SETSTATE, abd);
         Check(SHAppBarMessage(ABM_GETSTATE, &state) == stateBefore, "setting the taskbar state reaches Explorer while the host is first");

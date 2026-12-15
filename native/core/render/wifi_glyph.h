@@ -10,7 +10,7 @@
 
 #include <array>
 
-namespace atrium {
+namespace to {
 
 // Cached unit-size geometries scoped to a painter or surface lifetime (never thread_local).
 struct WifiGlyphCache {
@@ -35,4 +35,4 @@ int WifiSteps(int signal);
 void DrawWifiFan(ID2D1DeviceContext* d2d, ID2D1SolidColorBrush* brush, float cx, float cy, float radius, int lit, D2D1_COLOR_F on, D2D1_COLOR_F off,
                  WifiGlyphCache* cache = nullptr);
 
-} // namespace atrium
+} // namespace to

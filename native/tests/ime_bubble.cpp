@@ -6,7 +6,7 @@
 #include <cmath>
 #include <iterator>
 
-using namespace atrium;
+using namespace to;
 
 // The bubble's melt rides in the paint's own parts budget: one shape carries at
 // most six parts (ime_bubble.cpp publishes the skin, and every group of drops,

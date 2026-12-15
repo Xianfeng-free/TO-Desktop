@@ -3,13 +3,13 @@ $project = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $checker = Join-Path $project 'tools/check-localization.ps1'
 $pwsh = (Get-Process -Id $PID).Path
 $temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
-$fixtureRoot = Join-Path $temporary ('Atrium-locale-tests-' + [guid]::NewGuid().ToString('N'))
+$fixtureRoot = Join-Path $temporary ('TO-locale-tests-' + [guid]::NewGuid().ToString('N'))
 $expectedRoot = [IO.Path]::GetFullPath($fixtureRoot)
 New-Item -ItemType Directory -Path $fixtureRoot | Out-Null
 
 function New-Case([string]$name) {
     $directory = Join-Path $fixtureRoot $name
-    New-Item -ItemType Directory -Path "$directory/locales","$directory/native/core","$directory/settings/Atrium.Settings" | Out-Null
+    New-Item -ItemType Directory -Path "$directory/locales","$directory/native/core","$directory/settings/TO.Settings" | Out-Null
     Set-Content -LiteralPath "$directory/native/core/probe.cpp" -Encoding utf8 -Value @'
 Tr(L"Raw 70% of all");
 Tr(L"Open", L"menu");
@@ -19,9 +19,9 @@ TrFormat(L"Read %s: %lu", L"file", 7ul);
 TrPlural(L"{0} items", 1);
 TrPlural(L"{0} files", 2);
 '@
-    Set-Content -LiteralPath "$directory/settings/Atrium.Settings/Probe.cs" -Encoding utf8 `
+    Set-Content -LiteralPath "$directory/settings/TO.Settings/Probe.cs" -Encoding utf8 `
         -Value 'Loc.F("Item {0}", 1); Loc.F("Values {0} {1}", 1, 2); Loc.F("Issue #{0}", 1);'
-    Set-Content -LiteralPath "$directory/settings/Atrium.Settings/Probe.xaml" -Encoding utf8 -Value '<TextBlock Text="Open" />'
+    Set-Content -LiteralPath "$directory/settings/TO.Settings/Probe.xaml" -Encoding utf8 -Value '<TextBlock Text="Open" />'
     @{source='en';languages=@(@{tag='en';name='English'},@{tag='zh-Hans';name='中文'},@{tag='fr';name='Français'})} |
         ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$directory/locales/manifest.json" -Encoding utf8
     foreach ($tag in @('zh-Hans','fr')) {
@@ -85,7 +85,7 @@ try {
 } finally {
     $resolved = [IO.Path]::GetFullPath($fixtureRoot)
     if ($resolved -ne $expectedRoot -or -not $resolved.StartsWith($temporary, [StringComparison]::OrdinalIgnoreCase) -or
-        -not [IO.Path]::GetFileName($resolved).StartsWith('Atrium-locale-tests-')) { throw 'Unexpected test cleanup path' }
+        -not [IO.Path]::GetFileName($resolved).StartsWith('TO-locale-tests-')) { throw 'Unexpected test cleanup path' }
     Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 exit 0

@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -276,7 +276,7 @@ LRESULT CALLBACK KeyboardHook::MouseHookProc(int code, WPARAM wparam, LPARAM lpa
     if (wparam != WM_LBUTTONDOWN && wparam != WM_LBUTTONUP && wparam != WM_RBUTTONDOWN && wparam != WM_MBUTTONDOWN)
         return CallNextHookEx(nullptr, code, wparam, lparam);
     const auto* mouse = reinterpret_cast<const MSLLHOOKSTRUCT*>(lparam);
-    if (!mouse || mouse->dwExtraInfo == kAtriumSyntheticKey)
+    if (!mouse || mouse->dwExtraInfo == kTOSyntheticKey)
         return CallNextHookEx(nullptr, code, wparam, lparam);
     const bool injected = (mouse->flags & LLMHF_INJECTED) != 0;
     if (wparam == WM_LBUTTONDOWN || wparam == WM_LBUTTONUP) {
@@ -296,4 +296,4 @@ LRESULT CALLBACK KeyboardHook::MouseHookProc(int code, WPARAM wparam, LPARAM lpa
     return CallNextHookEx(nullptr, code, wparam, lparam);
 }
 
-} // namespace atrium
+} // namespace to

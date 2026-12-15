@@ -52,7 +52,7 @@
 #include <algorithm>
 #include <optional>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -268,7 +268,7 @@ void ApplyDesktopAndSystemSettings(const Settings& s)
     if (s.remoteVisible != RemoteVisible()) {
         SetRemoteVisible(s.remoteVisible);
         RefreshCaptureExclusion();
-        Log(L"core: remote-control mode %s", s.remoteVisible ? L"on: Atrium shows in every capture, the glass shows the wallpaper" : L"off");
+        Log(L"core: remote-control mode %s", s.remoteVisible ? L"on: TO shows in every capture, the glass shows the wallpaper" : L"off");
     }
 }
 
@@ -548,13 +548,13 @@ void SyncGamePause(bool manualResume, bool fromTimer, const std::vector<TaskItem
 
     ScopedFlag updating(g_app.gamePauseUpdating);
     if (step.action == GamePauseAction::EnterPause) {
-        Log(L"game-pause: pausing Atrium for game pid %lu", static_cast<unsigned long>(g_app.gamePause.gamePid));
+        Log(L"game-pause: pausing TO for game pid %lu", static_cast<unsigned long>(g_app.gamePause.gamePid));
         PrepareForGamePauseTransition();
         ApplyEffectiveSettings(EffectiveSettingsForRuntime(g_app.userSettings, g_app.gamePause), false);
     } else {
         const bool refresh = g_app.displayChangedWhilePaused;
         g_app.displayChangedWhilePaused = false;
-        Log(L"game-pause: resuming Atrium%s", manualResume ? L" (manual)" : L" (game exited)");
+        Log(L"game-pause: resuming TO%s", manualResume ? L" (manual)" : L" (game exited)");
         ApplyEffectiveSettings(EffectiveSettingsForRuntime(g_app.userSettings, g_app.gamePause), refresh);
         FinishGamePauseResume();
     }
@@ -582,7 +582,7 @@ void ApplyShellSettings(const Settings& s)
     const bool wantTrayHost = s.trayHost && g_app.shellReady;
     const bool wantHideTaskbar = s.bar && s.hideTaskbar && g_app.shellReady;
     const ShellTrayHostOrder trayOrder = PlanShellTrayHostOrder(wantTrayHost);
-    // Atrium's own icon goes back to Explorer's tray once Atrium stops hosting it. A host that missed the
+    // TO's own icon goes back to Explorer's tray once TO stops hosting it. A host that missed the
     // stop steps back by itself when Explorer's taskbar comes first; the status timer sends the stop again.
     const bool handOver = trayOrder.stopBeforeChrome && g_app.tray && g_app.tray->Hosting();
     if (trayOrder.stopBeforeChrome)
@@ -609,10 +609,10 @@ void ApplySettings(const Settings& s)
     SetUserGames(s.stageExcluded);
     const GamePauseStep step = StepAndWatchGamePause(false, false);
     if (step.action == GamePauseAction::EnterPause) {
-        Log(L"game-pause: pausing Atrium for game pid %lu", static_cast<unsigned long>(g_app.gamePause.gamePid));
+        Log(L"game-pause: pausing TO for game pid %lu", static_cast<unsigned long>(g_app.gamePause.gamePid));
         PrepareForGamePauseTransition();
     } else if (step.action == GamePauseAction::ExitPause) {
-        Log(L"game-pause: resuming Atrium (settings)");
+        Log(L"game-pause: resuming TO (settings)");
     }
     const bool refresh = !g_app.gamePause.paused && g_app.displayChangedWhilePaused;
     if (!g_app.gamePause.paused)
@@ -986,4 +986,4 @@ void UpdateDesktopMonitor(bool notify)
         g_app.notes->PanelsChanged();
 }
 
-} // namespace atrium
+} // namespace to

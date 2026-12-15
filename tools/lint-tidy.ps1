@@ -106,7 +106,7 @@ function Test-HasDevBranch([string]$Unit, $Headers, [hashtable]$DevFileCache) {
         param([string]$path)
         if (-not $DevFileCache.ContainsKey($path)) {
             $DevFileCache[$path] = (Test-Path -LiteralPath $path -PathType Leaf) -and
-                ([IO.File]::ReadAllText($path) -match '(?m)^\s*#\s*(?:el)?if(?:n?def)?\b.*\bATRIUM_DEVELOPMENT\b')
+                ([IO.File]::ReadAllText($path) -match '(?m)^\s*#\s*(?:el)?if(?:n?def)?\b.*\bTO_DEVELOPMENT\b')
         }
         $DevFileCache[$path]
     }
@@ -359,12 +359,12 @@ function Invoke-TidyCheck(
     } else {
         $build = Join-Path $Root 'native/build/tidy'
         $cmakeArgs = @('-S', (Join-Path $Root 'native'), '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-            '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON', '-DATRIUM_DEVELOPMENT=OFF', '-DATRIUM_BUILD_TESTS=ON')
+            '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON', '-DTO_DEVELOPMENT=OFF', '-DTO_BUILD_TESTS=ON')
         if ($ninja) { $cmakeArgs += "-DCMAKE_MAKE_PROGRAM=$ninja" }
         Invoke-Tool 'cmake' $cmakeArgs | Out-Null
         $hasShaders = $ninja -and [bool]((Invoke-Tool $ninja @('-C', $build, '-t', 'targets', 'all')).Lines |
-            Where-Object { $_ -match '^atrium_shaders:' } | Select-Object -First 1)
-        $buildArgs = if ($hasShaders) { @('--build', $build, '--target', 'atrium_shaders') } else { @('--build', $build) }
+            Where-Object { $_ -match '^to_shaders:' } | Select-Object -First 1)
+        $buildArgs = if ($hasShaders) { @('--build', $build, '--target', 'to_shaders') } else { @('--build', $build) }
         Invoke-Tool 'cmake' $buildArgs | Out-Null # the generated shader headers
     }
 
@@ -397,7 +397,7 @@ function Invoke-TidyCheck(
         $cmd = if ($entry.command) { [string]$entry.command } elseif ($entry.arguments) { $entry.arguments -join ' ' } else { '' }
         $unitCmd[$u] = $cmd
         $dev = $false
-        foreach ($m in [regex]::Matches($cmd, '(?:^|[\s"])[-/](D|U)ATRIUM_DEVELOPMENT(?:=([^\s"]+))?(?=[\s"]|$)')) {
+        foreach ($m in [regex]::Matches($cmd, '(?:^|[\s"])[-/](D|U)TO_DEVELOPMENT(?:=([^\s"]+))?(?=[\s"]|$)')) {
             $dev = ($m.Groups[1].Value -ne 'U') -and (-not $m.Groups[2].Success -or $m.Groups[2].Value -ne '0')
         }
         $unitDevDefined[$u] = $dev
@@ -480,23 +480,23 @@ function Invoke-TidyCheck(
     $clangTidy = Llvm 'clang-tidy.exe'
     if (-not $clangTidy) { throw "lint: clang-tidy $LlvmMajor not found" }
     $tidyConfig = Join-Path $Rules '.clang-tidy'; $devFileCache = @{}
-    $cacheDir = if ($AllowCache -and $env:ATRIUM_TIDY_CACHE_DIR) { $env:ATRIUM_TIDY_CACHE_DIR.Trim() } else { '' }
+    $cacheDir = if ($AllowCache -and $env:TO_TIDY_CACHE_DIR) { $env:TO_TIDY_CACHE_DIR.Trim() } else { '' }
     $toolVer = ''; $cfgHash = ''; $hashCache = @{}
     if ($cacheDir) {
         $null = New-Item -ItemType Directory -Path $cacheDir -Force
         $toolVer = (@((Invoke-Tool $clangTidy @('--version')).Lines) | Where-Object { $_ } | Select-Object -First 1)
         $cfgHash = Get-FileSha256Hex $tidyConfig $hashCache
     }
-    # One clang-tidy per processor, or ATRIUM_LINT_JOBS of them (several lints sharing a machine).
+    # One clang-tidy per processor, or TO_LINT_JOBS of them (several lints sharing a machine).
     $limit = 0
-    $throttle = if ([int]::TryParse($env:ATRIUM_LINT_JOBS, [ref]$limit) -and $limit -gt 0) { $limit } else { [Environment]::ProcessorCount }
+    $throttle = if ([int]::TryParse($env:TO_LINT_JOBS, [ref]$limit) -and $limit -gt 0) { $limit } else { [Environment]::ProcessorCount }
     $allJobs = @(foreach ($u in $units) {
         $hdrs = if ($unitHeaders.ContainsKey($u)) { $unitHeaders[$u] } else { @() }
         $hasBranch = Test-HasDevBranch $u $hdrs $devFileCache; $devDef = [bool]$unitDevDefined[$u]
         [pscustomobject]@{ Unit = $u; ExtraArg = ''; RecordRatchets = (-not $hasBranch) -or (-not $devDef) }
         if ($hasBranch) {
             [pscustomobject]@{
-                Unit = $u; ExtraArg = $(if ($devDef) { '-UATRIUM_DEVELOPMENT' } else { '-DATRIUM_DEVELOPMENT' })
+                Unit = $u; ExtraArg = $(if ($devDef) { '-UTO_DEVELOPMENT' } else { '-DTO_DEVELOPMENT' })
                 RecordRatchets = $devDef
             }
         }
@@ -516,7 +516,7 @@ function Invoke-TidyCheck(
     $results = @()
     try {
         if ($hadLauncher -and $jobs.Count) {
-            $sanitizedDir = Join-Path ([IO.Path]::GetTempPath()) "atrium-tidy-cc-$([guid]::NewGuid().ToString('N'))"
+            $sanitizedDir = Join-Path ([IO.Path]::GetTempPath()) "to-tidy-cc-$([guid]::NewGuid().ToString('N'))"
             $null = New-Item -ItemType Directory -Path $sanitizedDir -Force
             $jsonOut = ConvertTo-Json -InputObject @($ccEntries) -Depth 10
             [IO.File]::WriteAllText((Join-Path $sanitizedDir 'compile_commands.json'), $jsonOut, [Text.UTF8Encoding]::new($false))

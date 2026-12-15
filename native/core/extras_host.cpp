@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -18,7 +18,7 @@ constexpr UINT WM_STACKS_READY = WM_APP + 2;
 constexpr UINT WM_MEDIA_WAKE = WM_APP + 3;
 constexpr UINT WM_SPOTLIGHT = WM_APP + 4; // its shortcut, from the hook thread
 constexpr UINT WM_LAUNCHPAD_KEY = WM_APP + 5; // Launchpad's shortcut, from the hook thread
-constexpr wchar_t kWindowClass[] = L"AtriumExtras";
+constexpr wchar_t kWindowClass[] = L"TOExtras";
 
 // nowPlayingMotion as the bars' reach.
 float Intensity(const std::wstring& motion)
@@ -366,7 +366,7 @@ void ExtrasHost::ApplySpotlight(const Settings& s, float radius)
 bool ExtrasHost::SpotlightKey(void* context, DWORD vk, DWORD, bool, bool down, bool, ULONG_PTR extraInfo)
 {
     auto* self = static_cast<ExtrasHost*>(context);
-    if (vk != VK_SPACE || extraInfo == kAtriumSyntheticKey)
+    if (vk != VK_SPACE || extraInfo == kTOSyntheticKey)
         return false;
     const int keys = self->spotlightKeys_.load(std::memory_order_relaxed);
     auto held = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
@@ -388,7 +388,7 @@ bool ExtrasHost::SpotlightKey(void* context, DWORD vk, DWORD, bool, bool down, b
         // Alt for its menu bar.
         INPUT in[2]{};
         for (INPUT& i : in)
-            i.type = INPUT_KEYBOARD, i.ki.wVk = 0xE8, i.ki.dwExtraInfo = kAtriumSyntheticKey;
+            i.type = INPUT_KEYBOARD, i.ki.wVk = 0xE8, i.ki.dwExtraInfo = kTOSyntheticKey;
         in[1].ki.dwFlags = KEYEVENTF_KEYUP;
         SendInput(2, in, sizeof(INPUT));
     }
@@ -409,7 +409,7 @@ bool ExtrasHost::LaunchpadKey(void* context, DWORD vk, DWORD, bool, bool down, b
 {
     auto* self = static_cast<ExtrasHost*>(context);
     const int keys = self->launchpadKeys_.load(std::memory_order_relaxed);
-    if (vk != (keys == 2 ? DWORD('L') : DWORD(VK_OEM_3)) || extraInfo == kAtriumSyntheticKey) // Alt+L, or Alt+` (the key under Esc)
+    if (vk != (keys == 2 ? DWORD('L') : DWORD(VK_OEM_3)) || extraInfo == kTOSyntheticKey) // Alt+L, or Alt+` (the key under Esc)
         return false;
     auto held = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
     const bool match = keys != 0 && held(VK_MENU) && !held(VK_CONTROL) && !held(VK_SHIFT) && !held(VK_LWIN) && !held(VK_RWIN);
@@ -427,7 +427,7 @@ bool ExtrasHost::LaunchpadKey(void* context, DWORD vk, DWORD, bool, bool down, b
     // As Spotlight's: a key nobody uses before Alt goes up, so the app in front does not open its menu.
     INPUT in[2]{};
     for (INPUT& i : in)
-        i.type = INPUT_KEYBOARD, i.ki.wVk = 0xE8, i.ki.dwExtraInfo = kAtriumSyntheticKey;
+        i.type = INPUT_KEYBOARD, i.ki.wVk = 0xE8, i.ki.dwExtraInfo = kTOSyntheticKey;
     in[1].ki.dwFlags = KEYEVENTF_KEYUP;
     SendInput(2, in, sizeof(INPUT));
     PostMessageW(self->host_, WM_LAUNCHPAD_KEY, 0, 0);
@@ -488,4 +488,4 @@ void ExtrasHost::Shutdown()
     media_.reset();
 }
 
-} // namespace atrium
+} // namespace to

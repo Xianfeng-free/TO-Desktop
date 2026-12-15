@@ -1,4 +1,4 @@
-// Atrium's tray panel: the notification area's icons (TrayModel) in a grid on
+// TO's tray panel: the notification area's icons (TrayModel) in a grid on
 // the bar's glass, above the bar's tray entry. A click is the icon's left
 // click, a right click opens the app's own menu; the name of the icon under
 // the pointer shows below the grid. A button there opens the system's own
@@ -21,7 +21,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline bool TrayFollowCancelled(DWORD inputTime, DWORD clickInput, DWORD syntheticInput, bool syntheticInFlight, POINT anchor, POINT cursor,
                                 SIZE doubleClickRect, bool keyDown)
@@ -155,4 +155,4 @@ private:
     double rippleMs_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -524,4 +524,4 @@ void RunDirectoryWatchLoop(std::wstring_view rootPath, DirectoryIndex& index, st
     }
 }
 
-} // namespace atrium::index
+} // namespace to::index

@@ -1,4 +1,4 @@
-// The input method entry's letter: 中, あ, 가, A and a drawn from outlines built into Atrium
+// The input method entry's letter: 中, あ, 가, A and a drawn from outlines built into TO
 // (ime_glyph_data.h, so no font file ships for them); any other letter (LanguageGlyph's) as text
 // in the interface face. Either way centred on its ink, so a lowercase a sits in the middle too.
 #pragma once
@@ -10,7 +10,7 @@
 #include <map>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 // Cached outline geometries scoped to a painter's lifetime (not thread-local, so COM releases before teardown).
 struct ImeGlyphCache {
@@ -31,4 +31,4 @@ bool HasImeOutline(const std::wstring& text);
 void DrawImeGlyph(ID2D1DeviceContext* d2d, IDWriteFactory* dwrite, IDWriteTextFormat* format, const std::wstring& text, D2D1_RECT_F area,
                   ID2D1SolidColorBrush* brush, D2D1_COLOR_F color, float alpha, ImeGlyphCache* cache = nullptr);
 
-} // namespace atrium
+} // namespace to

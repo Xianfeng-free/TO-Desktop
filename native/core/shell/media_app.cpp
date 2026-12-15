@@ -15,7 +15,7 @@
 #include <cwctype>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -184,4 +184,4 @@ std::wstring ResolveAppName(const std::wstring& appId, std::unordered_map<std::w
     return name;
 }
 
-} // namespace atrium
+} // namespace to

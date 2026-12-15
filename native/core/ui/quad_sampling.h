@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 inline bool NeedsMultiSampleQuad(float srcW, float srcH, const D2D1_POINT_2F quad[4])
 {
@@ -26,4 +26,4 @@ inline bool NeedsMultiSampleQuad(float srcW, float srcH, const D2D1_POINT_2F qua
     return srcW > minW * 4.0f || srcH > minH * 4.0f;
 }
 
-} // namespace atrium
+} // namespace to

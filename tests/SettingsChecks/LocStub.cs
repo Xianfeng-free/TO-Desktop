@@ -1,4 +1,4 @@
-namespace Atrium.Settings;
+namespace TO.Settings;
 
 // The settings-model checks compile DesktopDisplay.cs without the WinUI app.
 // It only needs the two lookup calls; English needs the real Loc in the app.

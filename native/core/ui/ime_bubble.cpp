@@ -11,9 +11,9 @@
 #include <cmath>
 #include <iterator>
 
-namespace atrium {
+namespace to {
 
-ImeBubble::ImeBubble(HINSTANCE instance) : bubble_(instance, L"Atrium IME Bubble", false, 0, false, true)
+ImeBubble::ImeBubble(HINSTANCE instance) : bubble_(instance, L"TO IME Bubble", false, 0, false, true)
 {
     bubble_.paint = [this](Canvas& c) { Paint(c); };
     bubble_.message = [this](UINT m, WPARAM w, LPARAM, LRESULT&) {
@@ -218,4 +218,4 @@ void ImeBubble::Paint(Canvas& c)
     c.Continue();
 }
 
-} // namespace atrium
+} // namespace to

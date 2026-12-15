@@ -1,8 +1,8 @@
-# Atrium 控件库
+# TO 控件库
 
 版本 1.1 · 2026 年 12 月 · [English](CONTROLS_EN.md)
 
-Atrium 的每一种控件只有一个定义。本文定义它们的结构、尺寸与状态；原生界面与设置中心各有一份实现，两份实现都以本文为准。数值来自 [设计规范](DESIGN.md)（网格、字号、字色、形状、图标、状态）。
+TO 的每一种控件只有一个定义。本文定义它们的结构、尺寸与状态；原生界面与设置中心各有一份实现，两份实现都以本文为准。数值来自 [设计规范](DESIGN.md)（网格、字号、字色、形状、图标、状态）。
 
 界面只组合控件，不自己画控件；需要的控件这里没有时，先加进控件库。
 
@@ -222,7 +222,7 @@ Footnote，高 24 的胶囊，左右 8，离所属元素 4。悬停 450 ms 后�
 | 圆点 | 直径 6，没有文字 |
 | 状态点 | 直径 8，跟在文字前，表示运行、已保存、未保存等状态 |
 
-- **颜色。** 应用自己的未读与需要注意的事情用红；Atrium 自己的计数（通知数、已选数量）与未读通知用强调色；状态点：运行中、已保存为绿，未保存为橙，空闲为 Faint。
+- **颜色。** 应用自己的未读与需要注意的事情用红；TO 自己的计数（通知数、已选数量）与未读通知用强调色；状态点：运行中、已保存为绿，未保存为橙，空闲为 Faint。
 - **位置。** 计数与圆点的中心落在图标活动区的右上角，计数向右上外伸，不超出屏幕。
 - **随尺寸缩放的位置**（任务栏）：计数高 = max(16, 图标 × 0.44)，字号随高按比例。
 - **出现。** 从 0.6 倍以 Pop 弹簧放大，同时 160 ms 淡入。提醒中的圆点以 1 s 的周期在 72%–100% 之间脉动。
@@ -325,7 +325,7 @@ Footnote，高 24 的胶囊，左右 8，离所属元素 4。悬停 450 ms 后�
 | 格子、图标占位、放置目标 | `Plate`、`IconPlaceholder`、`FocusRing`、`DropTarget` | — |
 | 胶囊标签、分段控件 | `Chip`、`ChipWidth` | `SegmentTrack` 与 `SegmentStyle` |
 | 页码点 | `PageDots` | — |
-| 菜单 | `GlassMenu` | `AtriumFlyoutStyle`、系统菜单样式、`G3ComboBoxTemplate` |
+| 菜单 | `GlassMenu` | `TOFlyoutStyle`、系统菜单样式、`G3ComboBoxTemplate` |
 | 提示气泡 | `Tooltip`、`TooltipSize`、`TooltipWidth` | `ToolTip` 样式 |
 | 滚动条 | `Scrollbar` | `ScrollBar` 样式 |
 | 卡片 | `Card` | `TileStyle`、`GroupStyle`、`CardButtonStyle` |
@@ -341,8 +341,8 @@ Footnote，高 24 的胶囊，左右 8，离所属元素 4。悬停 450 ms 后�
 | 加载指示 | `Activity`、`ActivityLabel` | `ActivityRingStyle` |
 | 空状态 | `EmptyState` | `EmptyTitleStyle`、`EmptyNoteStyle` |
 | 提示条 | —（原生用行内提示） | `BannerBar` |
-| 对话框 | — | `AtriumDialogStyle`、`G3ContentDialogTemplate` |
+| 对话框 | — | `TODialogStyle`、`G3ContentDialogTemplate` |
 
-设置中心里镜像原生界面的预览（开始菜单、启动台、聚焦搜索、控制中心、正在播放、日历、台前调度）用 `SceneKit`（`settings/Atrium.Settings/SceneKit.cs`），它与 `kit::` 一一对应，颜色取自同一张字色表（`PanelInk`）。
+设置中心里镜像原生界面的预览（开始菜单、启动台、聚焦搜索、控制中心、正在播放、日历、台前调度）用 `SceneKit`（`settings/TO.Settings/SceneKit.cs`），它与 `kit::` 一一对应，颜色取自同一张字色表（`PanelInk`）。
 
 两端的数值都从设计 token（`design-tokens.json` 的 `control`）取得；界面代码中不出现控件的尺寸、圆角与透明度。

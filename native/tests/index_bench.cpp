@@ -16,7 +16,7 @@
 
 namespace {
 
-using namespace atrium::index;
+using namespace to::index;
 
 FILE* g_outFile = stdout;
 

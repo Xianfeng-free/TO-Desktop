@@ -11,7 +11,7 @@
 #include <cstring>
 #include <unordered_set>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -361,4 +361,4 @@ bool NeteaseMemory::Read(double lengthSec, bool playing, double nowMs, double& p
     return true;
 }
 
-} // namespace atrium
+} // namespace to

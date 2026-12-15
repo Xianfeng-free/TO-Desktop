@@ -12,7 +12,7 @@
 
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct DesktopHostCandidate {
     HWND hwnd = nullptr;
@@ -62,4 +62,4 @@ inline DesktopBackdropTarget SelectDesktopBackdropTarget(const std::vector<Deskt
     return {};
 }
 
-} // namespace atrium
+} // namespace to

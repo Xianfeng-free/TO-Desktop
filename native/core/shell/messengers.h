@@ -1,4 +1,4 @@
-// The chat apps Atrium's notification sources name one by one (WeChat, QQ, Feishu, WeCom,
+// The chat apps TO's notification sources name one by one (WeChat, QQ, Feishu, WeCom,
 // DingTalk): which of them a notice or a program is, and the plain card for a message that
 // came with no text to show.
 //
@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 enum class Messenger { None = -1, WeChat, QQ, Feishu, WeCom, DingTalk, Count };
 
@@ -242,7 +242,7 @@ inline bool MessengerEnabled(Messenger m, const NoticeSourceSettings& s)
 // Gates incoming cards by source and resolved messenger without cross-source leakage.
 inline bool NoticeSourceEnabled(std::wstring_view source, Messenger messenger, const NoticeSourceSettings& s)
 {
-    if (source == L"atrium")
+    if (source == L"to")
         return s.bar;
     if (source == L"windows") {
         if (messenger == Messenger::QQ)
@@ -336,4 +336,4 @@ private:
     std::map<std::pair<Messenger, DWORD>, int> counts_;
 };
 
-} // namespace atrium
+} // namespace to

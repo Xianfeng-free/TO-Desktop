@@ -16,7 +16,7 @@
 #include <set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -64,7 +64,7 @@ std::vector<std::pair<HWND, DWORD>> Popups(const std::map<DWORD, std::wstring>& 
         [](HWND h, LPARAM l) -> BOOL {
             auto* c = reinterpret_cast<Ctx*>(l);
             // InternalGetWindowText sends no message: GetWindowText would wait for the window's
-            // thread, Atrium's own UI thread too (a deadlock while it waits for this one to end).
+            // thread, TO's own UI thread too (a deadlock while it waits for this one to end).
             wchar_t title[2] = {};
             if (!IsWindowVisible(h) || IsIconic(h) || InternalGetWindowText(h, title, 2) > 0)
                 return TRUE;
@@ -203,7 +203,7 @@ bool ProcessFeishuPopups(IUIAutomation* uia, IUIAutomationCondition* text, IUIAu
         PostFeishuPopup(notify, msg, appId, t);
     }
     seen = std::move(now);
-    baseline = true; // popups on screen when Atrium started are not new
+    baseline = true; // popups on screen when TO started are not new
     return loading;
 }
 
@@ -252,4 +252,4 @@ void FeishuSource::Run()
     winrt::uninit_apartment();
 }
 
-} // namespace atrium
+} // namespace to

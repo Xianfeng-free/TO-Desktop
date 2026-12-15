@@ -20,7 +20,7 @@ locales/
 No C++ or C# change is needed: the native core loads `<exe>/locales/<tag>.json`
 and the settings app reads the same directory.
 
-Restart Atrium after editing resources. The core keeps one immutable snapshot
+Restart TO after editing resources. The core keeps one immutable snapshot
 per loaded language so text remains valid while settings change or workers use it.
 Files use UTF-8 (a BOM is accepted). Missing, empty or malformed translations
 fall back to the English key. Language tags cannot contain directory separators.

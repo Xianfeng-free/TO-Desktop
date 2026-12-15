@@ -13,7 +13,7 @@
 
 namespace {
 
-using namespace atrium::index;
+using namespace to::index;
 
 std::vector<uint8_t> BuildUsnV2Buffer(uint64_t frn, uint64_t parentFrn, int64_t usn, uint32_t reason, uint32_t attrs, std::wstring_view name,
                                       uint64_t timeStamp = 0)

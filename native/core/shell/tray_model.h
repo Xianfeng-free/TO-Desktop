@@ -36,7 +36,7 @@
 
 struct IUIAutomation;
 
-namespace atrium {
+namespace to {
 
 struct TrayIcon {
     std::wstring tip;      // the tooltip; may span lines
@@ -475,4 +475,4 @@ inline bool ApplyTrayHostSetting(TrayModel* tray, bool enabled)
     return true;
 }
 
-} // namespace atrium
+} // namespace to

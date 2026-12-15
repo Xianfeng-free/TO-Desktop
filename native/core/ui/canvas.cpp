@@ -19,7 +19,7 @@
 #include <limits>
 #include <numbers>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -467,7 +467,7 @@ void Canvas::Battery(D2D1_RECT_F r, int percent, bool charging, D2D1_COLOR_F c)
         DrawBatteryGlyph(d2d_, brush, Px(r), c, percent, charging);
 }
 
-void Canvas::Icon(atrium::Icon icon, D2D1_RECT_F r, IconSize size, D2D1_COLOR_F c)
+void Canvas::Icon(to::Icon icon, D2D1_RECT_F r, IconSize size, D2D1_COLOR_F c)
 {
     D2D1_COLOR_F haloInk;
     c = InkAt(r, c, haloInk);
@@ -796,4 +796,4 @@ void Canvas::EndGroup()
     groups_.pop_back();
 }
 
-} // namespace atrium
+} // namespace to

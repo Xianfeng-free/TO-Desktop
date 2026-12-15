@@ -99,121 +99,121 @@ std::wstring JsonText(const winrt::Windows::Data::Json::JsonObject& o, const wch
 
 bool ParseJsonFile(const fs::path& p, winrt::Windows::Data::Json::JsonObject& out)
 {
-    const std::wstring raw = atrium::ReadTextFile(p.wstring());
+    const std::wstring raw = to::ReadTextFile(p.wstring());
     return !raw.empty() && winrt::Windows::Data::Json::JsonObject::TryParse(raw, out);
 }
 
-bool SamePlan(const atrium::StartupPlan& a, const atrium::StartupPlan& b)
+bool SamePlan(const to::StartupPlan& a, const to::StartupPlan& b)
 {
     return a.ok == b.ok && a.removeTask == b.removeTask && a.writeRun == b.writeRun && a.deleteRun == b.deleteRun && a.createTask == b.createTask;
 }
 
 TEST(PersistenceRecoveryTest, WriteTextFile)
 {
-    const TempDir temp(L"atrium-persist-");
+    const TempDir temp(L"to-persist-");
     const fs::path dir = temp.path / L"write";
     fs::create_directories(dir);
     const fs::path target = dir / L"sample.txt";
-    EXPECT_TRUE(atrium::WriteTextFile(target.wstring(), L"hello \u4e2d\u6587 1")) << "WriteTextFile writes initial UTF-8 text";
-    EXPECT_TRUE(atrium::WriteTextFile(target.wstring(), L"hello \u4e2d\u6587 2")) << "WriteTextFile overwrites atomically";
-    EXPECT_EQ(atrium::ReadTextFile(target.wstring()), L"hello \u4e2d\u6587 2") << "ReadTextFile reads overwritten UTF-8 text";
+    EXPECT_TRUE(to::WriteTextFile(target.wstring(), L"hello \u4e2d\u6587 1")) << "WriteTextFile writes initial UTF-8 text";
+    EXPECT_TRUE(to::WriteTextFile(target.wstring(), L"hello \u4e2d\u6587 2")) << "WriteTextFile overwrites atomically";
+    EXPECT_EQ(to::ReadTextFile(target.wstring()), L"hello \u4e2d\u6587 2") << "ReadTextFile reads overwritten UTF-8 text";
     EXPECT_FALSE(HasTmpFiles(dir)) << "WriteTextFile leaves no .tmp files on success";
 
     const fs::path dirTarget = dir / L"occupied_dir";
     fs::create_directories(dirTarget);
     SetLastError(ERROR_SUCCESS);
-    EXPECT_FALSE(atrium::WriteTextFile(dirTarget.wstring(), L"fail")) << "WriteTextFile fails when MoveFileExW target is an existing directory";
+    EXPECT_FALSE(to::WriteTextFile(dirTarget.wstring(), L"fail")) << "WriteTextFile fails when MoveFileExW target is an existing directory";
     EXPECT_NE(GetLastError(), static_cast<DWORD>(ERROR_SUCCESS)) << "WriteTextFile preserves Win32 error code on MoveFileExW failure";
     EXPECT_FALSE(HasTmpFiles(dir)) << "WriteTextFile cleans up .tmp when MoveFileExW fails";
 }
 
 TEST(PersistenceRecoveryTest, SettingsCorruptAndFuture)
 {
-    const TempDir temp(L"atrium-persist-");
+    const TempDir temp(L"to-persist-");
     const fs::path dir = temp.path / L"settings";
     fs::create_directories(dir);
     const fs::path cfg = dir / L"settings.json";
 
     const std::string corruptBytes = "{broken-first";
     EXPECT_TRUE(WriteBytes(cfg, corruptBytes)) << "write corrupt fixture";
-    atrium::SettingsFileState state = atrium::SettingsFileState::Missing;
+    to::SettingsFileState state = to::SettingsFileState::Missing;
     bool backupOk = false;
-    atrium::Settings loaded = atrium::LoadSettingsFrom(cfg.wstring(), &state, &backupOk);
-    EXPECT_EQ(state, atrium::SettingsFileState::Corrupt) << "LoadSettingsFrom detects corrupt JSON and backs it up";
+    to::Settings loaded = to::LoadSettingsFrom(cfg.wstring(), &state, &backupOk);
+    EXPECT_EQ(state, to::SettingsFileState::Corrupt) << "LoadSettingsFrom detects corrupt JSON and backs it up";
     EXPECT_TRUE(backupOk) << "LoadSettingsFrom detects corrupt JSON and backs it up";
-    EXPECT_EQ(loaded.height, atrium::Settings{}.height) << "LoadSettingsFrom returns default settings for corrupt JSON";
+    EXPECT_EQ(loaded.height, to::Settings{}.height) << "LoadSettingsFrom returns default settings for corrupt JSON";
     EXPECT_EQ(ReadBytes(cfg), corruptBytes) << "LoadSettingsFrom keeps original corrupt file until overwrite";
     const auto backups1 = ListCorruptBackups(dir);
     ASSERT_EQ(backups1.size(), 1u) << "corrupt backup preserves exact original bytes";
     EXPECT_EQ(ReadBytes(backups1[0]), corruptBytes) << "corrupt backup preserves exact original bytes";
-    loaded = atrium::LoadSettingsFrom(cfg.wstring(), &state, &backupOk);
-    EXPECT_EQ(state, atrium::SettingsFileState::Corrupt) << "repeated LoadSettingsFrom on unchanged corrupt file deduplicates backup";
+    loaded = to::LoadSettingsFrom(cfg.wstring(), &state, &backupOk);
+    EXPECT_EQ(state, to::SettingsFileState::Corrupt) << "repeated LoadSettingsFrom on unchanged corrupt file deduplicates backup";
     EXPECT_TRUE(backupOk) << "repeated LoadSettingsFrom on unchanged corrupt file deduplicates backup";
     EXPECT_EQ(ListCorruptBackups(dir).size(), 1u) << "repeated LoadSettingsFrom on unchanged corrupt file deduplicates backup";
 
-    atrium::Settings modified;
+    to::Settings modified;
     modified.height = 72;
     std::wstring error;
     for (int i = 0; i < 4; ++i) {
         const std::string payload = "{broken-round-" + std::to_string(i);
         EXPECT_TRUE(WriteBytes(cfg, payload)) << "write corrupt file before SaveSettingsTo";
         bool startupChanged = false;
-        EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), modified, &error, {}, &startupChanged)) << "SaveSettingsTo backs up corrupt file and saves";
+        EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), modified, &error, {}, &startupChanged)) << "SaveSettingsTo backs up corrupt file and saves";
         EXPECT_FALSE(startupChanged) << "SaveSettingsTo backs up corrupt file and saves";
         EXPECT_TRUE(error.empty()) << "SaveSettingsTo leaves error empty on success";
     }
     const auto backupsN = ListCorruptBackups(dir);
     EXPECT_EQ(backupsN.size(), 3u) << "corrupt backups are capped at 3 files in the directory";
-    EXPECT_EQ(atrium::LoadSettingsFrom(cfg.wstring(), &state).height, 72) << "saved valid settings reload cleanly";
-    EXPECT_EQ(state, atrium::SettingsFileState::Valid) << "saved valid settings reload cleanly";
+    EXPECT_EQ(to::LoadSettingsFrom(cfg.wstring(), &state).height, 72) << "saved valid settings reload cleanly";
+    EXPECT_EQ(state, to::SettingsFileState::Valid) << "saved valid settings reload cleanly";
 
-    atrium::Settings startupFlipped = modified;
+    to::Settings startupFlipped = modified;
     startupFlipped.startOnLogin = !modified.startOnLogin;
     bool startupChanged = false;
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), startupFlipped, &error, {}, &startupChanged))
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), startupFlipped, &error, {}, &startupChanged))
         << "SaveSettingsTo reports startupChanged when startOnLogin changes";
     EXPECT_TRUE(startupChanged) << "SaveSettingsTo reports startupChanged when startOnLogin changes";
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), startupFlipped, &error, {}, &startupChanged))
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), startupFlipped, &error, {}, &startupChanged))
         << "SaveSettingsTo clears startupChanged when startOnLogin is unchanged";
     EXPECT_FALSE(startupChanged) << "SaveSettingsTo clears startupChanged when startOnLogin is unchanged";
-    atrium::Settings startupModeFlipped = modified;
+    to::Settings startupModeFlipped = modified;
     startupModeFlipped.startOnLogin = true;
     startupModeFlipped.startupMode = L"run";
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), startupModeFlipped, &error, {}, &startupChanged)) << "SaveSettingsTo baseline for startupMode change";
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), startupModeFlipped, &error, {}, &startupChanged)) << "SaveSettingsTo baseline for startupMode change";
     startupModeFlipped.startupMode = L"task";
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), startupModeFlipped, &error, {}, &startupChanged))
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), startupModeFlipped, &error, {}, &startupChanged))
         << "SaveSettingsTo reports startupChanged when startupMode changes while startOnLogin is true";
     EXPECT_TRUE(startupChanged) << "SaveSettingsTo reports startupChanged when startupMode changes while startOnLogin is true";
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), startupModeFlipped, &error, {}, &startupChanged))
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), startupModeFlipped, &error, {}, &startupChanged))
         << "SaveSettingsTo clears startupChanged when startupMode is unchanged";
     EXPECT_FALSE(startupChanged) << "SaveSettingsTo clears startupChanged when startupMode is unchanged";
-    atrium::Settings disabledModeFlipped = startupModeFlipped;
+    to::Settings disabledModeFlipped = startupModeFlipped;
     disabledModeFlipped.startOnLogin = false;
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), disabledModeFlipped, &error, {}, &startupChanged))
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), disabledModeFlipped, &error, {}, &startupChanged))
         << "SaveSettingsTo reports startupChanged when disabling startOnLogin";
     EXPECT_TRUE(startupChanged) << "SaveSettingsTo reports startupChanged when disabling startOnLogin";
     disabledModeFlipped.startupMode = L"run";
-    EXPECT_TRUE(atrium::SaveSettingsTo(cfg.wstring(), disabledModeFlipped, &error, {}, &startupChanged))
+    EXPECT_TRUE(to::SaveSettingsTo(cfg.wstring(), disabledModeFlipped, &error, {}, &startupChanged))
         << "SaveSettingsTo ignores startupMode changes while startOnLogin is false";
     EXPECT_FALSE(startupChanged) << "SaveSettingsTo ignores startupMode changes while startOnLogin is false";
 
     const std::string lockedCorrupt = "{broken-backup-must-fail";
     EXPECT_TRUE(WriteBytes(cfg, lockedCorrupt)) << "write corrupt file for backup failure test";
-    EXPECT_FALSE(atrium::SaveSettingsTo(cfg.wstring(), modified, &error, [](const std::wstring&) { return false; }))
+    EXPECT_FALSE(to::SaveSettingsTo(cfg.wstring(), modified, &error, [](const std::wstring&) { return false; }))
         << "SaveSettingsTo refuses overwrite when corrupt backup fails";
     EXPECT_FALSE(error.empty()) << "SaveSettingsTo sets clear error when corrupt backup fails";
     EXPECT_EQ(ReadBytes(cfg), lockedCorrupt) << "SaveSettingsTo preserves corrupt original bytes when backup fails";
 
     const std::string futureJson = R"({"version":99,"height":80,"futureNested":{"k":"v"}})";
     EXPECT_TRUE(WriteBytes(cfg, futureJson)) << "write future-version fixture";
-    loaded = atrium::LoadSettingsFrom(cfg.wstring(), &state, &backupOk);
-    EXPECT_EQ(state, atrium::SettingsFileState::FutureVersion) << "LoadSettingsFrom reads compatible fields from future version read-only";
+    loaded = to::LoadSettingsFrom(cfg.wstring(), &state, &backupOk);
+    EXPECT_EQ(state, to::SettingsFileState::FutureVersion) << "LoadSettingsFrom reads compatible fields from future version read-only";
     EXPECT_EQ(loaded.height, 80) << "LoadSettingsFrom reads compatible fields from future version read-only";
     modified.height = 44;
-    EXPECT_FALSE(atrium::SaveSettingsTo(cfg.wstring(), modified, &error)) << "SaveSettingsTo refuses to overwrite future version";
+    EXPECT_FALSE(to::SaveSettingsTo(cfg.wstring(), modified, &error)) << "SaveSettingsTo refuses to overwrite future version";
     EXPECT_FALSE(error.empty()) << "SaveSettingsTo sets clear error when refusing future version";
     EXPECT_EQ(ReadBytes(cfg), futureJson) << "SaveSettingsTo preserves future-version file byte-for-byte";
-    EXPECT_FALSE(atrium::BackupCorruptSettings((dir / L"missing.json").wstring(), 3)) << "BackupCorruptSettings fails on missing file";
+    EXPECT_FALSE(to::BackupCorruptSettings((dir / L"missing.json").wstring(), 3)) << "BackupCorruptSettings fails on missing file";
     EXPECT_FALSE(HasTmpFiles(dir)) << "settings tests leave no .tmp files";
 }
 
@@ -229,31 +229,31 @@ TEST(PersistenceRecoveryTest, StageState)
         return !text.empty();
     };
     const std::wstring payload = LR"({"parked":[{"hwnd":1,"key":"a.exe|1"}],"sets":[["a.exe|1"]]})";
-    EXPECT_FALSE(atrium::SaveStageState(payload, saved, writer)) << "SaveStageState returns false when writer fails";
+    EXPECT_FALSE(to::SaveStageState(payload, saved, writer)) << "SaveStageState returns false when writer fails";
     EXPECT_TRUE(saved.empty()) << "SaveStageState does not advance saved_ on failure";
     EXPECT_EQ(calls, 1) << "SaveStageState does not advance saved_ on failure";
     failNext = false;
-    EXPECT_TRUE(atrium::SaveStageState(payload, saved, writer)) << "SaveStageState retries identical content after failure";
+    EXPECT_TRUE(to::SaveStageState(payload, saved, writer)) << "SaveStageState retries identical content after failure";
     EXPECT_EQ(saved, payload) << "SaveStageState advances saved_ after retry succeeds";
     EXPECT_EQ(calls, 2) << "SaveStageState advances saved_ after retry succeeds";
-    EXPECT_TRUE(atrium::SaveStageState(payload, saved, writer)) << "SaveStageState skips unchanged content after success";
+    EXPECT_TRUE(to::SaveStageState(payload, saved, writer)) << "SaveStageState skips unchanged content after success";
     EXPECT_EQ(calls, 2) << "SaveStageState skips unchanged content after success";
     const std::wstring emptyState = LR"({"parked":[],"sets":[]})";
-    EXPECT_TRUE(atrium::SaveStageState(emptyState, saved, writer)) << "SaveStageState writes empty restored state";
+    EXPECT_TRUE(to::SaveStageState(emptyState, saved, writer)) << "SaveStageState writes empty restored state";
     EXPECT_EQ(saved, emptyState) << "SaveStageState writes empty restored state";
     EXPECT_EQ(calls, 3) << "SaveStageState writes empty restored state";
     failNext = true;
-    EXPECT_FALSE(atrium::SaveStageState(payload, saved, writer)) << "consecutive SaveStageState failures do not wedge";
-    EXPECT_FALSE(atrium::SaveStageState(L"other", saved, writer)) << "consecutive SaveStageState failures do not wedge";
+    EXPECT_FALSE(to::SaveStageState(payload, saved, writer)) << "consecutive SaveStageState failures do not wedge";
+    EXPECT_FALSE(to::SaveStageState(L"other", saved, writer)) << "consecutive SaveStageState failures do not wedge";
     failNext = false;
-    EXPECT_TRUE(atrium::SaveStageState(payload, saved, writer)) << "SaveStageState recovers cleanly after consecutive failures";
+    EXPECT_TRUE(to::SaveStageState(payload, saved, writer)) << "SaveStageState recovers cleanly after consecutive failures";
     EXPECT_EQ(saved, payload) << "SaveStageState recovers cleanly after consecutive failures";
     EXPECT_EQ(calls, 6) << "SaveStageState recovers cleanly after consecutive failures";
 }
 
 TEST(PersistenceRecoveryTest, SystemChromeTaskbar)
 {
-    using namespace atrium;
+    using namespace to;
     std::vector<std::string> events;
     bool saveShouldSucceed = false;
     bool setAutoHideShouldSucceed = true;
@@ -347,7 +347,7 @@ TEST(PersistenceRecoveryTest, SystemChromeTaskbar)
 
 TEST(PersistenceRecoveryTest, SystemChromeBanners)
 {
-    using namespace atrium;
+    using namespace to;
     std::vector<std::string> events;
     bool saveShouldSucceed = false;
     bool setQuietShouldSucceed = true;
@@ -451,22 +451,22 @@ TEST(PersistenceRecoveryTest, SystemChromeBanners)
 
 TEST(PersistenceRecoveryTest, SaveChromeRecord)
 {
-    const TempDir temp(L"atrium-persist-");
+    const TempDir temp(L"to-persist-");
     const fs::path dir = temp.path / L"chrome_record";
     fs::create_directories(dir);
     const fs::path sysPath = dir / L"system.json";
-    const atrium::ChromeRecord rec{true, true, true, atrium::kQuietProfileOff, true};
-    EXPECT_TRUE(atrium::SaveChromeRecord(sysPath.wstring(), rec)) << "SaveChromeRecord writes non-empty system.json";
+    const to::ChromeRecord rec{true, true, true, to::kQuietProfileOff, true};
+    EXPECT_TRUE(to::SaveChromeRecord(sysPath.wstring(), rec)) << "SaveChromeRecord writes non-empty system.json";
     EXPECT_TRUE(fs::exists(sysPath)) << "system.json exists after SaveChromeRecord";
-    EXPECT_TRUE(atrium::SaveChromeRecord(sysPath.wstring(), atrium::ChromeRecord{})) << "SaveChromeRecord deletes empty system.json";
+    EXPECT_TRUE(to::SaveChromeRecord(sysPath.wstring(), to::ChromeRecord{})) << "SaveChromeRecord deletes empty system.json";
     EXPECT_FALSE(fs::exists(sysPath)) << "system.json removed when ChromeRecord is Empty()";
     EXPECT_FALSE(HasTmpFiles(dir)) << "SaveChromeRecord leaves no .tmp files";
 }
 
 TEST(PersistenceRecoveryTest, UndoLeftoverRetry)
 {
-    using namespace atrium;
-    const TempDir temp(L"atrium-persist-");
+    using namespace to;
+    const TempDir temp(L"to-persist-");
     const fs::path dir = temp.path / L"undo_leftover";
     fs::create_directories(dir);
     const fs::path sysPath = dir / L"system.json";
@@ -569,8 +569,8 @@ TEST(PersistenceRecoveryTest, UndoLeftoverRetry)
 
 TEST(PersistenceRecoveryTest, StartupHandoffFromLeftover)
 {
-    using namespace atrium;
-    const TempDir temp(L"atrium-persist-");
+    using namespace to;
+    const TempDir temp(L"to-persist-");
     const fs::path dir = temp.path / L"startup_handoff";
     fs::create_directories(dir);
     const fs::path sysPath = dir / L"system.json";
@@ -669,7 +669,7 @@ TEST(PersistenceRecoveryTest, StartupHandoffFromLeftover)
 
 TEST(PersistenceRecoveryTest, LogonTaskDecisions)
 {
-    using namespace atrium;
+    using namespace to;
     const uint8_t enabled2[]{0x02, 0x00};
     const uint8_t enabled6[]{0x06, 0x00};
     const uint8_t disabled3[]{0x03, 0x00};
@@ -686,9 +686,9 @@ TEST(PersistenceRecoveryTest, LogonTaskDecisions)
     EXPECT_FALSE(ShouldSyncStartupOnLaunch(false, true, true, true)) << "ShouldSyncStartupOnLaunch skips when StartupApproved is off";
     EXPECT_TRUE(ShouldSyncStartupOnLaunch(false, true, true, false)) << "ShouldSyncStartupOnLaunch syncs registered release build";
 
-    const std::wstring exe = LR"(C:\Program Files\Atrium\Atrium.exe)";
-    const std::wstring exeAltCase = LR"(c:\program files\atrium\atrium.exe)";
-    const std::wstring otherExe = LR"(D:\Portable\Atrium\Atrium.exe)";
+    const std::wstring exe = LR"(C:\Program Files\TO\TO.exe)";
+    const std::wstring exeAltCase = LR"(c:\program files\to\to.exe)";
+    const std::wstring otherExe = LR"(D:\Portable\TO\TO.exe)";
     const std::wstring cmd = L"\"" + exe + L"\"";
     const std::wstring cmdAltCase = L"\"" + exeAltCase + L"\"";
     const std::wstring otherCmd = L"\"" + otherExe + L"\"";

@@ -7,7 +7,7 @@
 
 #include <d2d1_1.h>
 
-namespace atrium {
+namespace to {
 
 // Width : height of the whole symbol (body and terminal).
 inline constexpr float kBatteryGlyphAspect = 1.8f;
@@ -16,4 +16,4 @@ inline constexpr float kBatteryGlyphAspect = 1.8f;
 // unknown, drawn empty). Sets `brush`'s colour.
 void DrawBatteryGlyph(ID2D1DeviceContext* d2d, ID2D1SolidColorBrush* brush, D2D1_RECT_F box, D2D1_COLOR_F ink, int percent, bool charging);
 
-} // namespace atrium
+} // namespace to

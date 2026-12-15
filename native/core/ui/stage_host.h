@@ -18,7 +18,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class StageHost {
 public:
@@ -90,4 +90,4 @@ private:
     UINT_PTR deferredTimer_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

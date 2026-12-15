@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 enum class LaunchPrivilege { ShellDefault, RequireMedium, RequestElevation, Inherit };
 enum class LaunchTargetKind { Executable, Shortcut, Document, Folder, Uri, AppUserModelId };
@@ -50,4 +50,4 @@ void StopShellLaunch();
 LaunchResult ShellLaunch(const LaunchRequest& request, DWORD timeoutMs = kDefaultShellLaunchTimeoutMs);
 void ShellLaunchAsync(LaunchRequest request);
 
-} // namespace atrium
+} // namespace to

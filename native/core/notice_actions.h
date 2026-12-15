@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 class Notifications;
 class TaskModel;
@@ -44,4 +44,4 @@ bool HasOtherMessengerMainPid(Messenger m, DWORD pid, const TrayModel* tray = nu
 bool WithdrawForegroundMessenger(MessengerAlerts& alerts, Notifications* notes, MessengerBadgeTracker* badges = nullptr, WeChatSource* wechat = nullptr,
                                  const TrayModel* tray = nullptr, const TaskModel* tasks = nullptr);
 Notice BuildMessengerCardNotice(Messenger m, DWORD pid, const MessengerSourceMeta& meta);
-} // namespace atrium
+} // namespace to

@@ -12,7 +12,7 @@
 #include <map>
 #include <set>
 
-namespace atrium::system_search_detail {
+namespace to::system_search_detail {
 namespace {
 
 struct Setting {
@@ -296,4 +296,4 @@ std::vector<CatalogApp> ReadWindowsSettings(std::map<std::wstring, std::wstring>
     return {};
 }
 
-} // namespace atrium::system_search_detail
+} // namespace to::system_search_detail

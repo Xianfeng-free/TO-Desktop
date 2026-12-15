@@ -20,7 +20,7 @@
 #include <algorithm>
 #include <ranges>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -68,7 +68,7 @@ LoadedAccount ReadAccountDetails()
 } // namespace
 
 StartMenu::StartMenu(HINSTANCE instance, TaskModel& tasks, AppCatalog& catalog)
-    : surface_(instance, L"Atrium Start", true),
+    : surface_(instance, L"TO Start", true),
       tasks_(tasks),
       catalog_(catalog),
       layout_(LoadStartLayout()),
@@ -146,10 +146,10 @@ void StartMenu::LoadAccount()
 {
     if (!userName_.empty() || accountLoading_ || accountLoaded_)
         return;
-    // Screenshots and screen recordings: ATRIUM_PRIVACY=1 shows neither the
+    // Screenshots and screen recordings: TO_PRIVACY=1 shows neither the
     // account's name and picture nor the network's name.
     wchar_t privacy[8] = {};
-    private_ = GetEnvironmentVariableW(L"ATRIUM_PRIVACY", privacy, 8) && privacy[0] == L'1';
+    private_ = GetEnvironmentVariableW(L"TO_PRIVACY", privacy, 8) && privacy[0] == L'1';
     if (private_) {
         userName_ = Tr(L"User"); // 用户
         accountLoaded_ = true;
@@ -733,4 +733,4 @@ bool StartMenu::Message(UINT m, WPARAM w, LPARAM l, LRESULT& result)
     }
 }
 
-} // namespace atrium
+} // namespace to

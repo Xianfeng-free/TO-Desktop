@@ -6,19 +6,19 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../settings/Atrium.Settings/BarSettings.cs" Link="BarSettings.cs" />
-    <Compile Include="../../settings/Atrium.Settings/BarSettings.Json.cs" Link="BarSettings.Json.cs" />
-    <Compile Include="../../settings/Atrium.Settings/BitsTransfer.cs" Link="BitsTransfer.cs" />
-    <Compile Include="../../settings/Atrium.Settings/ControlRows.cs" Link="ControlRows.cs" />
-    <Compile Include="../../settings/Atrium.Settings/CoreClient.cs" Link="CoreClient.cs" />
-    <Compile Include="../../settings/Atrium.Settings/DesktopDisplay.cs" Link="DesktopDisplay.cs" />
-    <Compile Include="../../settings/Atrium.Settings/GameFinder.Parsers.cs" Link="GameFinder.Parsers.cs" />
-    <Compile Include="../../settings/Atrium.Settings/LocalizationValidation.cs" Link="LocalizationValidation.cs" />
-    <Compile Include="../../settings/Atrium.Settings/NativeFileDialog.cs" Link="NativeFileDialog.cs" />
-    <Compile Include="../../settings/Atrium.Settings/ReleaseInfo.cs" Link="ReleaseInfo.cs" />
-    <Compile Include="../../settings/Atrium.Settings/ReleaseInstaller.cs" Link="ReleaseInstaller.cs" />
-    <Compile Include="../../settings/Atrium.Settings/ReleaseValidation.cs" Link="ReleaseValidation.cs" />
-    <Compile Include="../../settings/Atrium.Settings/SettingsSession.cs" Link="SettingsSession.cs" />
-    <Compile Include="../../settings/Atrium.Settings/ShellIcons.cs" Link="ShellIcons.cs" />
+    <Compile Include="../../settings/TO.Settings/BarSettings.cs" Link="BarSettings.cs" />
+    <Compile Include="../../settings/TO.Settings/BarSettings.Json.cs" Link="BarSettings.Json.cs" />
+    <Compile Include="../../settings/TO.Settings/BitsTransfer.cs" Link="BitsTransfer.cs" />
+    <Compile Include="../../settings/TO.Settings/ControlRows.cs" Link="ControlRows.cs" />
+    <Compile Include="../../settings/TO.Settings/CoreClient.cs" Link="CoreClient.cs" />
+    <Compile Include="../../settings/TO.Settings/DesktopDisplay.cs" Link="DesktopDisplay.cs" />
+    <Compile Include="../../settings/TO.Settings/GameFinder.Parsers.cs" Link="GameFinder.Parsers.cs" />
+    <Compile Include="../../settings/TO.Settings/LocalizationValidation.cs" Link="LocalizationValidation.cs" />
+    <Compile Include="../../settings/TO.Settings/NativeFileDialog.cs" Link="NativeFileDialog.cs" />
+    <Compile Include="../../settings/TO.Settings/ReleaseInfo.cs" Link="ReleaseInfo.cs" />
+    <Compile Include="../../settings/TO.Settings/ReleaseInstaller.cs" Link="ReleaseInstaller.cs" />
+    <Compile Include="../../settings/TO.Settings/ReleaseValidation.cs" Link="ReleaseValidation.cs" />
+    <Compile Include="../../settings/TO.Settings/SettingsSession.cs" Link="SettingsSession.cs" />
+    <Compile Include="../../settings/TO.Settings/ShellIcons.cs" Link="ShellIcons.cs" />
   </ItemGroup>
 </Project>

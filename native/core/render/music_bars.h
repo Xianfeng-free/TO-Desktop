@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <numbers>
 
-namespace atrium {
+namespace to {
 
 // Minimum interval between music-only presents. 13 ms keeps 60 Hz at 60 fps,
 // 120 Hz and 240 Hz at 60 fps, and 144 Hz locked on 2-tick 72 fps (13.89 ms)
@@ -103,4 +103,4 @@ private:
     std::array<float, kCount> heights_{StillHeight(0), StillHeight(1), StillHeight(2), StillHeight(3), StillHeight(4)};
 };
 
-} // namespace atrium
+} // namespace to

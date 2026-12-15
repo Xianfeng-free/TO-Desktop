@@ -1,4 +1,4 @@
-// Async local file search client backed by AtriumIndexer service or in-process user-folder fallback.
+// Async local file search client backed by TOIndexer service or in-process user-folder fallback.
 #pragma once
 
 #include <windows.h>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium::filesearch {
+namespace to::filesearch {
 
 struct Result {
     std::wstring path;
@@ -30,8 +30,8 @@ struct Status {
 };
 
 struct Options {
-    std::wstring pipeName;              // empty => default \\.\pipe\AtriumIndexer
-    std::wstring bundledIndexerExePath; // empty => AtriumIndexer.exe next to current executable
+    std::wstring pipeName;              // empty => default \\.\pipe\TOIndexer
+    std::wstring bundledIndexerExePath; // empty => TOIndexer.exe next to current executable
     bool requireSystemServer = true;    // false only for isolated non-SYSTEM loopback tests
     std::vector<std::wstring> fallbackRootsOverride; // empty => standard UserFolders discovery
 };
@@ -59,4 +59,4 @@ private:
 bool ServiceInstalled();
 bool SetServiceInstalled(HWND owner, bool install);
 
-} // namespace atrium::filesearch
+} // namespace to::filesearch

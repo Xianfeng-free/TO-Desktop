@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct LaunchpadGrid {
     int cols = 0;
@@ -245,4 +245,4 @@ inline bool RemoveFromFolder(std::vector<LaunchpadTile>& tiles, size_t folderIdx
     return true;
 }
 
-} // namespace atrium
+} // namespace to

@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 const RECT kScreen{-1920, 0, 0, 1080}; // a display left of the primary one

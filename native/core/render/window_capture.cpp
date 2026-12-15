@@ -16,7 +16,7 @@
 #include <cstring>
 #include <memory>
 
-namespace atrium {
+namespace to {
 
 struct WindowCaptureSignal {
     HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -301,4 +301,4 @@ bool WindowFrameCapturer::Capture(HWND window, HANDLE stopEvent, DWORD timeoutMs
     return ReadFrame(frame.Get(), window, out, hrOut);
 }
 
-} // namespace atrium
+} // namespace to

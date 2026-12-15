@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-namespace atrium {
+namespace to {
 
 // Windows tags touch/pen-synthesized WM_MOUSE* messages with MI_WP_SIGNATURE
 // (0xFF515700 in the upper 24 bits of GetMessageExtraInfo()).
@@ -230,4 +230,4 @@ inline TaskbarPointerRoute ClassifyTaskbarPointer(UINT message, POINTER_INPUT_TY
     return TaskbarPointerRoute::HandleTouch;
 }
 
-} // namespace atrium
+} // namespace to

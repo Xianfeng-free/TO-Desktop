@@ -3,7 +3,7 @@
 
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 
-IDI_ATRIUM ICON "../../assets/atrium.ico"
+IDI_TO ICON "../../assets/to.ico"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION 1,1,0,0
@@ -15,13 +15,13 @@ BEGIN
     BEGIN
         BLOCK "080404b0"
         BEGIN
-            VALUE "CompanyName", "Atrium contributors"
-            VALUE "FileDescription", "Atrium"
+            VALUE "CompanyName", "TO contributors"
+            VALUE "FileDescription", "TO"
             VALUE "FileVersion", "1.1.0"
-            VALUE "InternalName", "Atrium"
+            VALUE "InternalName", "TO"
             VALUE "LegalCopyright", "MIT License"
-            VALUE "OriginalFilename", "Atrium.exe"
-            VALUE "ProductName", "Atrium"
+            VALUE "OriginalFilename", "TO.exe"
+            VALUE "ProductName", "TO"
             VALUE "ProductVersion", "1.1.0"
         END
     END

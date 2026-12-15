@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -45,7 +45,7 @@ TEST(GamePauseTest, StaysPausedAcrossAltTabAndResumesWhenGameExits)
     EXPECT_TRUE(altTab.watchProcess);
     EXPECT_EQ(altTab.watchPid, 1234u);
 
-    // Once the watched game process exits, Atrium resumes automatically.
+    // Once the watched game process exits, TO resumes automatically.
     const auto exit = StepGamePause(s, true, 0, false);
     EXPECT_EQ(exit.action, GamePauseAction::ExitPause);
     EXPECT_FALSE(s.paused);

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct StackWindow {
     HWND hwnd = nullptr;
@@ -39,4 +39,4 @@ std::vector<StackWindow> CollectStackSnapshot(const std::vector<HWND>& widgetHwn
 void ApplyWidgetZOrder(const std::vector<HWND>& widgetHwnds, const WidgetStackPlan& plan, HWND topmostFloorHwnd, DWORD& swpErr,
                        bool* restoredVisibility = nullptr);
 
-} // namespace atrium
+} // namespace to

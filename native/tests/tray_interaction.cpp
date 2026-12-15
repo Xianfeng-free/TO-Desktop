@@ -8,8 +8,8 @@
 #include <latch>
 #include <thread>
 
-using namespace atrium;
-using namespace atrium::tray;
+using namespace to;
+using namespace to::tray;
 
 namespace {
 

@@ -14,7 +14,7 @@
 #include <functional>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -25,8 +25,8 @@ struct TimerPumpStats {
 
 TimerPumpStats PumpTimersWithHiddenOverlay(HINSTANCE inst, const std::function<void(Surface&, Surface&)>& exercise)
 {
-    Surface regular(inst, L"Atrium Timer Check Regular", false, 0);
-    Surface overlay(inst, L"Atrium Timer Check Overlay", false, 0, false, true);
+    Surface regular(inst, L"TO Timer Check Regular", false, 0);
+    Surface overlay(inst, L"TO Timer Check Overlay", false, 0, false, true);
     if (exercise)
         exercise(regular, overlay);
 
@@ -186,8 +186,8 @@ TEST(PanelFixesTest, OffscreenRestorePlan)
 TEST(PanelFixesTest, ClickThroughAndPeek)
 {
     const HINSTANCE inst = GetModuleHandleW(nullptr);
-    Surface regular(inst, L"Atrium Regular Test", false, 0);
-    Surface overlay(inst, L"Atrium ClickThrough Test", false, 0, false, true);
+    Surface regular(inst, L"TO Regular Test", false, 0);
+    Surface overlay(inst, L"TO ClickThrough Test", false, 0, false, true);
     const LONG_PTR regEx = GetWindowLongPtrW(regular.Hwnd(), GWL_EXSTYLE);
     const LONG_PTR ovEx = GetWindowLongPtrW(overlay.Hwnd(), GWL_EXSTYLE);
     EXPECT_EQ(regEx & (WS_EX_TRANSPARENT | WS_EX_LAYERED), 0) << "regular surface is not click-through layered";
@@ -199,7 +199,7 @@ TEST(PanelFixesTest, ClickThroughAndPeek)
     WNDCLASSEXW wc{sizeof(wc)};
     wc.hInstance = inst;
     wc.lpfnWndProc = DefWindowProcW;
-    wc.lpszClassName = L"AtriumPeekDummyTarget";
+    wc.lpszClassName = L"TOPeekDummyTarget";
     RegisterClassExW(&wc);
     HWND target =
         CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"Target", WS_POPUP, -4000, -4000, 240, 160, nullptr, nullptr, inst, nullptr);
@@ -246,7 +246,7 @@ TEST(PanelFixesTest, ClickThroughAndPeek)
         << "click-through layered Surface after Show/Hide does not spin WM_PAINT or starve WM_TIMER";
 
     // #223: pending keyboard/mouse input yields deferred Surface frames instead of starving input.
-    Surface yielding(inst, L"Atrium Yielding Test", false, 0);
+    Surface yielding(inst, L"TO Yielding Test", false, 0);
     std::vector<int> order; // 1 = key, 2 = paint
     bool armed = false;
     yielding.paint = [&](Canvas&) {

@@ -15,7 +15,7 @@ namespace {
 
 int ReportPages()
 {
-    using namespace atrium;
+    using namespace to;
     std::map<std::wstring, std::wstring> pages;
     system_search_detail::ReadWindowsSettings(&pages);
     const auto mapped = SettingsPagesWithUri();
@@ -38,7 +38,7 @@ int ReportPages()
 
 int wmain(int argc, wchar_t** argv)
 {
-    using namespace atrium;
+    using namespace to;
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     if (argc == 2 && std::wstring_view(argv[1]) == L"--pages") {
         SetConsoleOutputCP(CP_UTF8);

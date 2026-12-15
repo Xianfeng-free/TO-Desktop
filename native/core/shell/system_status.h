@@ -16,7 +16,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct WifiState;
 
@@ -80,4 +80,4 @@ bool CanHibernate();
 PowerActionStatus ExecuteHibernateAction(DWORD* error = nullptr);
 bool RunPowerAction(PowerAction action, HWND notifyHost = nullptr, UINT noticeMsg = 0);
 
-} // namespace atrium
+} // namespace to

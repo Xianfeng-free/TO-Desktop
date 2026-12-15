@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 inline constexpr uint32_t kNtfsFileSignature = 0x454C4946u; // "FILE"
 inline constexpr uint32_t kNtfsUsaSectorBytes = 512u;
@@ -99,4 +99,4 @@ bool ParseMftRecord(uint8_t* recordBytes, size_t recordSize, uint64_t recordNumb
 bool EnumerateNtfsVolumeRawMft(HANDLE volumeHandle, wchar_t driveLetter, uint64_t rootFrn, uint32_t volumeSerial, HANDLE stopEvent, VolumeStore& storeOut,
                                bool& cancelledOut, DWORD& win32ErrorOut);
 
-} // namespace atrium::index
+} // namespace to::index

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 enum class StartupMode { Run, Task };
 
@@ -41,4 +41,4 @@ bool IsStartupApprovedDisabled(const uint8_t* data, size_t size);
 bool ShouldSyncStartupOnLaunch(bool development, bool registeredNow, bool startOnLogin, bool startupTurnedOff);
 StartupPlan PlanStartupChange(const StartupState& state, bool enabled, StartupMode mode = StartupMode::Run);
 
-} // namespace atrium
+} // namespace to

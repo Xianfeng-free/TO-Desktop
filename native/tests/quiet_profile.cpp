@@ -1,4 +1,4 @@
-// The Do Not Disturb profile Atrium's "hide system banners" setting selects:
+// The Do Not Disturb profile TO's "hide system banners" setting selects:
 // anything short of alarms-only lets priority notifications (a system toast
 // for a newly inserted USB drive, for example) through.
 
@@ -12,7 +12,7 @@ namespace {
 
 TEST(QuietProfileTest, PlanQuietTransitions)
 {
-    using namespace atrium;
+    using namespace to;
 
     auto plan = PlanQuiet(kQuietProfileOff, true, false, {});
     EXPECT_EQ(plan.action, QuietAction::Hide) << "unrestricted is switched to alarms only";
@@ -48,7 +48,7 @@ TEST(QuietProfileTest, PlanQuietTransitions)
     EXPECT_EQ(plan.profile, kQuietProfileOff) << "an empty previous profile falls back to unrestricted";
 
     plan = PlanQuiet(kQuietProfile, false, false, {});
-    EXPECT_EQ(plan.action, QuietAction::None) << "a profile Atrium did not set is left alone";
+    EXPECT_EQ(plan.action, QuietAction::None) << "a profile TO did not set is left alone";
 }
 
 } // namespace

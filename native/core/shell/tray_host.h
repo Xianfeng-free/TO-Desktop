@@ -1,9 +1,9 @@
-// The tray host (setting `trayHost`, "Host the tray"): Atrium receives the apps'
+// The tray host (setting `trayHost`, "Host the tray"): TO receives the apps'
 // notification-area icons itself, as the shell does, instead of reading them back
 // from Explorer's tray.
 //
 // Shell_NotifyIcon sends its data to the first window of class Shell_TrayWnd
-// (WM_COPYDATA). Atrium keeps a hidden window of that class ahead of Explorer's,
+// (WM_COPYDATA). TO keeps a hidden window of that class ahead of Explorer's,
 // takes a copy of every add, change and removal (the live picture, the tooltip,
 // the callback message, the protocol version) and passes each call on to Explorer
 // unchanged, so the system tray stays complete and takes over again the moment
@@ -39,7 +39,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 enum class TrayHostYieldReason { None, OtherProcess, RapidLoss, StartAllBack };
 enum class HostSendStatus { NotSent, Partial, Sent, Unknown };
@@ -383,7 +383,7 @@ public:
     TrayHost& operator=(const TrayHost&) = delete;
 
     bool Running() const { return window_.load() != nullptr; }
-    // Another program's tray host (RetroBar, a second shell) is in front: Atrium
+    // Another program's tray host (RetroBar, a second shell) is in front: TO
     // leaves it there and reads Explorer's tray meanwhile.
     bool Yielded() const { return yielded_; }
     TrayHostYieldReason YieldReason() const { return yieldReason_.load(); }
@@ -500,4 +500,4 @@ private:
     std::thread artworkThread_;
 };
 
-} // namespace atrium
+} // namespace to

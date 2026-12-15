@@ -1,4 +1,4 @@
-// The shell's taskbar window. With the tray host on (shell/tray_host.h) Atrium has
+// The shell's taskbar window. With the tray host on (shell/tray_host.h) TO has
 // a window of the same class too, above Explorer's so that apps' tray calls reach
 // it: every lookup of Explorer's taskbar goes through here, never FindWindow.
 #pragma once
@@ -8,7 +8,7 @@
 
 #include <atomic>
 
-namespace atrium {
+namespace to {
 
 // The Shell_TrayWnd of the shell's process (the desktop's), else the first one of
 // another process than `skip` (default: this one). No allocation: the crash
@@ -31,7 +31,7 @@ inline HWND ShellTaskbar(DWORD skip = GetCurrentProcessId())
 }
 
 // How long the shell (Explorer, the desktop's process) has been running with its taskbar, ms; 0 while
-// there is none yet: at sign-in a logon task starts Atrium before Explorer.
+// there is none yet: at sign-in a logon task starts TO before Explorer.
 inline ULONGLONG ShellTaskbarAgeMs()
 {
     DWORD shell = 0, pid = 0;
@@ -56,7 +56,7 @@ inline ULONGLONG ShellTaskbarAgeMs()
     return age ? age : 1;
 }
 
-// Set while Atrium itself asks the shell where a tray icon is (the tray reader):
+// Set while TO itself asks the shell where a tray icon is (the tray reader):
 // the tray host passes such questions to Explorer instead of answering them.
 inline std::atomic_int g_shellQuestions{0};
 struct ShellQuestion {
@@ -66,7 +66,7 @@ struct ShellQuestion {
     ~ShellQuestion() { --g_shellQuestions; }
 };
 
-// Above 0 while Atrium's tray host steps behind Explorer's taskbar for one of Atrium's own
+// Above 0 while TO's tray host steps behind Explorer's taskbar for one of TO's own
 // app-bar calls (AppBarMessage): it does not move itself back in front meanwhile.
 inline std::atomic_int g_hostAside{0};
 inline std::atomic<ULONGLONG> g_hostAsideGraceUntil{0};
@@ -103,7 +103,7 @@ inline bool ShellResponsive(HWND shell, UINT timeoutMs = 500, bool honorCooldown
     return ok;
 }
 
-// An empty window region: how Atrium hides a taskbar in the clear mode (hideTaskbarKeepWindow). No other program
+// An empty window region: how TO hides a taskbar in the clear mode (hideTaskbarKeepWindow). No other program
 // leaves a taskbar with one (a taskbar mod's own region has an area).
 inline bool IsCleared(HWND w)
 {
@@ -266,4 +266,4 @@ struct ForegroundAttach {
     ForegroundAttach& operator=(const ForegroundAttach&) = delete;
 };
 
-} // namespace atrium
+} // namespace to

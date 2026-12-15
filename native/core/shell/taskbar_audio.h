@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 bool AudioIdentityMatches(const AppProcessIdentity& session, std::span<const AppProcessIdentity> targets);
 
@@ -41,4 +41,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace atrium
+} // namespace to

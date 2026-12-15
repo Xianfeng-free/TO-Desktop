@@ -5,7 +5,7 @@
 #include <string_view>
 #include <windows.h>
 
-namespace atrium {
+namespace to {
 
 // RustDesk 1.5.5 src/tray.rs puts the controlled session count on line two.
 // This can include pending requests or transfers. Never use a cached Explorer record.
@@ -41,4 +41,4 @@ struct RustDeskSession {
     }
 };
 
-} // namespace atrium
+} // namespace to

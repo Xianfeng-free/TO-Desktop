@@ -6,7 +6,7 @@
 #include <array>
 #include <bit>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -975,4 +975,4 @@ int32_t ScorePinyinMatch(std::wstring_view origName, std::wstring_view foldedNee
     return best;
 }
 
-} // namespace atrium::index
+} // namespace to::index

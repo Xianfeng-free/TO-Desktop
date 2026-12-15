@@ -13,7 +13,7 @@
 #include <string>
 #include <thread>
 
-namespace atrium {
+namespace to {
 
 // The WM_IME_CONTROL sub-messages the public imm.h leaves out (immdev.h's
 // set): asking the foreground thread's default IME window for its state, and setting its mode.
@@ -170,4 +170,4 @@ private:
     ImeStatus shown_;
 };
 
-} // namespace atrium
+} // namespace to

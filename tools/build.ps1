@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-  Builds Atrium and assembles a portable folder: dist/Atrium/.
+  Builds TO and assembles a portable folder: dist/TO/.
 
 .DESCRIPTION
   native (CMake, MSVC) -> settings (dotnet publish, self-contained WinUI 3) -> dist.
   Layout:
-    dist/Atrium/Atrium.exe
-    dist/Atrium/Settings/Fonts/ (MiSans, D40; the core reads it from there)
-    dist/Atrium/Settings/Atrium.Settings.exe (+ runtime)
-  -Zip also writes dist/Atrium-<version>-win-x64.zip; -Tests also builds the native tests (ctest).
+    dist/TO/TO.exe
+    dist/TO/Settings/Fonts/ (MiSans, D40; the core reads it from there)
+    dist/TO/Settings/TO.Settings.exe (+ runtime)
+  -Zip also writes dist/TO-<version>-win-x64.zip; -Tests also builds the native tests (ctest).
   -Ninja builds the native core with Ninja (exporting compile_commands.json).
   -NoPackage builds only the native targets and skips settings publish and dist/ packaging.
 #>
@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = "Stop"
 if ($Zip -and $NoPackage) { throw 'build: -Zip cannot be combined with -NoPackage' }
 $root = Split-Path -Parent $PSScriptRoot
-$dist = Join-Path $root $(if ($Development) { "dist/Development/Atrium" } else { "dist/Atrium" })
+$dist = Join-Path $root $(if ($Development) { "dist/Development/TO" } else { "dist/TO" })
 $buildDirectory = if ($Development) { 'native/build/development' } else { 'native/build/win-x64' }
 $developmentFlag = if ($Development) { 'ON' } else { 'OFF' }
 $testsFlag = if ($Tests) { 'ON' } else { 'OFF' }
@@ -61,13 +61,13 @@ try {
     }
     if ($Ninja) {
         cmake --preset win-x64-ninja -S native -B $buildDirectory "-DCMAKE_BUILD_TYPE=$Configuration" `
-            "-DATRIUM_DEVELOPMENT=$developmentFlag" "-DATRIUM_BUILD_TESTS=$testsFlag"
+            "-DTO_DEVELOPMENT=$developmentFlag" "-DTO_BUILD_TESTS=$testsFlag"
         if ($LASTEXITCODE) { throw "cmake configure failed" }
         cmake --build $buildDirectory
         if ($LASTEXITCODE) { throw "native build failed" }
     } else {
         cmake --preset win-x64 -S native -B $buildDirectory `
-            "-DATRIUM_DEVELOPMENT=$developmentFlag" "-DATRIUM_BUILD_TESTS=$testsFlag"
+            "-DTO_DEVELOPMENT=$developmentFlag" "-DTO_BUILD_TESTS=$testsFlag"
         if ($LASTEXITCODE) { throw "cmake configure failed" }
         cmake --build $buildDirectory --config $Configuration
         if ($LASTEXITCODE) { throw "native build failed" }
@@ -79,24 +79,24 @@ try {
     }
 
     if (Test-Path $dist) {
-        # A running Atrium (or its settings window) locks files: stop before deleting anything.
+        # A running TO (or its settings window) locks files: stop before deleting anything.
         $full = (Resolve-Path $dist).Path
-        $expected = [IO.Path]::GetFullPath((Join-Path $root $(if ($Development) { 'dist/Development/Atrium' } else { 'dist/Atrium' })))
+        $expected = [IO.Path]::GetFullPath((Join-Path $root $(if ($Development) { 'dist/Development/TO' } else { 'dist/TO' })))
         if (![string]::Equals($full, $expected, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unexpected distribution path' }
         $busy = @(Get-Process -ErrorAction SilentlyContinue |
             Where-Object { $_.Path -and $_.Path.StartsWith($full + '\', [StringComparison]::OrdinalIgnoreCase) })
-        if ($busy) { throw "dist/Atrium is in use by $(($busy | ForEach-Object { "$($_.Name) ($($_.Id))" }) -join ', '); close it first" }
+        if ($busy) { throw "dist/TO is in use by $(($busy | ForEach-Object { "$($_.Name) ($($_.Id))" }) -join ', '); close it first" }
         Remove-Item -Recurse -Force $dist
     }
     New-Item -ItemType Directory -Force $dist | Out-Null
     Copy-Item (Join-Path $root "locales") $dist -Recurse
     $developmentBuild = $Development.IsPresent.ToString().ToLowerInvariant()
-    dotnet publish settings/Atrium.Settings/Atrium.Settings.csproj -c $Configuration -p:AtriumDevelopment=$developmentBuild -o (Join-Path $dist "Settings")
+    dotnet publish settings/TO.Settings/TO.Settings.csproj -c $Configuration -p:TODevelopment=$developmentBuild -o (Join-Path $dist "Settings")
     if ($LASTEXITCODE) { throw "settings publish failed" }
 
-    $exe = if ($Ninja) { Join-Path $buildDirectory 'Atrium.exe' } else { Join-Path "$buildDirectory/$Configuration" 'Atrium.exe' }
+    $exe = if ($Ninja) { Join-Path $buildDirectory 'TO.exe' } else { Join-Path "$buildDirectory/$Configuration" 'TO.exe' }
     Copy-Item $exe $dist
-    $indexerExe = if ($Ninja) { Join-Path $buildDirectory 'AtriumIndexer.exe' } else { Join-Path "$buildDirectory/$Configuration" 'AtriumIndexer.exe' }
+    $indexerExe = if ($Ninja) { Join-Path $buildDirectory 'TOIndexer.exe' } else { Join-Path "$buildDirectory/$Configuration" 'TOIndexer.exe' }
     Copy-Item $indexerExe $dist
     if ($Development) {
         Set-Content -LiteralPath (Join-Path $dist 'development.txt') -Value 'Development distribution: does not register or change Windows startup.'
@@ -131,8 +131,8 @@ try {
     [IO.File]::WriteAllText((Join-Path $distFull 'package-manifest.json'), $manifestJson + "`n", (New-Object System.Text.UTF8Encoding $false))
 
     if ($Zip) {
-        $zipPath = if ($Development) { Join-Path $root "dist/Development/Atrium-$version-development-win-x64.zip" }
-                   else { Join-Path $root "dist/Atrium-$version-win-x64.zip" }
+        $zipPath = if ($Development) { Join-Path $root "dist/Development/TO-$version-development-win-x64.zip" }
+                   else { Join-Path $root "dist/TO-$version-win-x64.zip" }
         if (Test-Path $zipPath) { Remove-Item $zipPath }
         Compress-Archive -Path $dist -DestinationPath $zipPath
         Write-Host "wrote $zipPath"

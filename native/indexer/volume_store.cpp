@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -854,4 +854,4 @@ void VolumeStore::ClearPendingRename(uint64_t frn)
     std::erase_if(pendingRenames_, [frn](const PendingRenameEntry& e) { return e.frn == frn; });
 }
 
-} // namespace atrium::index
+} // namespace to::index

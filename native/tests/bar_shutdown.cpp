@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -65,7 +65,7 @@ struct ShutdownTestWindow {
     HWND hwnd = nullptr;
     ATOM atom = 0;
 
-    ShutdownTestWindow() : className(L"AtriumBarShutdownTest_" + std::to_wstring(GetCurrentProcessId()))
+    ShutdownTestWindow() : className(L"TOBarShutdownTest_" + std::to_wstring(GetCurrentProcessId()))
     {
         WNDCLASSEXW wc{sizeof(wc)};
         wc.hInstance = instance;

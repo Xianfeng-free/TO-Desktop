@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Backoff delay (ms) for repeated Progman WGC capture failures: 2 s -> 10 s -> 60 s -> 300 s cap.
 inline double ComputeDesktopBackdropRetryDelayMs(int consecutiveFailures)
@@ -168,7 +168,7 @@ private:
 
 // The glass's backdrop in remote-control mode (setting remoteVisible): captures Explorer's
 // desktop window (or the static wallpaper when chosen), never reading screen pixels, so
-// Atrium's windows may show in every capture, a remote-control app's Desktop Duplication included.
+// TO's windows may show in every capture, a remote-control app's Desktop Duplication included.
 class WallpaperCapture : public BackdropSource {
 public:
     WallpaperCapture(const Gpu& gpu, HMONITOR monitor, HANDLE frameEvent, const std::wstring& mode = L"desktop")
@@ -196,4 +196,4 @@ private:
     winrt::com_ptr<ID3D11Texture2D> texture_; // the monitor's part of the picture
 };
 
-} // namespace atrium
+} // namespace to

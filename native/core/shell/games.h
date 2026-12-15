@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Pure predicate: whether a window with `windowRect` and `style` is a borderless/fullscreen game window
 // covering `monitorRect` (rejecting captioned maximized windows).
@@ -49,4 +49,4 @@ std::uint32_t FindRunningGamePid(const std::vector<HWND>& windows);
 // True while `pid` is still running (`processHandle` avoids reopening when already watched).
 bool IsProcessAlive(std::uint32_t pid, HANDLE processHandle = nullptr);
 
-} // namespace atrium
+} // namespace to

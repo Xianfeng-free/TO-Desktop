@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-using atrium::CapturePolicy;
+using to::CapturePolicy;
 
 namespace {
 
@@ -326,51 +326,51 @@ TEST(CapturePolicyTest, DefersBlackoutExitWhileScreenHidden)
 
 TEST(CapturePolicyTest, DesktopBackdropRenderWaitPolicy)
 {
-    EXPECT_TRUE(atrium::ShouldWaitDesktopFrameHandle(false, false));
-    EXPECT_TRUE(atrium::ShouldWaitDesktopFrameHandle(false, true));
-    EXPECT_FALSE(atrium::ShouldWaitDesktopFrameHandle(true, false)) << "drops frame handle only when screen paused and no active desktop panels";
-    EXPECT_TRUE(atrium::ShouldWaitDesktopFrameHandle(true, true)) << "keeps frame handle when active desktop panels exist";
+    EXPECT_TRUE(to::ShouldWaitDesktopFrameHandle(false, false));
+    EXPECT_TRUE(to::ShouldWaitDesktopFrameHandle(false, true));
+    EXPECT_FALSE(to::ShouldWaitDesktopFrameHandle(true, false)) << "drops frame handle only when screen paused and no active desktop panels";
+    EXPECT_TRUE(to::ShouldWaitDesktopFrameHandle(true, true)) << "keeps frame handle when active desktop panels exist";
 
-    EXPECT_EQ(atrium::ComputeIdleWaitTimeoutMs(false, false), 1000u);
-    EXPECT_EQ(atrium::ComputeIdleWaitTimeoutMs(false, true), 1000u);
-    EXPECT_EQ(atrium::ComputeIdleWaitTimeoutMs(true, false), INFINITE) << "sleeps INFINITE only when no desktop backdrop work is pending";
-    EXPECT_NE(atrium::ComputeIdleWaitTimeoutMs(true, true), INFINITE) << "never sleeps INFINITE while desktop backdrop is pending";
+    EXPECT_EQ(to::ComputeIdleWaitTimeoutMs(false, false), 1000u);
+    EXPECT_EQ(to::ComputeIdleWaitTimeoutMs(false, true), 1000u);
+    EXPECT_EQ(to::ComputeIdleWaitTimeoutMs(true, false), INFINITE) << "sleeps INFINITE only when no desktop backdrop work is pending";
+    EXPECT_NE(to::ComputeIdleWaitTimeoutMs(true, true), INFINITE) << "never sleeps INFINITE while desktop backdrop is pending";
 }
 
 TEST(CapturePolicyTest, ResolveMonitorColorInfoSdrAcmAndHdr)
 {
-    const atrium::MonitorColorInfo sdr = atrium::ResolveMonitorColorInfo(false, false, 0);
+    const to::MonitorColorInfo sdr = to::ResolveMonitorColorInfo(false, false, 0);
     EXPECT_FALSE(sdr.advancedColor);
     EXPECT_FALSE(sdr.hdr);
     EXPECT_FLOAT_EQ(sdr.sdrWhiteScale, 1.0f);
 
     // Windows 11 ACM (wideColorEnforced=1): capture FP16, keep SDR white scale at 1.0 (not HDR).
-    const atrium::MonitorColorInfo acm = atrium::ResolveMonitorColorInfo(true, true, 3000);
+    const to::MonitorColorInfo acm = to::ResolveMonitorColorInfo(true, true, 3000);
     EXPECT_TRUE(acm.advancedColor);
     EXPECT_FALSE(acm.hdr);
     EXPECT_FLOAT_EQ(acm.sdrWhiteScale, 1.0f);
 
     // HDR at default (0 -> 1.0 fallback), 80 nits (1000), 240 nits (3000), 480 nits (6000).
-    const atrium::MonitorColorInfo hdrDefault = atrium::ResolveMonitorColorInfo(true, false, 0);
+    const to::MonitorColorInfo hdrDefault = to::ResolveMonitorColorInfo(true, false, 0);
     EXPECT_TRUE(hdrDefault.advancedColor);
     EXPECT_TRUE(hdrDefault.hdr);
     EXPECT_FLOAT_EQ(hdrDefault.sdrWhiteScale, 1.0f);
 
-    const atrium::MonitorColorInfo hdr80 = atrium::ResolveMonitorColorInfo(true, false, 1000);
+    const to::MonitorColorInfo hdr80 = to::ResolveMonitorColorInfo(true, false, 1000);
     EXPECT_TRUE(hdr80.hdr);
     EXPECT_FLOAT_EQ(hdr80.sdrWhiteScale, 1.0f);
 
-    const atrium::MonitorColorInfo hdr240 = atrium::ResolveMonitorColorInfo(true, false, 3000);
+    const to::MonitorColorInfo hdr240 = to::ResolveMonitorColorInfo(true, false, 3000);
     EXPECT_TRUE(hdr240.hdr);
     EXPECT_FLOAT_EQ(hdr240.sdrWhiteScale, 3.0f);
 
-    const atrium::MonitorColorInfo hdr480 = atrium::ResolveMonitorColorInfo(true, false, 6000);
+    const to::MonitorColorInfo hdr480 = to::ResolveMonitorColorInfo(true, false, 6000);
     EXPECT_TRUE(hdr480.hdr);
     EXPECT_FLOAT_EQ(hdr480.sdrWhiteScale, 6.0f);
 
     // Clamping lower and upper bounds against malformed DisplayConfig values.
-    EXPECT_FLOAT_EQ(atrium::ResolveMonitorColorInfo(true, false, 100).sdrWhiteScale, 0.5f);
-    EXPECT_FLOAT_EQ(atrium::ResolveMonitorColorInfo(true, false, 30000).sdrWhiteScale, 16.0f);
+    EXPECT_FLOAT_EQ(to::ResolveMonitorColorInfo(true, false, 100).sdrWhiteScale, 0.5f);
+    EXPECT_FLOAT_EQ(to::ResolveMonitorColorInfo(true, false, 30000).sdrWhiteScale, 16.0f);
 }
 
 } // namespace

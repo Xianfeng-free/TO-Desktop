@@ -25,7 +25,7 @@
 #include <span>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace wun = winrt::Windows::UI::Notifications;
 namespace wunm = winrt::Windows::UI::Notifications::Management;
@@ -695,4 +695,4 @@ void NotificationListener::Run()
     winrt::uninit_apartment();
 }
 
-} // namespace atrium
+} // namespace to

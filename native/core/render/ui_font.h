@@ -12,7 +12,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 // A text format in the interface face at `px`, for one of the usual weights.
 HRESULT UiTextFormat(IDWriteFactory* dw, float px, DWRITE_FONT_WEIGHT weight, IDWriteTextFormat** out);
@@ -30,4 +30,4 @@ void DrawUiText(ID2D1RenderTarget* rt, IDWriteFactory* dw, const std::wstring& s
 // Releases cached DirectWrite font collection and typography objects before COM teardown.
 void ShutdownUiFont();
 
-} // namespace atrium
+} // namespace to

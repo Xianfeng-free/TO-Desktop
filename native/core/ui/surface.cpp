@@ -12,11 +12,11 @@
 #include <cmath>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
-constexpr wchar_t kClass[] = L"AtriumSurface";
+constexpr wchar_t kClass[] = L"TOSurface";
 constexpr UINT_PTR kHideTimer = 0x5A01, kGlassWaitTimer = 0x5A03, kPresentFallbackTimer = 0x5A04;
 constexpr UINT kHideMs = 140;            // the closing pop (PopVisual) lasts 130 ms
 constexpr UINT kPresentFallbackMs = 150; // force Present() if glass presentation does not arrive
@@ -999,4 +999,4 @@ void Surface::Present()
         FramePump::Get().Want(hwnd_);
 }
 
-} // namespace atrium
+} // namespace to

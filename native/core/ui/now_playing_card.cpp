@@ -14,7 +14,7 @@
 #include <cmath>
 #include <tuple>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -182,7 +182,7 @@ std::pair<float, float> PaintNowPlayingTrack(Canvas& c, const NowPlayingLayout& 
     return {from, to};
 }
 
-NowPlayingCard::NowPlayingCard(HINSTANCE instance) : surface_(instance, L"Atrium Now Playing", true)
+NowPlayingCard::NowPlayingCard(HINSTANCE instance) : surface_(instance, L"TO Now Playing", true)
 {
     surface_.paint = [this](Canvas& c) { Paint(c); };
     surface_.message = [this](UINT m, WPARAM w, LPARAM l, LRESULT& r) { return Message(m, w, l, r); };
@@ -595,4 +595,4 @@ bool NowPlayingCard::Message(UINT m, WPARAM w, LPARAM l, LRESULT&)
     }
 }
 
-} // namespace atrium
+} // namespace to

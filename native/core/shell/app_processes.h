@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct AppProcessIdentity {
     std::wstring exePath;
@@ -24,4 +24,4 @@ bool IsSharedAppFolder(std::wstring_view folder);
 std::vector<AppProcessIdentity> ExpandAppProcessTree(std::span<const AppProcessIdentity> apps);
 bool TerminateAppProcesses(std::span<const AppProcessIdentity> apps);
 
-} // namespace atrium
+} // namespace to

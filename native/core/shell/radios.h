@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct RadioState {
     bool wifiPresent = false, wifiOn = false;
@@ -24,7 +24,7 @@ struct BluetoothDevice {
     bool lowEnergy = false;
     BluetoothKind kind = BluetoothKind::Other; // from its class of device (or LE appearance)
     std::wstring container;                    // its container id: its audio endpoints share it
-    bool audio = false;                        // it has audio endpoints: Atrium connects and disconnects it
+    bool audio = false;                        // it has audio endpoints: TO connects and disconnects it
     int battery = -1;                          // 0..100 while connected, when it reports one
 };
 
@@ -42,4 +42,4 @@ BluetoothKind BluetoothKindOfAppearance(uint16_t appearance);
 int GetBrightness();
 bool SetBrightness(int percent);
 
-} // namespace atrium
+} // namespace to

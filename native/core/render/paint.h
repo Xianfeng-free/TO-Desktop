@@ -9,7 +9,7 @@
 
 #include <optional>
 
-namespace atrium::kit {
+namespace to::kit {
 
 // `c` with its opacity scaled by `a` (a fade's progress, never a design value).
 D2D1_COLOR_F Alpha(D2D1_COLOR_F c, float a);
@@ -25,4 +25,4 @@ D2D1_RECT_F BadgeRect(D2D1_RECT_F iconArea, float width, float height, std::opti
 void DrawCountBadge(ID2D1DeviceContext* d2d, IDWriteFactory* dwrite, IDWriteTextFormat* format, ID2D1SolidColorBrush* brush, D2D1_RECT_F iconArea,
                     float iconSize, float scale, int count, D2D1_COLOR_F fill, float opacity, D2D1_RECT_F bounds);
 
-} // namespace atrium::kit
+} // namespace to::kit

@@ -12,7 +12,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 // "auto" follows Windows' UI language (Chinese -> zh-Hans, anything else ->
 // en); any other value names a locale file. Unknown values fall back to en.
@@ -34,4 +34,4 @@ std::wstring TrFormat(const wchar_t* key, ...);
 // Selects one/other from a plural entry and substitutes {0} with `count`.
 std::wstring TrPlural(const wchar_t* key, int count, const wchar_t* context = nullptr);
 
-} // namespace atrium
+} // namespace to

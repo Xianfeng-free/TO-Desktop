@@ -1,9 +1,9 @@
-// The backdrop of the glass: one monitor, captured without Atrium's own
+// The backdrop of the glass: one monitor, captured without TO's own
 // windows. Two ways:
-//  - DXGI Desktop Duplication (preferred): Atrium's windows are excluded from
+//  - DXGI Desktop Duplication (preferred): TO's windows are excluded from
 //    it alone (WCA_EXCLUDED_FROM_DDA), so screenshots and recordings that use
 //    Windows.Graphics.Capture or GDI still see them;
-//  - Windows.Graphics.Capture (fallback): Atrium's windows must then be kept
+//  - Windows.Graphics.Capture (fallback): TO's windows must then be kept
 //    out of every capture (WDA_EXCLUDEFROMCAPTURE), or the glass would sample
 //    itself.
 // The render thread polls Desktop Duplication; other sources signal frame arrival.
@@ -19,7 +19,7 @@
 #include <atomic>
 #include <memory>
 
-namespace atrium {
+namespace to {
 
 struct MonitorColorInfo {
     bool advancedColor = false;
@@ -55,7 +55,7 @@ public:
     // again, for a glass that missed it or lost its copy; null for sources that keep sending.
     virtual ID3D11Texture2D* Again() { return nullptr; }
     virtual bool CanReplay() const { return false; }
-    // Whether Atrium's windows may show in other captures while this one runs.
+    // Whether TO's windows may show in other captures while this one runs.
     virtual bool KeepsOwnWindowsOut() const = 0;
     virtual float SdrWhiteScale() const { return 1.0f; }
     virtual void SetPaused(bool) {}
@@ -137,19 +137,19 @@ private:
 
 // On a hybrid laptop DXGI lists the screens only under the GPU Windows placed
 // the process on. Asks Windows (its per-app graphics preference, as in
-// Settings > System > Display > Graphics) to run Atrium on the power-saving
+// Settings > System > Display > Graphics) to run TO on the power-saving
 // GPU, which drives the panel; from the next start. Leaves a choice the user
 // made alone. True if the preference was written.
 bool PreferPowerSavingGpu();
 
-// Atrium's windows: always out of Desktop Duplication (Atrium's own
+// TO's windows: always out of Desktop Duplication (TO's own
 // backdrop); out of every other capture too unless `visible`. In remote-control
 // mode out of none: the glass shows the wallpaper and nothing reads the screen.
 void SetCaptureExclusion(HWND hwnd, bool visible);
 
 // Remote-control mode (setting remoteVisible): remote-control apps capture the
-// screen with Desktop Duplication, which must then see Atrium too.
+// screen with Desktop Duplication, which must then see TO too.
 void SetRemoteVisible(bool on);
 bool RemoteVisible();
 
-} // namespace atrium
+} // namespace to

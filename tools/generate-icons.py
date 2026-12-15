@@ -1,4 +1,4 @@
-"""Writes Atrium's icon set (assets/icons/*.svg) for both code bases. The SVGs are Atrium's own
+"""Writes TO's icon set (assets/icons/*.svg) for both code bases. The SVGs are TO's own
 masters, started from Tabler Icons (MIT, assets/icons/LICENSE) and edited in place: 24 grid,
 content within 2..22, round caps and joins. Each path becomes absolute moves, lines, cubics and
 closes (arcs and quadratics converted), so neither side parses SVG. Run after editing an icon:
@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, 'assets', 'icons')
-HEADER = 'Atrium\'s icons (assets/icons via tools/generate-icons.py; do not edit).'
+HEADER = 'TO\'s icons (assets/icons via tools/generate-icons.py; do not edit).'
 MOVE, LINE, CUBIC, CLOSE = 0, 1, 2, 3
 
 
@@ -177,7 +177,7 @@ def main():
     icons = [(pascal(f[:-4]), *load(os.path.join(SOURCE, f))) for f in sorted(os.listdir(SOURCE)) if f.endswith('.svg')]
     data = lambda ops, suffix='': ', '.join(v + suffix if '.' in v else v for op in ops for v in flat(op))
 
-    cpp = ['// ' + HEADER, '#pragma once', '', '#include <cstdint>', '#include <span>', '', 'namespace atrium {', '',
+    cpp = ['// ' + HEADER, '#pragma once', '', '#include <cstdint>', '#include <span>', '', 'namespace to {', '',
            '// Ops on the 24 grid: 0 move x y, 1 line x y, 2 cubic x1 y1 x2 y2 x y, 3 close.',
            'enum class Icon : uint8_t {']
     cpp += [f'    {name},' for name, _, _ in icons]
@@ -203,11 +203,11 @@ def main():
             'inline constexpr IconShape kIconShapes[] = {']
     edge = lambda ops: ', '.join(num(v) + ('f' if '.' in num(v) else '') for v in bounds(ops))
     cpp += [f'    {{icon_data::k{name}, {"true" if filled else "false"}, {edge(ops)}}},' for name, filled, ops in icons]
-    cpp += ['};', '', '} // namespace atrium', '']
+    cpp += ['};', '', '} // namespace to', '']
     with open(os.path.join(ROOT, 'native', 'core', 'render', 'icon_data.h'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(cpp))
 
-    cs = ['// ' + HEADER, 'namespace Atrium.Settings;', '', '// Ops on the 24 grid: 0 move x y, 1 line x y, 2 cubic x1 y1 x2 y2 x y, 3 close.',
+    cs = ['// ' + HEADER, 'namespace TO.Settings;', '', '// Ops on the 24 grid: 0 move x y, 1 line x y, 2 cubic x1 y1 x2 y2 x y, 3 close.',
           'public enum Icon', '{']
     cs += [f'    {name},' for name, _, _ in icons]
     cs += ['}', '', 'internal static class IconData', '{',
@@ -217,7 +217,7 @@ def main():
         cs += ['        (', '            [', *rows(ops, '                '), '            ],',
                f'            {"true" if filled else "false"}, [{edge(ops)}]),']
     cs += ['    ];', '}', '']
-    with open(os.path.join(ROOT, 'settings', 'Atrium.Settings', 'IconData.cs'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(ROOT, 'settings', 'TO.Settings', 'IconData.cs'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(cs))
     print(f'{len(icons)} icons')
 

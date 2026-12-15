@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct PipeDisconnectGuard {
     HANDLE pipe = INVALID_HANDLE_VALUE;
@@ -36,4 +36,4 @@ bool WritePipeMessageOverlappedTimed(HANDLE pipe, OVERLAPPED& ov, HANDLE quitEve
                                      bool* writeMayHaveSentOut = nullptr, DWORD* lastErrorOut = nullptr);
 void DrainPipeClientOverlapped(HANDLE pipe, OVERLAPPED& ov, HANDLE quitEvent, DWORD timeoutMs);
 
-} // namespace atrium
+} // namespace to

@@ -9,11 +9,11 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct Notice {
     uint64_t id = 0;
-    std::wstring source;     // "test", "atrium", "windows"
+    std::wstring source;     // "test", "to", "windows"
     std::wstring app;        // sender's display name
     std::wstring appId;      // sender's AUMID, used to activate it
     std::wstring title, body;
@@ -30,4 +30,4 @@ struct Notice {
     IconImage icon;                // resolved app logo for the notification card (empty = text-only)
 };
 
-} // namespace atrium
+} // namespace to

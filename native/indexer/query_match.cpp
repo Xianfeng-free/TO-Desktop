@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -588,4 +588,4 @@ bool IsDamerauDistanceAtMostOne(std::wstring_view origText, std::wstring_view fo
     return EqualsFolded(origText.substr(i), foldedTarget.substr(i + 1));
 }
 
-} // namespace atrium::index
+} // namespace to::index

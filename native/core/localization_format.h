@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::localization {
+namespace to::localization {
 
 inline bool ValidTag(std::wstring_view tag)
 {
@@ -111,4 +111,4 @@ inline std::wstring SubstituteCount(std::wstring_view text, int count)
     return out;
 }
 
-} // namespace atrium::localization
+} // namespace to::localization

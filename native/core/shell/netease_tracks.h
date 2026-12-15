@@ -13,7 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct NeteaseQueuedTrack {
     std::wstring title, artists; // artists: their names joined by "/", as the player tells Windows
@@ -74,4 +74,4 @@ private:
     MediaTimeline last_; // from the memory: kept while the readings agree with it, so the card is not told again
 };
 
-} // namespace atrium
+} // namespace to

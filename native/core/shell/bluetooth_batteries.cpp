@@ -11,7 +11,7 @@
 #include <chrono>
 #include <map>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -199,4 +199,4 @@ void BluetoothBatteries::Run()
     }
 }
 
-} // namespace atrium
+} // namespace to

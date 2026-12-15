@@ -23,7 +23,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline constexpr size_t kMaxAgentMessageBytes = 2 * 1024 * 1024;
 inline constexpr size_t kMaxAgentTrayIcons = 128;
@@ -35,12 +35,12 @@ inline constexpr size_t kMaxAgentDropBars = 64;
 
 inline std::wstring DesktopAgentCommandPipeName(DWORD sessionId, DWORD corePid, uint64_t generation)
 {
-    return L"\\\\.\\pipe\\Atrium.DesktopAgent.Cmd." + std::to_wstring(sessionId) + L"." + std::to_wstring(corePid) + L"." + std::to_wstring(generation);
+    return L"\\\\.\\pipe\\TO.DesktopAgent.Cmd." + std::to_wstring(sessionId) + L"." + std::to_wstring(corePid) + L"." + std::to_wstring(generation);
 }
 
 inline std::wstring DesktopAgentEventPipeName(DWORD sessionId, DWORD corePid, uint64_t generation)
 {
-    return L"\\\\.\\pipe\\Atrium.DesktopAgent.Evt." + std::to_wstring(sessionId) + L"." + std::to_wstring(corePid) + L"." + std::to_wstring(generation);
+    return L"\\\\.\\pipe\\TO.DesktopAgent.Evt." + std::to_wstring(sessionId) + L"." + std::to_wstring(corePid) + L"." + std::to_wstring(generation);
 }
 
 inline DWORD CurrentProcessSessionId()
@@ -409,4 +409,4 @@ bool SendPipeRequestOverlapped(HANDLE pipe, const std::string& request, std::str
                                bool* writeCompletedOut = nullptr, DWORD* lastErrorOut = nullptr);
 bool SendNamedPipeOneShot(const std::wstring& pipeName, const std::string& request, std::string& replyOut, DWORD timeoutMs, HANDLE quitEvent = nullptr);
 
-} // namespace atrium
+} // namespace to

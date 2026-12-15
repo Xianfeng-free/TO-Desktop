@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 inline const std::array<wchar_t, 65536>& BmpFoldTable()
 {
@@ -365,4 +365,4 @@ private:
 
 using StringPool = ByteStringPool;
 
-} // namespace atrium::index
+} // namespace to::index

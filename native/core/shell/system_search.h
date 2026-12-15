@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Built on AppCatalog's STA worker; never read Windows' search files while typing.
 std::vector<CatalogApp> ReadSystemSearchApps();
@@ -41,4 +41,4 @@ std::vector<CatalogApp> ReadSettingsXml(IStream* stream, const SettingNames& nam
                                         std::map<std::wstring, std::wstring>* pages = nullptr);
 std::vector<CatalogApp> ReadWindowsSettings(std::map<std::wstring, std::wstring>* pages = nullptr);
 } // namespace system_search_detail
-} // namespace atrium
+} // namespace to

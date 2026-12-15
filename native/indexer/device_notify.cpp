@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -176,4 +176,4 @@ void DeviceHandleWatch::Stop()
 
 bool DeviceHandleWatch::QueryRemoveReceived() const { return state_ && state_->queryRemoveSeen.load(std::memory_order_acquire); }
 
-} // namespace atrium::index
+} // namespace to::index

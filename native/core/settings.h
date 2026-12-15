@@ -1,5 +1,5 @@
 // User-adjustable appearance and layout. One flat JSON object, shared with
-// Atrium.Settings (settings/Atrium.Settings/BarSettings.cs) and the pipe
+// TO.Settings (settings/TO.Settings/BarSettings.cs) and the pipe
 // protocol (docs/SETTINGS-PROTOCOL.md). Lengths are in DIP.
 #pragma once
 
@@ -14,13 +14,13 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
-// The menu bar's entries (menuBarItems): Atrium at its left, then those on its right, from the left, in
+// The menu bar's entries (menuBarItems): TO at its left, then those on its right, from the left, in
 // the bar's order where the bar has them (optional monitors, the tray, the input method, the status, now playing, the clock).
-inline constexpr const wchar_t* kMenuBarItems[] = {L"atrium",    L"settings", L"files",   L"sysmon",    L"netspeed", L"tray",       L"ime",  L"weather",
+inline constexpr const wchar_t* kMenuBarItems[] = {L"to",    L"settings", L"files",   L"sysmon",    L"netspeed", L"tray",       L"ime",  L"weather",
                                                    L"bluetooth", L"battery",  L"network", L"spotlight", L"control",  L"nowplaying", L"clock"};
-inline constexpr const wchar_t* kMenuBarDefaultItems[] = {L"atrium",  L"settings", L"files",     L"tray",    L"ime",        L"weather", L"bluetooth",
+inline constexpr const wchar_t* kMenuBarDefaultItems[] = {L"to",  L"settings", L"files",     L"tray",    L"ime",        L"weather", L"bluetooth",
                                                           L"battery", L"network",  L"spotlight", L"control", L"nowplaying", L"clock"};
 // Always on it: the system's own state (no switch for them).
 inline constexpr const wchar_t* kMenuBarFixedItems[] = {L"weather", L"bluetooth", L"battery", L"network"};
@@ -156,7 +156,7 @@ struct Settings {
     bool taskbarAppVolume = false; // wheel: app volume; Ctrl+left click: app mute
     double taskbarAppVolumeStep = 2; // percentage points per wheel notch (integer, 1..20)
     bool touchGestures = true;       // touch: tap icons, swipe inward for Start, swipe outward for notifications
-    // Notifications (Atrium's own cards above the bell).
+    // Notifications (TO's own cards above the bell).
     double notifyTimeout = 6;        // seconds a popup stays (3..30)
     bool notifyAlways = false;       // popups stay until dismissed (ignores notifyTimeout)
     std::wstring notifyPlacement = L"dock"; // dock (default) | topLeft | topRight | bottomLeft | bottomRight (the main screen's)
@@ -165,9 +165,9 @@ struct Settings {
     bool notifyFullscreen = false;   // popups also over full-screen apps (never games)
     bool imeStatus = true;           // the status icon shows the foreground window's input language (issue #56)
     bool imeBubble = true;           // with imeStatus: a change is announced by a bubble rising from the bottom while the bar is hidden
-    bool notifyListener = true;      // Windows notifications as Atrium cards (UserNotificationListener)
-    bool notifyFeishu = true;        // Feishu messages as Atrium cards (its own popup, read through UI Automation)
-    bool notifyWeChat = true;        // WeChat messages as Atrium cards (its chat list, read through UI Automation)
+    bool notifyListener = true;      // Windows notifications as TO cards (UserNotificationListener)
+    bool notifyFeishu = true;        // Feishu messages as TO cards (its own popup, read through UI Automation)
+    bool notifyWeChat = true;        // WeChat messages as TO cards (its chat list, read through UI Automation)
     bool wechatBlockOfficial = false; // ... but none for its official accounts (公众号, 订阅号, 服务号)
     bool wechatReadDb = false;        // opt-in: read WeChat 4.x's local encrypted session/contact DB in memory
     bool notifyQQ = true;            // QQ's messages (its Windows notifications; a flash without one: a plain card)
@@ -186,7 +186,7 @@ struct Settings {
     std::wstring moonQuality = L"balanced"; // balanced | best | none
     std::wstring moonEdge = L"dock";        // dock (follow the bar) | bottom (fixed)
     bool barBadges = true;           // unread count badges on taskbar icons
-    // Three independent modules: the bar (with its popups and Atrium's notification cards), the
+    // Three independent modules: the bar (with its popups and TO's notification cards), the
     // desktop widgets and Stage Manager. Any of them may run alone.
     bool bar = true;                 // the glass bar; off: Windows' own taskbar and banners stay in charge
     bool widgets = true;             // desktop widgets (their layout is widgets.json)
@@ -218,18 +218,18 @@ struct Settings {
     std::wstring widgetLocationCoords;   // "lat,lon"
     std::wstring widgetLocationTimezone; // Windows TimeZoneKeyName (e.g. "China Standard Time")
     // Windows' own shell (shell/system_chrome.h): put back when turned off or on exit.
-    bool hideTaskbar = true;         // the system taskbar is hidden while Atrium runs (a new installation's default)
+    bool hideTaskbar = true;         // the system taskbar is hidden while TO runs (a new installation's default)
     bool hideTaskbarKeepWindow = false; // hidden by an empty window region, the window kept visible (floating tools, #153)
     bool genieMinimize = false;      // windows minimize into their bar icon with the genie effect
     std::wstring genieSpeed = L"normal"; // fastest | fast | normal | slow
     bool windowPeek = true;          // resting on a window's picture in the bar's preview shows that window, the others veiled
     bool hideBanners = false;        // Do Not Disturb: no system banners, the notifications still become cards
-    bool winKeyStart = false;        // the Windows key alone opens Atrium's start menu instead of Windows'
+    bool winKeyStart = false;        // the Windows key alone opens TO's start menu instead of Windows'
     bool winNumbers = false;         // Win + 1..9, 0 open the bar's apps
-    bool trayHost = true;            // Atrium receives the apps' tray icons itself (shell/tray_host.h)
-    bool remoteVisible = false;      // remote-control apps see Atrium; the glass shows the wallpaper
+    bool trayHost = true;            // TO receives the apps' tray icons itself (shell/tray_host.h)
+    bool remoteVisible = false;      // remote-control apps see TO; the glass shows the wallpaper
     bool remoteAuto = true; // recognize RustDesk and UU unless forced on
-    bool pauseDuringGames = false;   // suspend Atrium while a game runs; resume when it exits
+    bool pauseDuringGames = false;   // suspend TO while a game runs; resume when it exits
     bool startOnLogin = true;        // independent of starting/stopping the current session
     std::wstring startupMode = L"run"; // run (HKCU Run entry) | task (Task Scheduler logon task)
     bool autoUpdate = true;          // check GitHub releases on startup and periodically
@@ -249,12 +249,12 @@ struct Settings {
 
 enum class SettingsFileState { Missing, Valid, Corrupt, FutureVersion };
 
-// %LOCALAPPDATA%\Atrium (or --data-dir in development builds)
+// %LOCALAPPDATA%\TO (or --data-dir in development builds)
 bool ParseDataDirArgument(const std::vector<std::wstring>& args, std::wstring& outDir, bool& specified);
 std::wstring DataDirectory();
 std::wstring DataDirectoryArgs();
 void WriteDebugMessage(const wchar_t* message);
-// %LOCALAPPDATA%\Atrium\settings.json
+// %LOCALAPPDATA%\TO\settings.json
 std::wstring SettingsPath();
 // UTF-8 text files (a BOM is skipped); the write replaces the file at once.
 std::wstring ReadTextFile(const std::wstring& path);
@@ -274,4 +274,4 @@ Settings LoadSettings();
 bool LowIntegrity();
 bool IsDevelopmentBuild();
 
-} // namespace atrium
+} // namespace to

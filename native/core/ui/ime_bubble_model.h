@@ -12,7 +12,7 @@
 #include <random>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // DIP and ms. Emerge: it swells up from below with a springy overshoot. Float:
 // it drifts up a little and breathes. Pop: one more swell of pressure, then the
@@ -212,4 +212,4 @@ private:
     float swellPeak_ = 1.18f, burstScale_ = 1.5f, jitterX_ = 0, jitterY_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

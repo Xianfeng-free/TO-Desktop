@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -298,4 +298,4 @@ std::wstring TrPlural(const wchar_t* key, int count, const wchar_t* context)
     return localization::SubstituteCount(text, count);
 }
 
-} // namespace atrium
+} // namespace to

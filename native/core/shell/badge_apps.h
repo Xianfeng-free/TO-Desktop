@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 enum class BadgeApp { None = -1, ChatGPT, Antigravity, Claude, Count };
 
@@ -184,4 +184,4 @@ private:
     std::array<Entry, size_t(BadgeApp::Count)> entries_{};
 };
 
-} // namespace atrium
+} // namespace to

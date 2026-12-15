@@ -10,7 +10,7 @@
 
 #include <winrt/base.h>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -23,14 +23,14 @@ std::wstring ReadRegString(HKEY key, const wchar_t* name)
 
 std::wstring SyncUninstallRegistry(const std::wstring& directory, const std::wstring& exe)
 {
-    constexpr auto kRegistration = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Atrium";
+    constexpr auto kRegistration = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TO";
     const std::pair<const wchar_t*, std::wstring> fields[] = {
-        {L"DisplayName", L"Atrium"},
-        {L"Publisher", L"Atrium contributors"},
+        {L"DisplayName", L"TO"},
+        {L"Publisher", L"TO contributors"},
         {L"InstallLocation", directory},
         {L"DisplayIcon", L"\"" + exe + L"\",0"},
         {L"UninstallString", L"\"" + exe + L"\" --uninstall"},
-        {L"URLInfoAbout", L"https://github.com/wynter-yaxley/atrium-desktop"},
+        {L"URLInfoAbout", L"https://github.com/Xianfeng-free/TO-Desktop"},
     };
     HKEY key = nullptr;
     bool changed = RegOpenKeyExW(HKEY_CURRENT_USER, kRegistration, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS;
@@ -59,9 +59,9 @@ std::wstring SyncUninstallRegistry(const std::wstring& directory, const std::wst
         for (const wchar_t* name : {L"NoModify", L"NoRepair"})
             ok &= RegSetValueExW(key, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&one), sizeof(one)) == ERROR_SUCCESS;
         RegCloseKey(key);
-        Log(ok ? L"app: registered Atrium in Installed apps (%s)" : L"app: could not write all application information (%s)", directory.c_str());
+        Log(ok ? L"app: registered TO in Installed apps (%s)" : L"app: could not write all application information (%s)", directory.c_str());
     } else {
-        Log(L"app: could not register Atrium in Installed apps");
+        Log(L"app: could not register TO in Installed apps");
     }
     return previousDirectory;
 }
@@ -74,7 +74,7 @@ void MigrateLegacyShortcut(IShellLinkW& link, const std::wstring& legacy, const 
         return;
     wchar_t target[MAX_PATH]{};
     link.GetPath(target, MAX_PATH, nullptr, SLGP_RAWPATH);
-    if (_wcsicmp(target, (directory + L"\\Atrium.Core.exe").c_str()) == 0 || _wcsicmp(target, exe.c_str()) == 0) {
+    if (_wcsicmp(target, (directory + L"\\TO.Core.exe").c_str()) == 0 || _wcsicmp(target, exe.c_str()) == 0) {
         if (DeleteFileW(legacy.c_str()))
             SHChangeNotify(SHCNE_DELETE, SHCNF_PATHW, legacy.c_str(), nullptr);
     }
@@ -89,10 +89,10 @@ bool ShortcutIconNeedsRepair(const wchar_t* iconPath, int iconIndex, const std::
         return iconIndex != 0;
     if (oldTarget && *oldTarget && _wcsicmp(iconPath, oldTarget) == 0)
         return true;
-    if (_wcsicmp(iconPath, (directory + L"\\Atrium.Core.exe").c_str()) == 0)
+    if (_wcsicmp(iconPath, (directory + L"\\TO.Core.exe").c_str()) == 0)
         return true;
     if (!previousDirectory.empty() &&
-        (_wcsicmp(iconPath, (previousDirectory + L"\\Atrium.exe").c_str()) == 0 || _wcsicmp(iconPath, (previousDirectory + L"\\Atrium.Core.exe").c_str()) == 0))
+        (_wcsicmp(iconPath, (previousDirectory + L"\\TO.exe").c_str()) == 0 || _wcsicmp(iconPath, (previousDirectory + L"\\TO.Core.exe").c_str()) == 0))
         return true;
     wchar_t expanded[MAX_PATH]{};
     const DWORD n = ExpandEnvironmentStringsW(iconPath, expanded, MAX_PATH);
@@ -104,8 +104,8 @@ void SyncStartMenuShortcut(const std::wstring& directory, const std::wstring& ex
 {
     PWSTR programs = nullptr;
     HRESULT hr = SHGetKnownFolderPath(FOLDERID_Programs, KF_FLAG_DEFAULT, nullptr, &programs);
-    std::wstring shortcut = programs ? std::wstring(programs) + L"\\Atrium.lnk" : L"";
-    std::wstring legacy = programs ? std::wstring(programs) + L"\\Atrium.Core.lnk" : L"";
+    std::wstring shortcut = programs ? std::wstring(programs) + L"\\TO.lnk" : L"";
+    std::wstring legacy = programs ? std::wstring(programs) + L"\\TO.Core.lnk" : L"";
     CoTaskMemFree(programs);
     winrt::com_ptr<IShellLinkW> link;
     if (SUCCEEDED(hr))
@@ -130,9 +130,9 @@ void SyncStartMenuShortcut(const std::wstring& directory, const std::wstring& ex
                 Log(L"app: could not repair start menu shortcut icon (0x%08X)", unsigned(hr));
             return;
         }
-        bool ours = (!previousDirectory.empty() && (_wcsicmp(oldTarget, (previousDirectory + L"\\Atrium.exe").c_str()) == 0 ||
-                                                    _wcsicmp(oldTarget, (previousDirectory + L"\\Atrium.Core.exe").c_str()) == 0)) ||
-                    _wcsicmp(oldTarget, (directory + L"\\Atrium.Core.exe").c_str()) == 0;
+        bool ours = (!previousDirectory.empty() && (_wcsicmp(oldTarget, (previousDirectory + L"\\TO.exe").c_str()) == 0 ||
+                                                    _wcsicmp(oldTarget, (previousDirectory + L"\\TO.Core.exe").c_str()) == 0)) ||
+                    _wcsicmp(oldTarget, (directory + L"\\TO.Core.exe").c_str()) == 0;
         if (!ours)
             return;
         hr = link.as<IPersistFile>()->Load(shortcut.c_str(), STGM_READWRITE);
@@ -171,7 +171,7 @@ bool IsRegisteredApplication(const std::wstring& directory)
 {
     wchar_t value[32768]{};
     DWORD bytes = sizeof(value);
-    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Atrium", L"InstallLocation", RRF_RT_REG_SZ, nullptr,
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TO", L"InstallLocation", RRF_RT_REG_SZ, nullptr,
                         value, &bytes) == ERROR_SUCCESS &&
            _wcsicmp(value, directory.c_str()) == 0;
 }
@@ -180,14 +180,14 @@ void RegisterApplication(const std::wstring& directory)
 {
     if (IsDevelopmentBuild())
         return;
-    const std::wstring exe = directory + L"\\Atrium.exe";
+    const std::wstring exe = directory + L"\\TO.exe";
     const std::wstring uninstall = directory + L"\\Uninstall.ps1";
     if (GetFileAttributesW(uninstall.c_str()) == INVALID_FILE_ATTRIBUTES ||
-        GetFileAttributesW((directory + L"\\Settings\\Atrium.Settings.exe").c_str()) == INVALID_FILE_ATTRIBUTES)
+        GetFileAttributesW((directory + L"\\Settings\\TO.Settings.exe").c_str()) == INVALID_FILE_ATTRIBUTES)
         return; // a native-only development build is not an installed app
 
     const std::wstring previousDirectory = SyncUninstallRegistry(directory, exe);
     SyncStartMenuShortcut(directory, exe, previousDirectory);
 }
 
-} // namespace atrium
+} // namespace to

@@ -1,8 +1,8 @@
-# Atrium Controls
+# TO Controls
 
 Version 1.1 · December 2026 · [简体中文](CONTROLS.md)
 
-Every control in Atrium has one definition. This document specifies their structure, dimensions and states; the native shell and Settings each have an implementation, and both follow this document. Values come from the [Design Guidelines](DESIGN_EN.md) (grid, type scale, ink, shape, icons, states).
+Every control in TO has one definition. This document specifies their structure, dimensions and states; the native shell and Settings each have an implementation, and both follow this document. Values come from the [Design Guidelines](DESIGN_EN.md) (grid, type scale, ink, shape, icons, states).
 
 Surfaces only compose controls and never draw controls themselves; when a needed control is not here, add it to the control library first.
 
@@ -222,7 +222,7 @@ A count or dot overlaid on an icon's corner.
 | Dot | Diameter 6, no text |
 | Status dot | Diameter 8, placed before text to show running, saved or unsaved state |
 
-- **Colour.** App unread counts and attention alerts use Red; Atrium's own counts (notification count, selection count) and unread notifications use Accent; status dots use Green for running or saved, Orange for unsaved, and Faint for idle.
+- **Colour.** App unread counts and attention alerts use Red; TO's own counts (notification count, selection count) and unread notifications use Accent; status dots use Green for running or saved, Orange for unsaved, and Faint for idle.
 - **Position.** Count and dot centres sit on the top-right corner of the icon's live area; counts extend up and right without leaving the screen.
 - **Scaled surfaces** (taskbar): count height = max(16, icon × 0.44), with font size scaled in proportion.
 - **Appearance.** Scales from 0.6 on the Pop spring while fading in over 160 ms. Attention dots pulse between 72% and 100% on a 1 s period.
@@ -325,7 +325,7 @@ Asks the user to confirm or choose before continuing. Used in Settings; native o
 | Tile, Icon placeholder, Drop target | `Plate`, `IconPlaceholder`, `FocusRing`, `DropTarget` | — |
 | Chip, Segmented control | `Chip`, `ChipWidth` | `SegmentTrack` and `SegmentStyle` |
 | Page dots | `PageDots` | — |
-| Menu | `GlassMenu` | `AtriumFlyoutStyle`, system menu style, `G3ComboBoxTemplate` |
+| Menu | `GlassMenu` | `TOFlyoutStyle`, system menu style, `G3ComboBoxTemplate` |
 | Tooltip | `Tooltip`, `TooltipSize`, `TooltipWidth` | `ToolTip` style |
 | Scrollbar | `Scrollbar` | `ScrollBar` style |
 | Card | `Card` | `TileStyle`, `GroupStyle`, `CardButtonStyle` |
@@ -341,8 +341,8 @@ Asks the user to confirm or choose before continuing. Used in Settings; native o
 | Activity indicator | `Activity`, `ActivityLabel` | `ActivityRingStyle` |
 | Empty state | `EmptyState` | `EmptyTitleStyle`, `EmptyNoteStyle` |
 | Banner | — (native uses inline notices) | `BannerBar` |
-| Dialog | — | `AtriumDialogStyle`, `G3ContentDialogTemplate` |
+| Dialog | — | `TODialogStyle`, `G3ContentDialogTemplate` |
 
-Previews in Settings that mirror native surfaces (Start menu, Launchpad, Spotlight, control centre, Now Playing, calendar, Stage Manager) use `SceneKit` (`settings/Atrium.Settings/SceneKit.cs`), which maps one-to-one with `kit::` and draws colours from the same ink table (`PanelInk`).
+Previews in Settings that mirror native surfaces (Start menu, Launchpad, Spotlight, control centre, Now Playing, calendar, Stage Manager) use `SceneKit` (`settings/TO.Settings/SceneKit.cs`), which maps one-to-one with `kit::` and draws colours from the same ink table (`PanelInk`).
 
 Values on both sides come from the design tokens (`control` in `design-tokens.json`); no control sizes, corner radii or opacities appear in surface code.

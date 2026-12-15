@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct MenuBarTestAccess {
     static void ConfigureHiddenLayout(MenuBar& bar, const std::vector<std::wstring>& items, const std::wstring& ime = L"")
@@ -147,7 +147,7 @@ struct CaptureStealerWindow {
         WNDCLASSEXW wc{sizeof(wc)};
         wc.lpfnWndProc = DefWindowProcW;
         wc.hInstance = instance;
-        wc.lpszClassName = L"AtriumCaptureStealerTest";
+        wc.lpszClassName = L"TOCaptureStealerTest";
         atom = RegisterClassExW(&wc);
         hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
     }
@@ -384,4 +384,4 @@ TEST(MenuBarInkTest, ReversingStatusFadeKeepsCurrentValueWithoutChangingPanelTim
     EXPECT_TRUE(panel.Moving(60 + kStatusInkFadeMs));
 }
 
-} // namespace atrium
+} // namespace to

@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct CrashDumpResult {
     bool wroteDump = false;
@@ -43,4 +43,4 @@ unsigned PruneCrashDumps(const wchar_t* logDir, unsigned maxRetained);
 CrashDumpResult WriteCrashDump(const wchar_t* logDir, const wchar_t* dumpName, DWORD threadId, EXCEPTION_POINTERS* exceptionPointers, unsigned maxRetained = 5);
 bool AppendEmergencyLogLine(const wchar_t* logFilePath, const wchar_t* text);
 
-} // namespace atrium
+} // namespace to

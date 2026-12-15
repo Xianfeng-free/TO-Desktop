@@ -20,7 +20,7 @@
 #include <cmath>
 #include <memory>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -137,7 +137,7 @@ void Reveal(const std::wstring& path)
 
 } // namespace
 
-Spotlight::Spotlight(HINSTANCE instance, AppCatalog& catalog) : surface_(instance, L"Atrium Spotlight", true), catalog_(catalog)
+Spotlight::Spotlight(HINSTANCE instance, AppCatalog& catalog) : surface_(instance, L"TO Spotlight", true), catalog_(catalog)
 {
     surface_.SetMaterial(MaterialSurface::Spotlight);
     surface_.paint = [this](Canvas& c) { Paint(c); };
@@ -1436,4 +1436,4 @@ bool Spotlight::ImeMessage(UINT m, WPARAM w, LPARAM l, LRESULT& result)
     }
 }
 
-} // namespace atrium
+} // namespace to

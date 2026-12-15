@@ -21,7 +21,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct GenieFlightDraw {
     uint64_t flightId = 0;
@@ -223,4 +223,4 @@ private:
     double idleSinceMs_ = 0.0;
 };
 
-} // namespace atrium
+} // namespace to

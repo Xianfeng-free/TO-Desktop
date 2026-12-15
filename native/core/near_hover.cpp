@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 bool NearHover::Sample(BarScene& scene, D2D1_POINT_2F current, double enterDip, double leaveDip, bool available)
 {
@@ -26,4 +26,4 @@ bool NearHover::Sample(BarScene& scene, D2D1_POINT_2F current, double enterDip, 
     return changed;
 }
 
-} // namespace atrium
+} // namespace to

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct QuickLink {
     int id = 0; // 0 for separators and headers
@@ -17,4 +17,4 @@ struct QuickLink {
 std::vector<QuickLink> QuickLinks();
 void RunQuickLink(int id, HWND notifyHost = nullptr, UINT noticeMsg = 0);
 
-} // namespace atrium
+} // namespace to

@@ -34,7 +34,7 @@
 #include <tuple>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // A piece of glass in a popup: content coordinates, DIP.
 struct ShapeDip {
@@ -110,7 +110,7 @@ public:
     void Text(const std::wstring& s, D2D1_RECT_F r, float size, D2D1_COLOR_F c, DWRITE_FONT_WEIGHT w = DWRITE_FONT_WEIGHT_NORMAL, int align = 0,
               bool wrap = false);
     void ImeGlyph(const std::wstring& s, D2D1_RECT_F r, float size, D2D1_COLOR_F c, DWRITE_FONT_WEIGHT w = DWRITE_FONT_WEIGHT_MEDIUM);
-    void Icon(atrium::Icon icon, D2D1_RECT_F r, IconSize size, D2D1_COLOR_F c); // centred in r
+    void Icon(to::Icon icon, D2D1_RECT_F r, IconSize size, D2D1_COLOR_F c); // centred in r
     // The iPhone's Wi-Fi symbol (wifi_glyph) centred on (cx, cy), `radius` DIP high; `lit` steps 0..3 in `c`, the rest faint.
     void WifiFan(float cx, float cy, float radius, int lit, D2D1_COLOR_F c);
     // The battery symbol (battery_glyph.h) as large as fits in `r`, in `c`.
@@ -366,4 +366,4 @@ private:
     RoundStrokeCache roundStroke_;
 };
 
-} // namespace atrium
+} // namespace to

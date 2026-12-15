@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium::kit {
+namespace to::kit {
 
 namespace {
 
@@ -642,4 +642,4 @@ void Ring(Canvas& c, const Theme& t, D2D1_POINT_2F centre, float radius, float f
         c.Arc(centre.x, centre.y, radius, -90, -90 + 360 * clamped, fill, stroke);
 }
 
-} // namespace atrium::kit
+} // namespace to::kit

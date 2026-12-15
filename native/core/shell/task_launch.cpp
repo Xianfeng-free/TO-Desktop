@@ -26,7 +26,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium::detail {
+namespace to::detail {
 
 namespace {
 
@@ -524,4 +524,4 @@ void RaiseTaskWindow(HWND h, HWND ui, UINT restoreMsg, const std::function<void(
         SwitchToThisWindow(target, TRUE);
 }
 
-} // namespace atrium::detail
+} // namespace to::detail

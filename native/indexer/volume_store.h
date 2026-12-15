@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 inline constexpr uint8_t kFlagFolder = 1u << 0;
 inline constexpr uint8_t kFlagHidden = 1u << 1;
@@ -269,4 +269,4 @@ private:
     std::unordered_map<uint32_t, uint32_t> firstChild_;
 };
 
-} // namespace atrium::index
+} // namespace to::index

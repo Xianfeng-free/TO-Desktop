@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -23,7 +23,7 @@ bool AppsLight()
 
 } // namespace
 
-WindowPeek::WindowPeek(HINSTANCE instance) : surface_(instance, L"Atrium Peek", false, 0, false, true)
+WindowPeek::WindowPeek(HINSTANCE instance) : surface_(instance, L"TO Peek", false, 0, false, true)
 {
     surface_.SetGlassless(true);
     surface_.paint = [this](Canvas& c) { Paint(c); };
@@ -109,4 +109,4 @@ void WindowPeek::Paint(Canvas& c)
     c.Fill(D2D1::RectF(0, 0, float(r.right - r.left) / c.scale, float(r.bottom - r.top) / c.scale), 0, kit::Alpha(veil, a));
 }
 
-} // namespace atrium
+} // namespace to

@@ -5,7 +5,7 @@
 
 #include "icon_image.h"
 
-namespace atrium {
+namespace to {
 
 struct StageFade {
     int width = 0;      // the picture's px across the faded image (`margin` and all): it may be made smaller
@@ -25,4 +25,4 @@ IconImage FadeAway(const IconImage& image, float top, float bottom, const StageF
 float StageFadeOpacity(float v);
 float StageFadeBlur(float v);
 
-} // namespace atrium
+} // namespace to

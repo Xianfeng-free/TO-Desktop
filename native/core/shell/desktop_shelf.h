@@ -16,7 +16,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 enum class ShelfKind { App, Document, Picture, Folder, Archive, Other };
 
@@ -68,4 +68,4 @@ private:
     std::thread thread_;
 };
 
-} // namespace atrium
+} // namespace to

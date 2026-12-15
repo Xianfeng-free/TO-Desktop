@@ -8,7 +8,7 @@
 
 #include <dwmapi.h>
 
-namespace atrium {
+namespace to {
 
 class WindowPeek {
 public:
@@ -32,4 +32,4 @@ private:
     double since_ = 0;  // ClockMs() the veil began to come
 };
 
-} // namespace atrium
+} // namespace to

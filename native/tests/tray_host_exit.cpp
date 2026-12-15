@@ -5,7 +5,7 @@
 
 #include <chrono>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -134,7 +134,7 @@ TEST(TrayHostExitTest, QueryShellIconRectWireFormat)
         return DefWindowProcW(h, m, w, l);
     };
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"AtriumWireIconRectTest";
+    wc.lpszClassName = L"TOWireIconRectTest";
     RegisterClassExW(&wc);
     HWND mockShell = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
     ASSERT_NE(mockShell, nullptr);

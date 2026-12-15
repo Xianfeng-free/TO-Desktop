@@ -18,7 +18,7 @@
 
 namespace {
 
-using namespace atrium::index;
+using namespace to::index;
 
 constexpr uint64_t kRootFrn = 5;
 constexpr uint64_t kHourTicks = 3600ULL * 10000000ULL;
@@ -69,13 +69,13 @@ TEST(VolumeStoreTest, AddRenameDeleteAndPathRebuild)
 {
     VolumeStore store(L"C:\\", kRootFrn, 0xCAFEBABE);
     store.Upsert(100, kRootFrn, L"Projects", kFlagFolder);
-    store.Upsert(101, 100, L"Atrium", kFlagFolder);
+    store.Upsert(101, 100, L"TO", kFlagFolder);
     store.Upsert(102, 101, L"Main.cpp", kFlagHasMetadata, 1234, kNowTime);
 
     EXPECT_EQ(store.Size(), 3u);
     EXPECT_EQ(store.BuildPath(kRootFrn), L"C:\\");
     EXPECT_EQ(store.BuildPath(100), L"C:\\Projects");
-    EXPECT_EQ(store.BuildPath(102), L"C:\\Projects\\Atrium\\Main.cpp");
+    EXPECT_EQ(store.BuildPath(102), L"C:\\Projects\\TO\\Main.cpp");
 
     // Rename file and move to another parent.
     store.Upsert(103, kRootFrn, L"Archive", kFlagFolder);
@@ -334,7 +334,7 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
     VolumeStore store(L"C:", kRootFrn, 1);
     store.Upsert(10, kRootFrn, L"Windows", kFlagFolder);
     store.Upsert(11, 10, L"Prefetch", kFlagFolder);
-    store.Upsert(12, 11, L"ATRIUM.EXE-1234.pf", kFlagHasMetadata, 1024, kNowTime);
+    store.Upsert(12, 11, L"TO.EXE-1234.pf", kFlagHasMetadata, 1024, kNowTime);
     store.Upsert(13, 10, L"System32", kFlagFolder);
     store.Upsert(14, 13, L"en-US", kFlagFolder);
     store.Upsert(15, 14, L"kernel32.dll.mui", kFlagHasMetadata, 1024, kNowTime);
@@ -343,8 +343,8 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
     store.Upsert(18, 17, L"kernel32.dll", kFlagHasMetadata, 1024, kNowTime);
 
     store.Upsert(20, kRootFrn, L"Projects", kFlagFolder);
-    store.Upsert(21, 20, L"Atrium", kFlagFolder);
-    store.Upsert(22, 21, L"Atrium.exe", kFlagHasMetadata, 4096, kNowTime - 5 * kDayTicks);
+    store.Upsert(21, 20, L"TO", kFlagFolder);
+    store.Upsert(22, 21, L"TO.exe", kFlagHasMetadata, 4096, kNowTime - 5 * kDayTicks);
 
     store.Upsert(30, kRootFrn, L"Users", kFlagFolder);
     store.Upsert(31, 30, L"Alice", kFlagFolder);
@@ -352,19 +352,19 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
     store.Upsert(33, 32, L"Projects", kFlagFolder);
     store.Upsert(34, 31, L"AppData", kFlagFolder);
     store.Upsert(35, 34, L"Local", kFlagFolder);
-    store.Upsert(36, 35, L"Atrium", kFlagFolder);
+    store.Upsert(36, 35, L"TO", kFlagFolder);
     store.Upsert(37, 34, L"Roaming", kFlagFolder);
     store.Upsert(38, 37, L"Microsoft", kFlagFolder);
     store.Upsert(39, 38, L"Windows", kFlagFolder);
     store.Upsert(40, 39, L"Recent", kFlagFolder);
-    store.Upsert(41, 40, L"Atrium.lnk", kFlagHasMetadata, 512, kNowTime);
+    store.Upsert(41, 40, L"TO.lnk", kFlagHasMetadata, 512, kNowTime);
     store.Upsert(42, 39, L"Start Menu", kFlagFolder);
     store.Upsert(43, 42, L"Programs", kFlagFolder);
-    store.Upsert(44, 43, L"Atrium.lnk", kFlagHasMetadata, 512, kNowTime - 2 * kDayTicks);
+    store.Upsert(44, 43, L"TO.lnk", kFlagHasMetadata, 512, kNowTime - 2 * kDayTicks);
     store.Upsert(45, 31, L"Desktop", kFlagFolder);
-    store.Upsert(46, 45, L"Atrium.lnk", kFlagHasMetadata, 512, kNowTime - 2 * kDayTicks);
+    store.Upsert(46, 45, L"TO.lnk", kFlagHasMetadata, 512, kNowTime - 2 * kDayTicks);
     store.Upsert(47, 31, L"Documents", kFlagFolder);
-    store.Upsert(48, 47, L"Atrium.lnk", kFlagHasMetadata, 512, kNowTime);
+    store.Upsert(48, 47, L"TO.lnk", kFlagHasMetadata, 512, kNowTime);
 
     store.Upsert(50, kRootFrn, L"Misc", kFlagFolder);
     store.Upsert(51, 50, L"sample.pf", kFlagHasMetadata, 256, kNowTime);
@@ -382,8 +382,8 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
     EXPECT_EQ(proj.items[1].path, L"C:\\Users\\Alice\\.gemini\\Projects");
     EXPECT_GT(proj.items[0].score, proj.items[1].score + 10000);
 
-    // 2. AppData, Prefetch, Recent .lnk, and Documents .lnk are penalized; Desktop/Start Menu .lnk and Projects\Atrium stay at top.
-    const SearchResult atr = ExecuteQuery(store, L"atrium", ctx);
+    // 2. AppData, Prefetch, Recent .lnk, and Documents .lnk are penalized; Desktop/Start Menu .lnk and Projects\TO stay at top.
+    const SearchResult atr = ExecuteQuery(store, L"to", ctx);
     ASSERT_GE(atr.items.size(), 7u);
     auto scoreOf = [&atr](std::wstring_view target) -> int32_t {
         for (const SearchHit& h : atr.items) {
@@ -392,12 +392,12 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
         }
         return -999999;
     };
-    EXPECT_GT(scoreOf(L"C:\\Users\\Alice\\Desktop\\Atrium.lnk"), scoreOf(L"C:\\Users\\Alice\\Documents\\Atrium.lnk") + 15000);
-    EXPECT_GT(scoreOf(L"C:\\Users\\Alice\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Atrium.lnk"),
-              scoreOf(L"C:\\Users\\Alice\\Documents\\Atrium.lnk") + 9000);
-    EXPECT_GT(scoreOf(L"C:\\Projects\\Atrium"), scoreOf(L"C:\\Users\\Alice\\AppData\\Local\\Atrium") + 10000);
-    EXPECT_GT(scoreOf(L"C:\\Projects\\Atrium\\Atrium.exe"), scoreOf(L"C:\\Windows\\Prefetch\\ATRIUM.EXE-1234.pf") + 20000);
-    EXPECT_GT(scoreOf(L"C:\\Projects\\Atrium\\Atrium.exe"), scoreOf(L"C:\\Users\\Alice\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\Atrium.lnk") + 20000);
+    EXPECT_GT(scoreOf(L"C:\\Users\\Alice\\Desktop\\TO.lnk"), scoreOf(L"C:\\Users\\Alice\\Documents\\TO.lnk") + 15000);
+    EXPECT_GT(scoreOf(L"C:\\Users\\Alice\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\TO.lnk"),
+              scoreOf(L"C:\\Users\\Alice\\Documents\\TO.lnk") + 9000);
+    EXPECT_GT(scoreOf(L"C:\\Projects\\TO"), scoreOf(L"C:\\Users\\Alice\\AppData\\Local\\TO") + 10000);
+    EXPECT_GT(scoreOf(L"C:\\Projects\\TO\\TO.exe"), scoreOf(L"C:\\Windows\\Prefetch\\TO.EXE-1234.pf") + 20000);
+    EXPECT_GT(scoreOf(L"C:\\Projects\\TO\\TO.exe"), scoreOf(L"C:\\Users\\Alice\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\TO.lnk") + 20000);
 
     // 3. System32 kernel32.dll beats DriverStore copy and .mui language pack; querying ext:mui removes the .mui penalty.
     const SearchResult k32 = ExecuteQuery(store, L"kernel32", ctx);
@@ -419,7 +419,7 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
     EXPECT_GT(samplePf.items[0].score, 30000);
 
     // 5. .lnk outside Start Menu / Desktop is exempt when query explicitly asks for ext:lnk.
-    const SearchResult lnkExplicit = ExecuteQuery(store, L"atrium ext:lnk", ctx);
+    const SearchResult lnkExplicit = ExecuteQuery(store, L"to ext:lnk", ctx);
     auto scoreOfLnk = [&lnkExplicit](std::wstring_view target) -> int32_t {
         for (const SearchHit& h : lnkExplicit.items) {
             if (h.path == target)
@@ -427,7 +427,7 @@ TEST(QueryEngineTest, PenalizesExpandedNoiseSegmentsProfileDotFoldersAppDataAndN
         }
         return -999999;
     };
-    EXPECT_GT(scoreOfLnk(L"C:\\Users\\Alice\\Documents\\Atrium.lnk"), 35000);
+    EXPECT_GT(scoreOfLnk(L"C:\\Users\\Alice\\Documents\\TO.lnk"), 35000);
 }
 
 TEST(QueryEngineTest, ExtPngNewestScreenshotsRegressionWithUsnAndLazyStatWriteback)
@@ -489,7 +489,7 @@ TEST(QueryEngineTest, ExtPngNewestScreenshotsRegressionWithUsnAndLazyStatWriteba
     wchar_t tempBuf[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tempBuf);
     const std::filesystem::path root =
-        std::filesystem::path(tempBuf) / (L"atrium-recency-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::path(tempBuf) / (L"to-recency-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     const std::filesystem::path nonPrimaryDir = root / L"a";
     const std::filesystem::path shotsDir = root / L"Users" / L"Alice" / L"Pictures" / L"Screenshots";
     std::filesystem::create_directories(nonPrimaryDir);
@@ -750,8 +750,8 @@ TEST(QueryEngineTest, PinyinInitialsFullPinyinPolyphonesAndUmlautMatching)
 TEST(QueryEngineTest, TypoFallbackHandlesSingleEditAndTranspositionWhenExactHitsAreScarce)
 {
     EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"kernel32", L"kerenl32"));  // transposition
-    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"Atrium", L"atrum"));       // deletion in query
-    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"Atrium", L"atriuum"));     // insertion in query
+    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"TO", L"atrum"));       // deletion in query
+    EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"TO", L"atriuum"));     // insertion in query
     EXPECT_TRUE(IsDamerauDistanceAtMostOne(L"kernel32", L"kernal32"));  // substitution
     EXPECT_FALSE(IsDamerauDistanceAtMostOne(L"kernel32", L"kernxx32")); // distance 2
 
@@ -761,8 +761,8 @@ TEST(QueryEngineTest, TypoFallbackHandlesSingleEditAndTranspositionWhenExactHits
     store.Upsert(12, 11, L"kernel32.dll", 0);
     store.Upsert(13, 11, L"kernel32base.dll", 0);
     store.Upsert(20, kRootFrn, L"Projects", kFlagFolder);
-    store.Upsert(21, 20, L"Atrium.exe", 0);
-    store.Upsert(22, 20, L"atrium-desktop", kFlagFolder);
+    store.Upsert(21, 20, L"TO.exe", 0);
+    store.Upsert(22, 20, L"to-desktop", kFlagFolder);
 
     QueryContext ctx;
     ctx.enforcePrivacy = false;
@@ -773,11 +773,11 @@ TEST(QueryEngineTest, TypoFallbackHandlesSingleEditAndTranspositionWhenExactHits
     EXPECT_EQ(k32.items[0].path, L"C:\\Windows\\System32\\kernel32.dll");
     EXPECT_EQ(k32.items[1].path, L"C:\\Windows\\System32\\kernel32base.dll");
 
-    // Deletion: "atrum" finds Atrium.exe (stem) and atrium-desktop (prefix).
+    // Deletion: "atrum" finds TO.exe (stem) and to-desktop (prefix).
     const SearchResult atrum = ExecuteQuery(store, L"atrum", ctx);
     ASSERT_EQ(atrum.items.size(), 2u);
-    EXPECT_EQ(atrum.items[0].path, L"C:\\Projects\\Atrium.exe");
-    EXPECT_EQ(atrum.items[1].path, L"C:\\Projects\\atrium-desktop");
+    EXPECT_EQ(atrum.items[0].path, L"C:\\Projects\\TO.exe");
+    EXPECT_EQ(atrum.items[1].path, L"C:\\Projects\\to-desktop");
 
     // Substitution: "kernal32" finds kernel32.dll.
     const SearchResult subst = ExecuteQuery(store, L"kernal32", ctx);
@@ -1033,15 +1033,15 @@ TEST(FrecencyStoreTest, ComputesDecayingBoostEnforcesBoundPersistsAndIsolatesPer
     wchar_t tempBuf[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tempBuf);
     const std::filesystem::path root =
-        std::filesystem::path(tempBuf) / (L"atrium-frec-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::path(tempBuf) / (L"to-frec-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(root);
 
     const std::wstring sidAlice = L"S-1-5-21-111-222-1001";
     const std::wstring sidBob = L"S-1-5-21-111-222-1002";
     {
         FrecencyManager mgr(root.wstring());
-        mgr.NoteOpened(sidAlice, L"D:\\Projects\\atrium-desktop\\", kNowTime - 1 * kHourTicks);
-        mgr.NoteOpened(sidAlice, L"d:/projects/atrium-desktop", kNowTime);
+        mgr.NoteOpened(sidAlice, L"D:\\Projects\\to-desktop\\", kNowTime - 1 * kHourTicks);
+        mgr.NoteOpened(sidAlice, L"d:/projects/to-desktop", kNowTime);
         EXPECT_EQ(mgr.SnapshotForSid(sidBob), nullptr);
         EXPECT_TRUE(std::filesystem::exists(mgr.FilePathForSid(sidAlice)));
         EXPECT_FALSE(std::filesystem::exists(mgr.FilePathForSid(sidBob)));
@@ -1067,25 +1067,25 @@ TEST(FrecencyStoreTest, ComputesDecayingBoostEnforcesBoundPersistsAndIsolatesPer
     store.Upsert(10, kRootFrn, L"Users", kFlagFolder);
     store.Upsert(11, 10, L"Alice", kFlagFolder);
     store.Upsert(12, 11, L"Documents", kFlagFolder);
-    store.Upsert(13, 12, L"atrium_notes.txt", kFlagHasMetadata, 512, kNowTime - 1 * kHourTicks);
+    store.Upsert(13, 12, L"to_notes.txt", kFlagHasMetadata, 512, kNowTime - 1 * kHourTicks);
     store.Upsert(20, kRootFrn, L"Projects", kFlagFolder);
-    store.Upsert(21, 20, L"atrium-desktop", kFlagFolder | kFlagHasMetadata, 0, kNowTime - 5 * kDayTicks);
+    store.Upsert(21, 20, L"to-desktop", kFlagFolder | kFlagHasMetadata, 0, kNowTime - 5 * kDayTicks);
 
     QueryContext ctx;
     ctx.userProfileDir = L"D:\\Users\\Alice";
     ctx.profilesRootDir = L"D:\\Users";
     ctx.nowFileTime = kNowTime;
 
-    // Without frecency (or for Bob): Documents\atrium_notes.txt wins via +6000 user-primary boost.
+    // Without frecency (or for Bob): Documents\to_notes.txt wins via +6000 user-primary boost.
     const SearchResult baseline = ExecuteQuery(store, L"atriu", ctx);
     ASSERT_EQ(baseline.items.size(), 2u);
-    EXPECT_EQ(baseline.items[0].path, L"D:\\Users\\Alice\\Documents\\atrium_notes.txt");
+    EXPECT_EQ(baseline.items[0].path, L"D:\\Users\\Alice\\Documents\\to_notes.txt");
 
-    // With Alice's frecency snapshot: D:\Projects\atrium-desktop jumps to #1.
+    // With Alice's frecency snapshot: D:\Projects\to-desktop jumps to #1.
     ctx.frecency = aliceSnap;
     const SearchResult boosted = ExecuteQuery(store, L"atriu", ctx);
     ASSERT_EQ(boosted.items.size(), 2u);
-    EXPECT_EQ(boosted.items[0].path, L"D:\\Projects\\atrium-desktop");
+    EXPECT_EQ(boosted.items[0].path, L"D:\\Projects\\to-desktop");
     EXPECT_GT(boosted.items[0].score, boosted.items[1].score);
 
     std::error_code ec;
@@ -1097,7 +1097,7 @@ TEST(FrecencyStoreTest, ConcurrentSnapshotForSidAndNoteOpenedStress)
     wchar_t tempBuf[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tempBuf);
     const std::filesystem::path root =
-        std::filesystem::path(tempBuf) / (L"atrium-frec-race-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::path(tempBuf) / (L"to-frec-race-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(root);
 
     const std::wstring sidAlice = L"S-1-5-21-555-666-1001";

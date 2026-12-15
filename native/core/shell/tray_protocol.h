@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::tray {
+namespace to::tray {
 
 // Open: a left click without the pointer's arrival, for opening an app from the bar (the pointer is
 // not on its icon: a mouse move would open a messenger's hover message box there).
@@ -137,4 +137,4 @@ inline RECT ResolveHostIconRect(std::wstring_view matchedKey, std::wstring_view 
 
 inline RECT CellOrBox(RECT cell, POINT at) { return !IsRectEmpty(&cell) ? cell : RECT{at.x - 16, at.y - 16, at.x + 16, at.y + 16}; }
 
-} // namespace atrium::tray
+} // namespace to::tray

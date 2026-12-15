@@ -1,13 +1,13 @@
-// The parts of Windows' own shell that Atrium can stand in for, hidden on the
+// The parts of Windows' own shell that TO can stand in for, hidden on the
 // user's request (both settings are off by default): the system taskbar
-// (Shell_TrayWnd and the secondary ones are hidden while Atrium runs, and set
+// (Shell_TrayWnd and the secondary ones are hidden while TO runs, and set
 // to auto-hide so they leave no gap) and the system's notification banners
 // (Do Not Disturb through the shell's QuietHoursSettings service: the
 // notifications still reach the notification centre, where the listener reads
-// them for Atrium's cards). Everything is put back when the setting is turned
-// off or Atrium exits; what was changed is kept in system.json, so a run that
+// them for TO's cards). Everything is put back when the setting is turned
+// off or TO exits; what was changed is kept in system.json, so a run that
 // did not end cleanly is undone by the next start, or at once by the guard
-// (`Atrium.exe --guard`, main.cpp) that watches a run hiding them.
+// (`TO.exe --guard`, main.cpp) that watches a run hiding them.
 #pragma once
 
 #include <windows.h>
@@ -23,9 +23,9 @@
 #include <string>
 #include <thread>
 
-namespace atrium {
+namespace to {
 
-// The shell's Do Not Disturb profiles Atrium uses.
+// The shell's Do Not Disturb profiles TO uses.
 inline constexpr wchar_t kQuietProfile[] = L"Microsoft.QuietHoursProfile.AlarmsOnly";
 inline constexpr wchar_t kQuietProfileOff[] = L"Microsoft.QuietHoursProfile.Unrestricted";
 
@@ -42,7 +42,7 @@ enum class QuietAction {
 struct QuietPlan {
     QuietAction action = QuietAction::None;
     std::wstring profile; // hide: alarms-only; restore: the profile to put back
-    bool owns = false;    // the change is Atrium's, to undo when the setting goes off
+    bool owns = false;    // the change is TO's, to undo when the setting goes off
 };
 
 inline QuietPlan PlanQuiet(const std::wstring& current, bool hide, bool ours, const std::wstring& before)
@@ -50,7 +50,7 @@ inline QuietPlan PlanQuiet(const std::wstring& current, bool hide, bool ours, co
     QuietPlan plan;
     if (hide) {
         // Nothing to do when the service is gone or the strict profile is
-        // already selected (by Atrium or by the user).
+        // already selected (by TO or by the user).
         if (current.empty() || current == kQuietProfile)
             return plan;
         plan.action = QuietAction::Hide;
@@ -272,7 +272,7 @@ public:
     // restore Windows before joining workers or waiting for the renderer.
     void RestoreForExit();
     // Do Not Disturb is in the alarms-only state the setting asks for (whether
-    // Atrium switched it or the user already had it): it must not hide Atrium's
+    // TO switched it or the user already had it): it must not hide TO's
     // own cards then.
     bool QuietIsOurs() const { return quietReady_; }
     // From a crash handler: stops hiding, restores our auto-hide change and
@@ -281,12 +281,12 @@ public:
     // What a run that did not end cleanly left changed (system.json), put back; false if nothing
     // was. COM must be initialised (Do Not Disturb).
     static bool UndoLeftover(ChromeRecord* remainingOut = nullptr);
-    // The taskbars shown, nothing else changed (Atrium is not responding).
+    // The taskbars shown, nothing else changed (TO is not responding).
     static void ShowTaskbarsNow();
     // Around one real mouse click on a tray icon the taskbars must be visible;
     // the shell's own show-hook must not hide them again in between. Reveal
     // shows them (no-op flags otherwise), Conceal hides them back only when
-    // Atrium had hidden them.
+    // TO had hidden them.
     static bool RevealForClick(); // false once exit restoration has started
     static void ConcealAfterClick();
 
@@ -302,12 +302,12 @@ private:
     [[nodiscard]] bool SaveRecord(const ChromeRecord& record) const;
     static void CALLBACK OnShow(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);
 
-    std::atomic_bool autoHideOurs_ = false; // Atrium switched the taskbar to auto-hide
+    std::atomic_bool autoHideOurs_ = false; // TO switched the taskbar to auto-hide
     bool bannersHidden_ = false; // the setting asks for no system banners
     bool quietReady_ = false;    // Do Not Disturb is alarms-only (ours or already)
-    bool quietOurs_ = false;     // Atrium changed the profile; restore quietBefore_
-    std::wstring quietBefore_;   // the profile Atrium changed it from
-    bool autoPlayBannerOurs_ = false; // Atrium turned the AutoPlay banners off; restore them
+    bool quietOurs_ = false;     // TO changed the profile; restore quietBefore_
+    std::wstring quietBefore_;   // the profile TO changed it from
+    bool autoPlayBannerOurs_ = false; // TO turned the AutoPlay banners off; restore them
     bool autoPlayBannerReady_ = false; // AutoPlay banners are off (ours or already)
     bool exiting_ = false;
     TaskbarReshowGuard reshowGuard_;
@@ -328,4 +328,4 @@ private:
 std::wstring QuietProfile();
 bool SetQuietProfile(const wchar_t* profile);
 
-} // namespace atrium
+} // namespace to

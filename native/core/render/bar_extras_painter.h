@@ -10,7 +10,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 class BarExtrasPainter {
 public:
@@ -35,4 +35,4 @@ private:
     winrt::com_ptr<ID2D1StrokeStyle> roundCap_;
 };
 
-} // namespace atrium
+} // namespace to

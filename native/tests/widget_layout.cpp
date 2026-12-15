@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace atrium;
+using namespace to;
 
 // The card's own numbers come back from the shared layout, so the music widget draws its rows.
 TEST(WidgetLayoutTest, NowPlayingLayoutIsTheCard)

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // The modules, in the settings app's order: the system's switches, then the actions.
 inline constexpr const wchar_t* kControlModules[] = {L"stage",     L"energysaver", L"darkmode", L"hotspot",    L"dnd",     L"airplane",
@@ -46,4 +46,4 @@ struct ControlPlace {
 // The modules' places, the rows closed up; `rowCount` gets the rows drawn.
 std::vector<ControlPlace> PlaceControlRows(const std::vector<std::wstring>& rows, int* rowCount = nullptr);
 
-} // namespace atrium
+} // namespace to

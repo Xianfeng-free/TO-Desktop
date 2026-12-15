@@ -123,7 +123,7 @@ HANDLE ConnectMessagePipe(const std::wstring& pipeName)
 
 bool TransactJson(HANDLE pipe, const json::JsonObject& req, json::JsonObject& out)
 {
-    const std::string payload = atrium::WideToUtf8(std::wstring(req.Stringify()));
+    const std::string payload = to::WideToUtf8(std::wstring(req.Stringify()));
     DWORD written = 0;
     if (!WriteFile(pipe, payload.data(), static_cast<DWORD>(payload.size()), &written, nullptr) || written != payload.size())
         return false;
@@ -139,12 +139,12 @@ bool TransactJson(HANDLE pipe, const json::JsonObject& req, json::JsonObject& ou
         if (err != ERROR_MORE_DATA)
             break;
     }
-    return json::JsonObject::TryParse(atrium::Utf8ToWide(reply), out);
+    return json::JsonObject::TryParse(to::Utf8ToWide(reply), out);
 }
 
 TEST(PrivilegeLifecycleTest, IntegrityAndPrivilegeClassification)
 {
-    using namespace atrium;
+    using namespace to;
     EXPECT_EQ(CompareIntegrity(0, SECURITY_MANDATORY_MEDIUM_RID), IntegrityRelation::Unknown) << "CompareIntegrity(0, medium) is Unknown";
     EXPECT_EQ(CompareIntegrity(SECURITY_MANDATORY_MEDIUM_RID, 0), IntegrityRelation::Unknown) << "CompareIntegrity(medium, 0) is Unknown";
     EXPECT_EQ(CompareIntegrity(SECURITY_MANDATORY_MEDIUM_RID, SECURITY_MANDATORY_HIGH_RID), IntegrityRelation::Lower)
@@ -204,7 +204,7 @@ TEST(PrivilegeLifecycleTest, IntegrityAndPrivilegeClassification)
 
 TEST(PrivilegeLifecycleTest, PipeAndMutexAcls)
 {
-    using namespace atrium;
+    using namespace to;
     KernelObjectSecurity invalid = KernelObjectSecurity::FromSddl(L"not-valid-sddl");
     EXPECT_TRUE(!invalid.Valid() && invalid.Get() == nullptr) << "invalid SDDL fails closed without returning a SECURITY_ATTRIBUTES";
 
@@ -214,7 +214,7 @@ TEST(PrivilegeLifecycleTest, PipeAndMutexAcls)
     KernelObjectSecurity pipeSec = KernelObjectSecurity::CreateSameUserPipe();
     ASSERT_TRUE(pipeSec.Valid() && pipeSec.Get() != nullptr) << "CreateSameUserPipe succeeds";
 
-    const std::wstring pipeName = L"\\\\.\\pipe\\Atrium.AclTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TO.AclTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     HandleCloser server;
     server.handle = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
                                      PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 4096, 4096, 0, pipeSec.Get());
@@ -312,10 +312,10 @@ TEST(PrivilegeLifecycleTest, PipeAndMutexAcls)
 
 TEST(PrivilegeLifecycleTest, MutexAcl)
 {
-    using namespace atrium;
+    using namespace to;
     KernelObjectSecurity mutexSec = KernelObjectSecurity::CreateSameUserMutex();
     ASSERT_TRUE(mutexSec.Valid() && mutexSec.Get() != nullptr) << "CreateSameUserMutex succeeds";
-    const std::wstring mutexName = L"Local\\Atrium.MutexAclTest." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring mutexName = L"Local\\TO.MutexAclTest." + std::to_wstring(GetCurrentProcessId());
     HandleCloser mutex;
     mutex.handle = CreateMutexExW(mutexSec.Get(), mutexName.c_str(), CREATE_MUTEX_INITIAL_OWNER, MUTEX_ALL_ACCESS);
     ASSERT_NE(mutex.handle, nullptr) << "CreateMutexExW succeeds with same-user mutex ACL";
@@ -334,16 +334,16 @@ TEST(PrivilegeLifecycleTest, MutexAcl)
 
 TEST(PrivilegeLifecycleTest, LifecycleAndSettingsServers)
 {
-    using namespace atrium;
-    TempDir temp(L"atrium-lifecycle-test-");
+    using namespace to;
+    TempDir temp(L"to-lifecycle-test-");
     const fs::path cfgPath = temp.path / L"settings.json";
     Settings initial;
     ASSERT_TRUE(SaveSettingsTo(cfgPath.wstring(), initial)) << "seed temp settings.json";
 
     const std::wstring settingsPipe =
-        L"\\\\.\\pipe\\Atrium.Settings.LifecycleTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        L"\\\\.\\pipe\\TO.Settings.LifecycleTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     const std::wstring lifecyclePipe =
-        L"\\\\.\\pipe\\Atrium.Lifecycle.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        L"\\\\.\\pipe\\TO.Lifecycle.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
 
     SettingsServer settingsServer(nullptr, initial, settingsPipe, cfgPath.wstring());
     ASSERT_TRUE(WaitReady(settingsServer)) << "SettingsServer becomes ready";
@@ -396,10 +396,10 @@ TEST(PrivilegeLifecycleTest, LifecycleAndSettingsServers)
     const std::wstring otherDirSameExe = L"C:\\OtherDir\\" + fs::path(selfExe).filename().wstring();
     for (const auto& [expPid, expPath, msg] : std::vector<std::tuple<DWORD, std::wstring, const char*>>{
              {selfPid + 1, selfExe, "SendLifecycleCommand rejects mismatched expectedPid before sending request"},
-             {0, L"C:\\invalid\\NotAtrium.exe", "SendLifecycleCommand rejects mismatched expectedExePath before sending request"},
-             {0, L"", "SendLifecycleCommand rejects non-Atrium.exe server when expectedExePath defaults to Atrium.exe"},
-             {selfPid, L"C:\\invalid\\NotAtrium.exe", "SendLifecycleCommand rejects matching expectedPid when expectedExePath mismatches"},
-             {selfPid, L"", "SendLifecycleCommand rejects matching expectedPid on non-Atrium.exe server when expectedExePath is empty"},
+             {0, L"C:\\invalid\\NotTO.exe", "SendLifecycleCommand rejects mismatched expectedExePath before sending request"},
+             {0, L"", "SendLifecycleCommand rejects non-TO.exe server when expectedExePath defaults to TO.exe"},
+             {selfPid, L"C:\\invalid\\NotTO.exe", "SendLifecycleCommand rejects matching expectedPid when expectedExePath mismatches"},
+             {selfPid, L"", "SendLifecycleCommand rejects matching expectedPid on non-TO.exe server when expectedExePath is empty"},
              {0, otherDirSameExe, "SendLifecycleCommand rejects different-directory path with matching basename when expectedPid=0"},
              {selfPid, otherDirSameExe, "SendLifecycleCommand rejects different-directory path with matching basename even when expectedPid == selfPid"},
          }) {
@@ -455,13 +455,13 @@ TEST(PrivilegeLifecycleTest, LifecycleAndSettingsServers)
 
 TEST(PrivilegeLifecycleTest, LifecyclePausedAndStalledCases)
 {
-    using namespace atrium;
+    using namespace to;
     const std::wstring selfExe = ModulePath();
     const DWORD selfPid = GetCurrentProcessId();
 
     // P1-4: paused client that writes ping and never reads reply must not stall LifecycleServer teardown.
     {
-        const std::wstring pausedPipe = L"\\\\.\\pipe\\Atrium.Lifecycle.PausedTest." + std::to_wstring(selfPid) + L"." + std::to_wstring(GetTickCount64());
+        const std::wstring pausedPipe = L"\\\\.\\pipe\\TO.Lifecycle.PausedTest." + std::to_wstring(selfPid) + L"." + std::to_wstring(GetTickCount64());
         auto pausedServer = std::make_unique<LifecycleServer>(nullptr, pausedPipe);
         ASSERT_TRUE(WaitReady(*pausedServer)) << "Paused-client LifecycleServer becomes ready";
         HandleCloser pausedClient;
@@ -490,7 +490,7 @@ TEST(PrivilegeLifecycleTest, LifecyclePausedAndStalledCases)
     // P1-5: stalled mock pipe server must be aborted inside bounded overlapped timeoutMs.
     KernelObjectSecurity pipeSec = KernelObjectSecurity::CreateSameUserPipe();
     ASSERT_TRUE(pipeSec.Valid()) << "CreateSameUserPipe succeeds for stalled mock server";
-    const std::wstring stalledPipe = L"\\\\.\\pipe\\Atrium.Lifecycle.StalledTest." + std::to_wstring(selfPid) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring stalledPipe = L"\\\\.\\pipe\\TO.Lifecycle.StalledTest." + std::to_wstring(selfPid) + L"." + std::to_wstring(GetTickCount64());
     HandleCloser mockSrv;
     mockSrv.handle = CreateNamedPipeW(stalledPipe.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
                                       PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 4096, 4096, 0, pipeSec.Get());
@@ -543,8 +543,8 @@ TEST(PrivilegeLifecycleTest, LifecyclePausedAndStalledCases)
 
 TEST(PrivilegeLifecycleTest, GuardInstanceGeneration)
 {
-    using namespace atrium;
-    TempDir temp(L"atrium-guard-gen-test-");
+    using namespace to;
+    TempDir temp(L"to-guard-gen-test-");
     const std::wstring genPath = (temp.path / L"instance.gen").wstring();
 
     EXPECT_EQ(ReadInstanceGeneration(genPath), 0ULL) << "missing generation file reads as 0";
@@ -574,28 +574,28 @@ TEST(PrivilegeLifecycleTest, GuardInstanceGeneration)
 
 TEST(PrivilegeLifecycleTest, DesktopAgentLaunchArgs)
 {
-    using namespace atrium;
+    using namespace to;
     {
-        const CoreLaunchOptions opt = ParseCoreLaunchOptions({L"Atrium.exe", L"--desktop-agent", L"4242", L"--agent-gen", L"99"});
+        const CoreLaunchOptions opt = ParseCoreLaunchOptions({L"TO.exe", L"--desktop-agent", L"4242", L"--agent-gen", L"99"});
         EXPECT_TRUE(opt.desktopAgent && opt.desktopAgentCorePid == 4242 && opt.desktopAgentGeneration == 99 && !opt.guard && opt.guardPid == 0)
             << "--desktop-agent 4242 --agent-gen 99 parses cleanly";
     }
     {
         const CoreLaunchOptions opt =
-            ParseCoreLaunchOptions({L"Atrium.exe", L"--data-dir", L"D:\\tests\\--desktop-agent 111", L"--desktop-agent", L"4242", L"--agent-gen", L"99"});
+            ParseCoreLaunchOptions({L"TO.exe", L"--data-dir", L"D:\\tests\\--desktop-agent 111", L"--desktop-agent", L"4242", L"--agent-gen", L"99"});
         EXPECT_TRUE(opt.desktopAgent && opt.desktopAgentCorePid == 4242 && opt.desktopAgentGeneration == 99)
             << "--desktop-agent and --agent-gen parse cleanly when combined with --data-dir";
     }
     {
-        const CoreLaunchOptions inDataDir = ParseCoreLaunchOptions({L"Atrium.exe", L"--data-dir", L"D:\\tests\\--desktop-agent 111 --agent-gen 7"});
+        const CoreLaunchOptions inDataDir = ParseCoreLaunchOptions({L"TO.exe", L"--data-dir", L"D:\\tests\\--desktop-agent 111 --agent-gen 7"});
         EXPECT_TRUE(!inDataDir.desktopAgent && inDataDir.desktopAgentCorePid == 0 && inDataDir.desktopAgentGeneration == 0)
             << "--data-dir value containing --desktop-agent must not trigger desktopAgent";
     }
     {
-        const CoreLaunchOptions missing = ParseCoreLaunchOptions({L"Atrium.exe", L"--desktop-agent"});
-        const CoreLaunchOptions zero = ParseCoreLaunchOptions({L"Atrium.exe", L"--desktop-agent", L"0"});
-        const CoreLaunchOptions badDigits = ParseCoreLaunchOptions({L"Atrium.exe", L"--desktop-agent", L"12abc"});
-        const CoreLaunchOptions nextFlag = ParseCoreLaunchOptions({L"Atrium.exe", L"--desktop-agent", L"--exit"});
+        const CoreLaunchOptions missing = ParseCoreLaunchOptions({L"TO.exe", L"--desktop-agent"});
+        const CoreLaunchOptions zero = ParseCoreLaunchOptions({L"TO.exe", L"--desktop-agent", L"0"});
+        const CoreLaunchOptions badDigits = ParseCoreLaunchOptions({L"TO.exe", L"--desktop-agent", L"12abc"});
+        const CoreLaunchOptions nextFlag = ParseCoreLaunchOptions({L"TO.exe", L"--desktop-agent", L"--exit"});
         EXPECT_TRUE(missing.desktopAgent && missing.desktopAgentCorePid == 0) << "bare --desktop-agent leaves desktopAgentCorePid=0";
         EXPECT_TRUE(zero.desktopAgent && zero.desktopAgentCorePid == 0) << "--desktop-agent 0 leaves desktopAgentCorePid=0";
         EXPECT_TRUE(badDigits.desktopAgent && badDigits.desktopAgentCorePid == 0) << "--desktop-agent 12abc leaves desktopAgentCorePid=0";
@@ -603,11 +603,11 @@ TEST(PrivilegeLifecycleTest, DesktopAgentLaunchArgs)
             << "--desktop-agent followed by --exit leaves desktopAgentCorePid=0 and parses --exit";
     }
     {
-        const CoreLaunchOptions zeroGen = ParseCoreLaunchOptions({L"Atrium.exe", L"--agent-gen", L"0"});
-        const CoreLaunchOptions negGen = ParseCoreLaunchOptions({L"Atrium.exe", L"--agent-gen", L"-1"});
-        const CoreLaunchOptions badGen = ParseCoreLaunchOptions({L"Atrium.exe", L"--agent-gen", L"99xyz"});
-        const CoreLaunchOptions trailingGen = ParseCoreLaunchOptions({L"Atrium.exe", L"--agent-gen"});
-        const CoreLaunchOptions guardGen = ParseCoreLaunchOptions({L"Atrium.exe", L"--guard", L"4242", L"--guard-gen", L"77"});
+        const CoreLaunchOptions zeroGen = ParseCoreLaunchOptions({L"TO.exe", L"--agent-gen", L"0"});
+        const CoreLaunchOptions negGen = ParseCoreLaunchOptions({L"TO.exe", L"--agent-gen", L"-1"});
+        const CoreLaunchOptions badGen = ParseCoreLaunchOptions({L"TO.exe", L"--agent-gen", L"99xyz"});
+        const CoreLaunchOptions trailingGen = ParseCoreLaunchOptions({L"TO.exe", L"--agent-gen"});
+        const CoreLaunchOptions guardGen = ParseCoreLaunchOptions({L"TO.exe", L"--guard", L"4242", L"--guard-gen", L"77"});
         EXPECT_EQ(zeroGen.desktopAgentGeneration, 0ULL) << "--agent-gen 0 parses as 0";
         EXPECT_EQ(negGen.desktopAgentGeneration, 0ULL) << "--agent-gen -1 leaves desktopAgentGeneration=0";
         EXPECT_EQ(badGen.desktopAgentGeneration, 0ULL) << "--agent-gen 99xyz leaves desktopAgentGeneration=0";
@@ -618,8 +618,8 @@ TEST(PrivilegeLifecycleTest, DesktopAgentLaunchArgs)
 
 TEST(PrivilegeLifecycleTest, GuardAgentPidFile)
 {
-    using namespace atrium;
-    TempDir temp(L"atrium-agent-pid-test-");
+    using namespace to;
+    TempDir temp(L"to-agent-pid-test-");
     const std::wstring pidPath = (temp.path / L"agent.pid").wstring();
 
     EXPECT_EQ(ReadAgentPid(pidPath), 0U) << "missing agent.pid reads as 0";
@@ -647,7 +647,7 @@ TEST(PrivilegeLifecycleTest, GuardAgentPidFile)
 
 TEST(PrivilegeLifecycleTest, SettingsPageIdValidationAndLaunchArgs)
 {
-    using namespace atrium;
+    using namespace to;
     EXPECT_TRUE(IsValidSettingsPageId(L"widgets"));
     EXPECT_TRUE(IsValidSettingsPageId(L"bar_1"));
     EXPECT_TRUE(IsValidSettingsPageId(L"about-update"));
@@ -663,8 +663,8 @@ TEST(PrivilegeLifecycleTest, SettingsPageIdValidationAndLaunchArgs)
     EXPECT_FALSE(IsValidSettingsPageId(L"\u4E2D\u6587"));
 
     EXPECT_EQ(FormatSettingsLaunchArgs(L"widgets", L""), L"--page widgets");
-    EXPECT_EQ(FormatSettingsLaunchArgs(L"about-update", L" --data-dir C:\\atrium "), L"--page about-update --data-dir C:\\atrium");
-    EXPECT_EQ(FormatSettingsLaunchArgs(nullptr, L" --data-dir C:\\atrium "), L"--data-dir C:\\atrium");
+    EXPECT_EQ(FormatSettingsLaunchArgs(L"about-update", L" --data-dir C:\\to "), L"--page about-update --data-dir C:\\to");
+    EXPECT_EQ(FormatSettingsLaunchArgs(nullptr, L" --data-dir C:\\to "), L"--data-dir C:\\to");
     EXPECT_EQ(FormatSettingsLaunchArgs(L"", L""), L"");
     EXPECT_EQ(FormatSettingsLaunchArgs(L"widgets --data-dir C:\\evil", L"--data-dir C:\\safe"), L"--data-dir C:\\safe")
         << "FormatSettingsLaunchArgs strips injected CLI flags from page";

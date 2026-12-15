@@ -9,12 +9,12 @@
 #include <string>
 #include <thread>
 
-namespace atrium {
+namespace to {
 
 struct Settings;
 
-inline constexpr wchar_t kHostClass[] = L"AtriumCoreHost";
-inline constexpr wchar_t kInstanceMutex[] = L"Local\\Atrium.Core";
+inline constexpr wchar_t kHostClass[] = L"TOCoreHost";
+inline constexpr wchar_t kInstanceMutex[] = L"Local\\TO.Core";
 
 std::wstring ExeDir();
 void OpenSettings(const wchar_t* page = nullptr);
@@ -23,4 +23,4 @@ std::thread StartLogonUpdate(const Settings& settings);
 std::optional<int> HandleLaunchCommand(const CoreLaunchOptions& launch, HINSTANCE instance = nullptr);
 HANDLE AcquireInstanceMutex(int& exitCode, bool replace);
 
-} // namespace atrium
+} // namespace to

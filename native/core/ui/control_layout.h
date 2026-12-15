@@ -4,7 +4,7 @@
 
 #include "design_tokens.h"
 
-namespace atrium::control {
+namespace to::control {
 
 // The right-hand popups' width; modules of the module padding, a gap apart (DESIGN.md §10).
 constexpr float kW = design::kPopupWidth, kGap = design::kPopupGap, kPad = design::kPopupPadModule;
@@ -15,4 +15,4 @@ constexpr float kRowH = design::kRowM;
 // battery's ring and every symbol are centred on its middle; the words start 12 past it, in one line down the panel.
 constexpr float kLeadW = 36, kLeadX = kPad + kLeadW / 2, kTextX = kPad + kLeadW + design::kSpaceM;
 
-} // namespace atrium::control
+} // namespace to::control

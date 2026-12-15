@@ -25,7 +25,7 @@
 #include <map>
 #include <set>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -290,7 +290,7 @@ bool ResolveRecordAppIcon(const tray_detail::Record& r, const std::wstring& reco
         const auto known = tray::KnownShellTray(recordId.empty() ? GuidString(r.guid) : recordId);
         return known && known->iconDll && LoadShellImage(known->iconDll, kIconPx, img);
     }
-    if (LoadAtriumIcon(r.exe, kIconPx, img))
+    if (LoadTOIcon(r.exe, kIconPx, img))
         return true;
     if (!r.packageFamily.empty() || detail::IsPackagedPath(r.exe))
         if (const std::wstring aumid = detail::PackagedAumidForExe(r.exe); !aumid.empty() && LoadShellImage(detail::AppsFolderPath(aumid), kIconPx, img))
@@ -830,4 +830,4 @@ void TrayModel::Worker()
     winrt::uninit_apartment();
 }
 
-} // namespace atrium
+} // namespace to

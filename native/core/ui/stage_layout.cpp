@@ -10,7 +10,7 @@
 #include <cmath>
 #include <ranges>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -579,7 +579,7 @@ std::shared_ptr<const WindowPicture> StageManager::PictureOf(HWND window, const 
         issuedWindowKeys_.insert(cacheKey);
         return it->second.picture;
     }
-    // No picture (put away before Atrium started, or one that cannot be printed): its app's icon.
+    // No picture (put away before TO started, or one that cannot be printed): its app's icon.
     const std::wstring appKey = AppKeyOf(app);
     cacheKey = L"stage|p|" + appKey;
     issuedPlaceholderApps_.insert(appKey);
@@ -607,4 +607,4 @@ std::shared_ptr<const WindowPicture> StageManager::PictureOf(HWND window, const 
     return ph.picture;
 }
 
-} // namespace atrium
+} // namespace to

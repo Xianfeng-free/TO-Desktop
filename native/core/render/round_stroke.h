@@ -7,7 +7,7 @@
 
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 struct RoundStrokeCache {
     winrt::com_ptr<ID2D1Factory> factory;
@@ -41,4 +41,4 @@ inline ID2D1StrokeStyle* RoundStroke(ID2D1RenderTarget* target, RoundStrokeCache
     return cache->style.get();
 }
 
-} // namespace atrium
+} // namespace to

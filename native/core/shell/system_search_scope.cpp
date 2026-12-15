@@ -8,7 +8,7 @@
 #include <set>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 namespace {
 
 // A Windows settings page found in Windows' own index, opened by its public ms-settings: URI (Microsoft's
@@ -251,4 +251,4 @@ void FilterHiddenSystemSearchResults(std::vector<CatalogApp>& results, const std
     std::erase_if(results, [&](const auto& app) { return hidden.contains(app.id) || (app.searchOnly && identities.contains(SearchIdentity(app))); });
 }
 
-} // namespace atrium
+} // namespace to

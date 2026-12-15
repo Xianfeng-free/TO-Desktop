@@ -19,7 +19,7 @@
 #include <optional>
 #include <string_view>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -94,7 +94,7 @@ void CheckClockAndBadgeSettings(Settings& settings, Settings& parsed)
         EXPECT_TRUE(Settings::FromJson(LR"({"barBadges":"bad"})", noBadges, parsed) && !parsed.barBadges) << "malformed barBadges retains current value";
     }
     EXPECT_TRUE(Settings::FromJson(LR"({})", Settings{}, parsed) && !parsed.magnifyNear) << "icons do not magnify above the bar unless chosen";
-    EXPECT_TRUE(Settings::FromJson(LR"({})", Settings{}, parsed) && !parsed.remoteVisible) << "Atrium stays out of the screen's capture unless chosen";
+    EXPECT_TRUE(Settings::FromJson(LR"({})", Settings{}, parsed) && !parsed.remoteVisible) << "TO stays out of the screen's capture unless chosen";
     {
         Settings remote;
         remote.remoteVisible = true;
@@ -328,8 +328,8 @@ TEST(DisplaySettingsTest, MenuBarMonochromeRoundTrip)
 TEST(DisplaySettingsTest, MenuBarItemsKeepTheirOrderAndTheSystemsEntries)
 {
     Settings parsed;
-    ASSERT_TRUE(Settings::FromJson(LR"({"menuBarItems":["clock","netspeed","nowplaying","atrium","sysmon","tray","bogus","tray"]})", Settings{}, parsed));
-    EXPECT_EQ(parsed.menuBarItems, (std::vector<std::wstring>{L"atrium", L"sysmon", L"netspeed", L"tray", L"weather", L"bluetooth", L"battery", L"network",
+    ASSERT_TRUE(Settings::FromJson(LR"({"menuBarItems":["clock","netspeed","nowplaying","to","sysmon","tray","bogus","tray"]})", Settings{}, parsed));
+    EXPECT_EQ(parsed.menuBarItems, (std::vector<std::wstring>{L"to", L"sysmon", L"netspeed", L"tray", L"weather", L"bluetooth", L"battery", L"network",
                                                               L"nowplaying", L"clock"}))
         << "known entries once, in the bar's order; weather, Bluetooth, battery and network always there";
     ASSERT_TRUE(Settings::FromJson(LR"({"menuBarItems":[]})", Settings{}, parsed));
@@ -542,23 +542,23 @@ TEST(DisplaySettingsTest, DataDirArgument)
 {
     std::wstring dir;
     bool specified = true;
-    EXPECT_TRUE(ParseDataDirArgument({L"Atrium.exe", L"--development"}, dir, specified) && !specified && dir.empty())
+    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--development"}, dir, specified) && !specified && dir.empty())
         << "missing --data-dir leaves specified false";
-    EXPECT_TRUE(ParseDataDirArgument({L"Atrium.exe", L"--data-dir", L"C:/temp/foo/../atrium-data/"}, dir, specified) && specified &&
-                dir == L"C:\\temp\\atrium-data")
+    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--data-dir", L"C:/temp/foo/../to-data/"}, dir, specified) && specified &&
+                dir == L"C:\\temp\\to-data")
         << "valid drive-rooted --data-dir normalizes";
-    EXPECT_TRUE(ParseDataDirArgument({L"Atrium.exe", L"--data-dir", L"\\\\server\\share\\atrium\\"}, dir, specified) && specified &&
-                dir == L"\\\\server\\share\\atrium")
+    EXPECT_TRUE(ParseDataDirArgument({L"TO.exe", L"--data-dir", L"\\\\server\\share\\to\\"}, dir, specified) && specified &&
+                dir == L"\\\\server\\share\\to")
         << "valid UNC --data-dir normalizes";
     for (const auto& bad : std::vector<std::vector<std::wstring>>{
-             {L"Atrium.exe", L"--data-dir"},
-             {L"Atrium.exe", L"--data-dir", L""},
-             {L"Atrium.exe", L"--data-dir", L"relative\\data"},
-             {L"Atrium.exe", L"--data-dir", L"\\drive_relative"},
-             {L"Atrium.exe", L"--data-dir", L"C:drive_relative"},
-             {L"Atrium.exe", L"--data-dir", L"\\\\server"},
-             {L"Atrium.exe", L"--data-dir", L"\\\\server\\"},
-             {L"Atrium.exe", L"--data-dir", L"--development"},
+             {L"TO.exe", L"--data-dir"},
+             {L"TO.exe", L"--data-dir", L""},
+             {L"TO.exe", L"--data-dir", L"relative\\data"},
+             {L"TO.exe", L"--data-dir", L"\\drive_relative"},
+             {L"TO.exe", L"--data-dir", L"C:drive_relative"},
+             {L"TO.exe", L"--data-dir", L"\\\\server"},
+             {L"TO.exe", L"--data-dir", L"\\\\server\\"},
+             {L"TO.exe", L"--data-dir", L"--development"},
          }) {
         EXPECT_TRUE(!ParseDataDirArgument(bad, dir, specified) && specified && dir.empty()) << "invalid --data-dir is rejected";
     }
@@ -848,14 +848,14 @@ TEST(DisplaySettingsTest, WidgetStacking)
     const RECT mon1{0, 0, 2560, 1440};
     const RECT mon2{2560, 0, 6400, 2160};
     const RECT both{0, 0, 6400, 2160};
-    const StackWindow bar = MakeStackWin(1, L"AtriumBar", mon1, false, true);
+    const StackWindow bar = MakeStackWin(1, L"TOBar", mon1, false, true);
     const StackWindow progman = MakeStackWin(2, L"Progman", both, false);
     const StackWindow bambu = MakeStackWin(3, L"BambuStudio", mon1);
     const StackWindow aux = MakeStackWin(4, L"WorkerW", mon1, false);
     StackWindow defViewW = MakeStackWin(5, L"WorkerW", both, false);
     defViewW.hasDefView = true;
-    StackWindow menu = MakeStackWin(6, L"AtriumMenu", mon2, false);
-    StackWindow widget = MakeStackWin(7, L"AtriumWidget", mon1, false);
+    StackWindow menu = MakeStackWin(6, L"TOMenu", mon2, false);
+    StackWindow widget = MakeStackWin(7, L"TOWidget", mon1, false);
     menu.ours = widget.ours = widget.widget = true;
 
     EXPECT_EQ(ComputeWidgetStackPlan({bar, bambu, progman}, mon1, bambu.hwnd, false, false).after, bambu.hwnd) << "normal: below app";
@@ -889,7 +889,7 @@ TEST(DisplaySettingsTest, WidgetStacking251)
     const RECT mon1{0, 0, 2560, 1440};
     const RECT mon2{2560, 0, 6400, 2160};
     const RECT both{0, 0, 6400, 2160};
-    const StackWindow bar = MakeStackWin(1, L"AtriumBar", mon1, false, true);
+    const StackWindow bar = MakeStackWin(1, L"TOBar", mon1, false, true);
     const StackWindow bambu = MakeStackWin(3, L"BambuStudio", mon1);
     const StackWindow aux = MakeStackWin(4, L"WorkerW", mon1, false);
     const StackWindow progmanNoDefView = MakeStackWin(2, L"Progman", both, false);
@@ -899,8 +899,8 @@ TEST(DisplaySettingsTest, WidgetStacking251)
     StackWindow progmanDefView = MakeStackWin(20, L"Progman", both, false);
     StackWindow defViewW = MakeStackWin(5, L"WorkerW", both, false);
     progmanDefView.hasDefView = defViewW.hasDefView = true;
-    StackWindow widget = MakeStackWin(7, L"AtriumWidget", mon1, false, true);
-    StackWindow sentinel{reinterpret_cast<HWND>(21), L"AtriumWidgetsLayerHelper", {}};
+    StackWindow widget = MakeStackWin(7, L"TOWidget", mon1, false, true);
+    StackWindow sentinel{reinterpret_cast<HWND>(21), L"TOWidgetsLayerHelper", {}};
     widget.ours = widget.widget = sentinel.sentinel = true;
     const std::vector<HWND> barOnly{bar.hwnd};
 
@@ -926,9 +926,9 @@ TEST(DisplaySettingsTest, WidgetStacking251)
     EXPECT_TRUE(p.desktopRaised && !p.showDesktop && !p.topmostFloor && p.after == bambu.hwnd) << "exit race fg app below raised desktop";
     // 6-8. topmostAnchors order/filter, multi-monitor Win+D, the anchor is whatever is right above the desktop.
     const StackWindow uiAccessWin = MakeStackWin(30, L"UIAccess", mon1, false, true);
-    const StackWindow barInput = MakeStackWin(32, L"AtriumBar", mon1, false, true);
+    const StackWindow barInput = MakeStackWin(32, L"TOBar", mon1, false, true);
     const StackWindow pipWin = MakeStackWin(33, L"PiP", mon1, false, true);
-    StackWindow barVisual = MakeStackWin(31, L"AtriumBarVisual", mon1, false, true);
+    StackWindow barVisual = MakeStackWin(31, L"TOBarVisual", mon1, false, true);
     StackWindow cloakedTop = MakeStackWin(34, L"CloakedTop", mon1, false, true);
     StackWindow hiddenTop = MakeStackWin(35, L"HiddenTop", mon1, false, true);
     barVisual.clickThrough = cloakedTop.cloaked = true;
@@ -990,9 +990,9 @@ TEST(DisplaySettingsTest, ShowDesktopRestoresBothWidgets)
 TEST(DisplaySettingsTest, WidgetStackingMinimize)
 {
     const RECT mon1{0, 0, 2560, 1440};
-    const StackWindow bar = MakeStackWin(1, L"AtriumBar", mon1, false, true);
+    const StackWindow bar = MakeStackWin(1, L"TOBar", mon1, false, true);
     StackWindow progman = MakeStackWin(20, L"Progman", mon1, false);
-    StackWindow sentinel{reinterpret_cast<HWND>(21), L"AtriumWidgetsLayerHelper", {}};
+    StackWindow sentinel{reinterpret_cast<HWND>(21), L"TOWidgetsLayerHelper", {}};
     progman.hasDefView = sentinel.sentinel = true;
     StackWindow chrome = MakeStackWin(23, L"Chrome_WidgetWin_1", mon1);
     StackWindow tool = MakeStackWin(24, L"ToolApp", mon1);
@@ -1017,17 +1017,17 @@ TEST(DisplaySettingsTest, WidgetStackingMinimize)
 TEST(DisplaySettingsTest, WidgetRestackFilteringAndNoOpOrder)
 {
     const RECT mon1{0, 0, 2560, 1440};
-    const StackWindow bar = MakeStackWin(1, L"AtriumBar", mon1, false, true);
+    const StackWindow bar = MakeStackWin(1, L"TOBar", mon1, false, true);
     StackWindow notepad = MakeStackWin(2, L"Notepad", mon1);
     StackWindow popup = MakeStackWin(3, L"Microsoft.UI.Content.PopupWindowSiteBridge", mon1);
     popup.owned = true;
-    StackWindow widget = MakeStackWin(4, L"AtriumSurface", mon1);
+    StackWindow widget = MakeStackWin(4, L"TOSurface", mon1);
     widget.widget = true;
     StackWindow progman = MakeStackWin(5, L"Progman", mon1, false);
-    StackWindow sentinel{reinterpret_cast<HWND>(6), L"AtriumWidgetsLayerHelper", {}};
+    StackWindow sentinel{reinterpret_cast<HWND>(6), L"TOWidgetsLayerHelper", {}};
     progman.hasDefView = sentinel.sentinel = true;
 
-    // #325: transient owned popups, tool windows, topmost windows, click-through layers, and Atrium's own windows do not retrigger Restack on
+    // #325: transient owned popups, tool windows, topmost windows, click-through layers, and TO's own windows do not retrigger Restack on
     // SHOW/HIDE/UNCLOAKED.
     EXPECT_FALSE(ShouldWidgetWinEventTriggerRestack(EVENT_OBJECT_SHOW, false, false, false, true, false)) << "owned WinUI popup SHOW must not trigger restack";
     EXPECT_FALSE(ShouldWidgetWinEventTriggerRestack(EVENT_OBJECT_HIDE, false, false, true, false, false)) << "tool window HIDE must not trigger restack";
@@ -1185,19 +1185,19 @@ TEST(DisplaySettingsTest, IgnoreTopmostOverlayWindowPolicy)
 TEST(DisplaySettingsTest, WidgetStackingShellSurfacesAndEditHost)
 {
     const RECT mon1{0, 0, 2560, 1440};
-    const StackWindow bar = MakeStackWin(1, L"AtriumBar", mon1, false, true);
-    StackWindow widget = MakeStackWin(2, L"AtriumSurface", mon1, false);
+    const StackWindow bar = MakeStackWin(1, L"TOBar", mon1, false, true);
+    StackWindow widget = MakeStackWin(2, L"TOSurface", mon1, false);
     widget.ours = widget.widget = true;
-    StackWindow editHost = MakeStackWin(3, L"AtriumWidgetEditHost", RECT{100, 100, 460, 270}, false);
+    StackWindow editHost = MakeStackWin(3, L"TOWidgetEditHost", RECT{100, 100, 460, 270}, false);
     editHost.ours = editHost.toolwindow = editHost.clickThrough = true;
     StackWindow progman = MakeStackWin(4, L"Progman", mon1, false);
-    StackWindow sentinel{reinterpret_cast<HWND>(5), L"AtriumWidgetsLayerHelper", {}};
+    StackWindow sentinel{reinterpret_cast<HWND>(5), L"TOWidgetsLayerHelper", {}};
     progman.hasDefView = sentinel.sentinel = true;
 
-    // AtriumWidgetEditHost must not count as an app, topmost anchor, or order breaker.
+    // TOWidgetEditHost must not count as an app, topmost anchor, or order breaker.
     const auto normalOrdered = ComputeWidgetStackPlan({bar, sentinel, editHost, widget, progman}, mon1, editHost.hwnd, true, false);
     EXPECT_TRUE(normalOrdered.alreadyOrdered && !normalOrdered.showDesktop && normalOrdered.lowestApp == nullptr)
-        << "AtriumWidgetEditHost is ignored in normal stacking and ordering";
+        << "TOWidgetEditHost is ignored in normal stacking and ordering";
 
     for (const wchar_t* shellCls : {
              L"Windows.UI.Core.CoreWindow",
@@ -1217,7 +1217,7 @@ TEST(DisplaySettingsTest, WidgetStackingShellSurfacesAndEditHost)
 
     const auto editDuringShowDesktop = ComputeWidgetStackPlan({bar, editHost, progman, sentinel}, mon1, editHost.hwnd, true, true);
     EXPECT_TRUE(editDuringShowDesktop.desktopRaised && editDuringShowDesktop.showDesktop && editDuringShowDesktop.topmostFloor)
-        << "editing via AtriumWidgetEditHost during Show Desktop preserves raised widget band";
+        << "editing via TOWidgetEditHost during Show Desktop preserves raised widget band";
 
     // A visible non-topmost ApplicationFrameWindow on the widget monitor is still an app window.
     const StackWindow uwpApp = MakeStackWin(20, L"ApplicationFrameWindow", mon1, true, false);

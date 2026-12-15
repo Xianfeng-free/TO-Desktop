@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 namespace {
 
 constexpr int kMaxNotices = 50;
@@ -63,9 +63,9 @@ bool WithdrawNotice(Notice& existing, const Notice& withdrawal)
 
 Notifications::Notifications(HINSTANCE instance)
 {
-    popup_.surface = std::make_unique<Surface>(instance, L"Atrium Notification", false);
-    center_.surface = std::make_unique<Surface>(instance, L"Atrium Notifications", true);
-    quick_.surface = std::make_unique<Surface>(instance, L"Atrium Clear Notifications", false, 8.f);
+    popup_.surface = std::make_unique<Surface>(instance, L"TO Notification", false);
+    center_.surface = std::make_unique<Surface>(instance, L"TO Notifications", true);
+    quick_.surface = std::make_unique<Surface>(instance, L"TO Clear Notifications", false, 8.f);
     quick_.surface->SetRadius(16);
     quick_.surface->paint = [this](Canvas& c) { PaintQuickClear(c); };
     quick_.surface->message = [this](UINT m, WPARAM, LPARAM l, LRESULT& result) {
@@ -205,7 +205,7 @@ bool Notifications::BodyHidden() const
 
 void Notifications::ClearPreparedUpdate()
 {
-    std::erase_if(notices_, [](const Notice& n) { return n.source == L"atrium-update"; });
+    std::erase_if(notices_, [](const Notice& n) { return n.source == L"to-update"; });
     std::erase_if(popupIds_, [&](uint64_t id) { return std::ranges::none_of(notices_, [&](const Notice& n) { return n.id == id; }); });
     pendingPresentedUpdateGen_ = 0;
     acknowledgedUpdateGen_ = 0;
@@ -280,7 +280,7 @@ bool Notifications::Post(Notice n, bool silent)
         // The oldest went: so do their places in a stack held back meanwhile.
         std::erase_if(popupIds_, [&](uint64_t id) { return std::ranges::none_of(notices_, [&](const Notice& o) { return o.id == id; }); });
     }
-    if (n.source == L"atrium-update") {
+    if (n.source == L"to-update") {
         // Advance the update generation before any early return (e.g. panel hold or quiet hours)
         // so a replacement banner cannot inherit an older release's presentation acknowledgement.
         ++updateNoticeGen_;
@@ -446,7 +446,7 @@ void Notifications::Clear()
 
 void Notifications::Remove(uint64_t id)
 {
-    if (std::ranges::any_of(notices_, [&](const Notice& n) { return n.id == id && n.source == L"atrium-update"; }))
+    if (std::ranges::any_of(notices_, [&](const Notice& n) { return n.id == id && n.source == L"to-update"; }))
         pendingPresentedUpdateGen_ = 0;
     auto startLeave = [&](View& v) {
         leaving_.try_emplace(id, ClockMs());
@@ -795,7 +795,7 @@ void Notifications::OnPopupPresented()
     const uint64_t gen = std::exchange(pendingPresentedUpdateGen_, 0);
     if (gen == 0 || gen != updateNoticeGen_ || acknowledgedUpdateGen_ == gen)
         return;
-    const auto it = std::ranges::find_if(notices_, [this](const Notice& n) { return n.source == L"atrium-update" && !leaving_.contains(n.id); });
+    const auto it = std::ranges::find_if(notices_, [this](const Notice& n) { return n.source == L"to-update" && !leaving_.contains(n.id); });
     if (it == notices_.end())
         return;
     it->popupSuppressed = false;
@@ -833,4 +833,4 @@ void Notifications::Withdraw(const Notice& withdrawal)
         Remove(id);
 }
 
-} // namespace atrium
+} // namespace to

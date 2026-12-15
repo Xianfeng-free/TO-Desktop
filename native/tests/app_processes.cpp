@@ -12,7 +12,7 @@
 #include <memory>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 namespace fs = std::filesystem;
 
 namespace {
@@ -75,7 +75,7 @@ struct Fixture {
             ADD_FAILURE() << "read temporary directory";
             return;
         }
-        root = fs::path(temporary) / (L"Atrium-process-tests-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        root = fs::path(temporary) / (L"TO-process-tests-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
         fs::create_directory(root);
     }
     Fixture(const Fixture&) = delete;
@@ -196,7 +196,7 @@ TEST(AppProcessesTest, Termination)
     const auto grandchild = fixture.Copy(self, L"game", L"background.exe");
     const auto unrelated = fixture.Copy(self, L"unrelated", L"probe.exe");
     const auto shell = fixture.Copy(self, L"shell", L"explorer.exe");
-    const auto eventName = L"Local\\AtriumProcessTests-" + std::to_wstring(GetCurrentProcessId());
+    const auto eventName = L"Local\\TOProcessTests-" + std::to_wstring(GetCurrentProcessId());
     Handle ready(CreateEventW(nullptr, TRUE, FALSE, eventName.c_str()), CloseHandle);
     ASSERT_TRUE(bool(ready)) << "create probe readiness event";
     fixture.children.push_back(Spawn(app, {L"--probe", eventName, helper.wstring(), grandchild.wstring()}));
@@ -359,8 +359,8 @@ TEST(AppProcessesTest, PidScopedTerminationAndTree)
 
     const auto app = fixture.Copy(self, L"wechat", L"probe.exe");
     const auto helper = fixture.Copy(self, L"wechat\\bin", L"helper.exe");
-    const auto ev1Name = L"Local\\AtriumPidScope1-" + std::to_wstring(GetCurrentProcessId());
-    const auto ev2Name = L"Local\\AtriumPidScope2-" + std::to_wstring(GetCurrentProcessId());
+    const auto ev1Name = L"Local\\TOPidScope1-" + std::to_wstring(GetCurrentProcessId());
+    const auto ev2Name = L"Local\\TOPidScope2-" + std::to_wstring(GetCurrentProcessId());
     Handle ev1(CreateEventW(nullptr, TRUE, FALSE, ev1Name.c_str()), CloseHandle);
     Handle ev2(CreateEventW(nullptr, TRUE, FALSE, ev2Name.c_str()), CloseHandle);
     ASSERT_TRUE(ev1 && ev2);

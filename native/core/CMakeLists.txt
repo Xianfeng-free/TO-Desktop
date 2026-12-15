@@ -1,9 +1,9 @@
-# Atrium: resident process (glass bar, tray icon, settings pipe).
+# TO: resident process (glass bar, tray icon, settings pipe).
 
 add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/W4;/WX;/permissive-;/utf-8;/DUNICODE;/D_UNICODE>")
 
 # HLSL is compiled at build time into headers; the runtime needs no compiler.
-find_program(ATRIUM_FXC fxc
+find_program(TO_FXC fxc
     HINTS "$ENV{WindowsSdkVerBinPath}/x64"
           "C:/Program Files (x86)/Windows Kits/10/bin/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/x64"
     REQUIRED)
@@ -12,26 +12,26 @@ set(shader_dir ${CMAKE_CURRENT_SOURCE_DIR}/render/shaders)
 set(shader_out ${CMAKE_CURRENT_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${shader_out})
 set(shader_headers)
-function(atrium_shader source profile entry variable header)
+function(to_shader source profile entry variable header)
     add_custom_command(
         OUTPUT ${shader_out}/${header}
-        COMMAND ${ATRIUM_FXC} /nologo /O3 /WX /T ${profile} /E ${entry} /Vn ${variable} /Fh ${shader_out}/${header} ${shader_dir}/${source}
+        COMMAND ${TO_FXC} /nologo /O3 /WX /T ${profile} /E ${entry} /Vn ${variable} /Fh ${shader_out}/${header} ${shader_dir}/${source}
         DEPENDS ${shader_dir}/${source}
         COMMENT "fxc ${source} ${entry}"
         VERBATIM)
     set(shader_headers ${shader_headers} ${shader_out}/${header} PARENT_SCOPE)
 endfunction()
-atrium_shader(glass.hlsl vs_5_0 VS g_GlassVS glass_vs.h)
-atrium_shader(glass.hlsl ps_5_0 PS g_GlassPS glass_ps.h)
-atrium_shader(glass.hlsl ps_5_0 PSBasic g_GlassBasicPS glass_basic_ps.h)
-atrium_shader(compare.hlsl cs_5_0 CS g_CompareCS compare_cs.h)
-atrium_shader(backdrop_edge.hlsl ps_5_0 PS g_BackdropEdgePS backdrop_edge_ps.h)
-atrium_shader(backdrop_hdr.hlsl ps_5_0 PS g_BackdropHdrPS backdrop_hdr_ps.h)
-atrium_shader(genie.hlsl vs_5_0 VS g_GenieVS genie_vs.h)
-atrium_shader(genie.hlsl ps_5_0 PS g_GeniePS genie_ps.h)
-add_custom_target(atrium_shaders DEPENDS ${shader_headers})
+to_shader(glass.hlsl vs_5_0 VS g_GlassVS glass_vs.h)
+to_shader(glass.hlsl ps_5_0 PS g_GlassPS glass_ps.h)
+to_shader(glass.hlsl ps_5_0 PSBasic g_GlassBasicPS glass_basic_ps.h)
+to_shader(compare.hlsl cs_5_0 CS g_CompareCS compare_cs.h)
+to_shader(backdrop_edge.hlsl ps_5_0 PS g_BackdropEdgePS backdrop_edge_ps.h)
+to_shader(backdrop_hdr.hlsl ps_5_0 PS g_BackdropHdrPS backdrop_hdr_ps.h)
+to_shader(genie.hlsl vs_5_0 VS g_GenieVS genie_vs.h)
+to_shader(genie.hlsl ps_5_0 PS g_GeniePS genie_ps.h)
+add_custom_target(to_shaders DEPENDS ${shader_headers})
 
-add_library(atrium_core_lib STATIC
+add_library(to_core_lib STATIC
     app_menus.cpp
     bar.cpp
     bar_audio.cpp
@@ -194,27 +194,27 @@ add_library(atrium_core_lib STATIC
     render/ui_font.cpp
     render/gpu.cpp
     render/wifi_glyph.cpp)
-add_dependencies(atrium_core_lib atrium_shaders)
+add_dependencies(to_core_lib to_shaders)
 # C++/WinRT headers come with the Windows SDK.
-target_include_directories(atrium_core_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${shader_out})
-target_compile_definitions(atrium_core_lib PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
-if(ATRIUM_DEVELOPMENT)
-    target_compile_definitions(atrium_core_lib PUBLIC ATRIUM_DEVELOPMENT)
+target_include_directories(to_core_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${shader_out})
+target_compile_definitions(to_core_lib PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+if(TO_DEVELOPMENT)
+    target_compile_definitions(to_core_lib PUBLIC TO_DEVELOPMENT)
 endif()
-target_link_libraries(atrium_core_lib PUBLIC
-    atrium_index
+target_link_libraries(to_core_lib PUBLIC
+    to_index
     windowsapp d3d11 dxgi dxguid dcomp d2d1 dwrite shcore user32 gdi32 shell32 ole32
     dwmapi version propsys shlwapi xmllite oleaut32 uuid imm32 powrprof wlanapi windowscodecs winhttp setupapi taskschd
     iphlpapi pdh advapi32 comctl32 icu wbemuuid secur32 winsqlite3 bcrypt dxva2 wtsapi32)
 
-add_executable(atrium_core WIN32 main.cpp app_launch.cpp app_runtime.cpp app_bars.cpp app_menubar.cpp app_handlers.cpp core.rc core.manifest)
-# build/win-x64/<Config>/Atrium.exe
-set_target_properties(atrium_core PROPERTIES OUTPUT_NAME "Atrium" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+add_executable(to_core WIN32 main.cpp app_launch.cpp app_runtime.cpp app_bars.cpp app_menubar.cpp app_handlers.cpp core.rc core.manifest)
+# build/win-x64/<Config>/TO.exe
+set_target_properties(to_core PROPERTIES OUTPUT_NAME "TO" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 # The interface face (D40) next to the exe, as in the package.
 set(ui_fonts MiSans-Medium.otf MiSans-Demibold.otf MiSans-Semibold.otf)
 list(TRANSFORM ui_fonts PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/../../assets/fonts/)
-add_custom_command(TARGET atrium_core POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:atrium_core>/Fonts
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ui_fonts} $<TARGET_FILE_DIR:atrium_core>/Fonts
+add_custom_command(TARGET to_core POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:to_core>/Fonts
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ui_fonts} $<TARGET_FILE_DIR:to_core>/Fonts
     VERBATIM)
-target_link_libraries(atrium_core PRIVATE atrium_core_lib)
+target_link_libraries(to_core PRIVATE to_core_lib)

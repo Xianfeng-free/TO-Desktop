@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct StackItemPlace {
     D2D1_RECT_F icon{};  // content DIP
@@ -156,4 +156,4 @@ inline StackPlacement FanPlacement(RECT bar, RECT entry, RECT work, float scale,
     return p;
 }
 
-} // namespace atrium
+} // namespace to

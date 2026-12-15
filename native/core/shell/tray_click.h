@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::tray {
+namespace to::tray {
 enum class Action { Left, Right, Double, DoubleContinuation };
 enum class Route { Invoke, ContextMenu, LegacyDefault, Toolbar };
 enum class Outcome { Observed, AcceptedUnconfirmed, Unavailable };
@@ -223,4 +223,4 @@ inline OverflowChevronSelection SelectOverflowChevron(const std::vector<Overflow
     }
     return out;
 }
-} // namespace atrium::tray
+} // namespace to::tray

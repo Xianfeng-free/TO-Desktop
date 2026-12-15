@@ -19,16 +19,16 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
-struct AtriumWindowInfo {
+struct TOWindowInfo {
     DWORD pid = 0;
     std::wstring imagePath;
 };
 
-AtriumWindowInfo VerifiedAtriumWindowInfo(HWND window)
+TOWindowInfo VerifiedTOWindowInfo(HWND window)
 {
     if (!window)
         return {};
@@ -39,7 +39,7 @@ AtriumWindowInfo VerifiedAtriumWindowInfo(HWND window)
     const std::wstring image = ProcessImagePath(pid);
     const size_t slash = image.find_last_of(L"\\/");
     const std::wstring base = slash == std::wstring::npos ? image : image.substr(slash + 1);
-    if (!image.empty() && FoldCase(base) == L"atrium.exe")
+    if (!image.empty() && FoldCase(base) == L"to.exe")
         return {pid, image};
     return {};
 }
@@ -64,7 +64,7 @@ bool SignalOtherOpenSettings(HWND other)
         return false;
     const std::wstring selfExe = ModulePath();
     const bool sameOrUnknown = !other || SameExecutableWindow(other, selfExe);
-    const AtriumWindowInfo otherInfo = VerifiedAtriumWindowInfo(other);
+    const TOWindowInfo otherInfo = VerifiedTOWindowInfo(other);
     if (!sameOrUnknown && otherInfo.imagePath.empty())
         return false;
     LifecycleReply reply;
@@ -73,7 +73,7 @@ bool SignalOtherOpenSettings(HWND other)
 
 bool QuitOtherInstance(HWND other, DWORD timeoutMs, const std::wstring& expectedExePath = {})
 {
-    const AtriumWindowInfo otherInfo = VerifiedAtriumWindowInfo(other);
+    const TOWindowInfo otherInfo = VerifiedTOWindowInfo(other);
     DWORD pid = otherInfo.pid;
     if (!pid) {
         LifecycleReply ping;
@@ -116,9 +116,9 @@ bool QuitOtherInstance(HWND other, DWORD timeoutMs, const std::wstring& expected
 void OpenSettingsImpl(const wchar_t* page, bool showErrorUi)
 {
     const std::wstring dir = ExeDir();
-    std::vector<std::wstring> candidates = {dir + L"\\Settings\\Atrium.Settings.exe", dir + L"\\Atrium.Settings.exe"};
+    std::vector<std::wstring> candidates = {dir + L"\\Settings\\TO.Settings.exe", dir + L"\\TO.Settings.exe"};
     // A development build (native\build\win-x64\Release): the packaged settings app of the same repository.
-    for (std::wstring up = dir; IsDevelopmentBuild(); candidates.push_back(up + L"\\dist\\Development\\Atrium\\Settings\\Atrium.Settings.exe")) {
+    for (std::wstring up = dir; IsDevelopmentBuild(); candidates.push_back(up + L"\\dist\\Development\\TO\\Settings\\TO.Settings.exe")) {
         const size_t pos = up.find_last_of(L'\\');
         if (pos == std::wstring::npos || pos <= 2)
             break;
@@ -141,9 +141,9 @@ void OpenSettingsImpl(const wchar_t* page, bool showErrorUi)
         Log(L"settings: could not launch %s (outcome=%d, err=%lu)", exe.c_str(), int(result.outcome), result.error);
         return;
     }
-    Log(L"settings: Atrium.Settings.exe not found next to %s", dir.c_str());
+    Log(L"settings: TO.Settings.exe not found next to %s", dir.c_str());
     if (showErrorUi) {
-        MessageBoxW(nullptr, Tr(L"Atrium.Settings.exe was not found. Make sure the Settings folder in the installation directory is complete."), L"Atrium",
+        MessageBoxW(nullptr, Tr(L"TO.Settings.exe was not found. Make sure the Settings folder in the installation directory is complete."), L"TO",
                     MB_ICONWARNING);
     }
 }
@@ -171,7 +171,7 @@ std::thread StartLogonUpdate(const Settings& settings)
 std::optional<int> HandleLaunchCommand(const CoreLaunchOptions& launch, HINSTANCE instance)
 {
     if (launch.uninstall) {
-        if (MessageBoxW(nullptr, Tr(L"Uninstall Atrium? Your personal settings and desktop widget layout will be kept."), L"Atrium",
+        if (MessageBoxW(nullptr, Tr(L"Uninstall TO? Your personal settings and desktop widget layout will be kept."), L"TO",
                         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND) != IDYES)
             return 0;
         wchar_t system[MAX_PATH]{};
@@ -198,13 +198,13 @@ std::optional<int> HandleLaunchCommand(const CoreLaunchOptions& launch, HINSTANC
 bool ReplaceOtherInstanceIfConfirmed(HWND other, bool same, const std::wstring& selfExe)
 {
     if (!same && other &&
-        MessageBoxW(nullptr, Tr(L"Atrium is running from another location. Quit it and use the version in this folder?"), L"Atrium",
+        MessageBoxW(nullptr, Tr(L"TO is running from another location. Quit it and use the version in this folder?"), L"TO",
                     MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES) {
         return false;
     }
     if (same || !other)
         return QuitOtherInstance(other, 15000, selfExe);
-    const AtriumWindowInfo otherInfo = VerifiedAtriumWindowInfo(other);
+    const TOWindowInfo otherInfo = VerifiedTOWindowInfo(other);
     if (!otherInfo.imagePath.empty())
         return QuitOtherInstance(other, 15000, otherInfo.imagePath);
     Log(L"core: refusing to replace other instance because its executable path could not be verified");
@@ -270,4 +270,4 @@ HANDLE AcquireInstanceMutex(int& exitCode, bool replace)
     return mutex;
 }
 
-} // namespace atrium
+} // namespace to

@@ -7,7 +7,7 @@
 #include <limits>
 #include <string>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -562,4 +562,4 @@ bool MatchesDateFilters(uint64_t lastWrite, const std::vector<ResolvedDateFilter
     });
 }
 
-} // namespace atrium::index
+} // namespace to::index

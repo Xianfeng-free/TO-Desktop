@@ -4,7 +4,7 @@
 #include <span>
 #include <string_view>
 
-namespace atrium::launchpad_rules {
+namespace to::launchpad_rules {
 
 struct CategoryRuleList {
     std::wstring_view preset;
@@ -633,4 +633,4 @@ constexpr CategoryRuleList kFolderHintTables[] = {
     {L"web", kWebFolderHints},       {L"social", kSocialFolderHints}, {L"media", kMediaFolderHints},
 };
 
-} // namespace atrium::launchpad_rules
+} // namespace to::launchpad_rules

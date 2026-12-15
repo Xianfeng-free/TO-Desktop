@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 // Win + key (and Ctrl), as the keyboard would send it: the system's Show Desktop (D) and the like.
 void SendWinShortcut(WORD key, bool ctrl = false);
@@ -23,4 +23,4 @@ bool IsWorkspaceFile(const std::wstring& path);
 // Returns foreground focus from Explorer's hidden tray overflow window to `previous` (or Progman).
 void RestoreHiddenOverflowFocus(HWND previous);
 
-} // namespace atrium
+} // namespace to

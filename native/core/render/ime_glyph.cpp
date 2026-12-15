@@ -2,7 +2,7 @@
 
 #include "ime_glyph_data.h"
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -84,4 +84,4 @@ void DrawImeGlyph(ID2D1DeviceContext* d2d, IDWriteFactory* dwrite, IDWriteTextFo
     d2d->DrawTextLayout(D2D1::Point2F(area.left, area.top + (over.top - over.bottom) / 2), layout.get(), brush);
 }
 
-} // namespace atrium
+} // namespace to

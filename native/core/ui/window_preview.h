@@ -19,7 +19,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // True when DwmQueryThumbnailSourceSize succeeded and returned a non-empty source size.
 inline bool ValidThumbnailSource(HRESULT hr, SIZE source) { return SUCCEEDED(hr) && source.cx > 0 && source.cy > 0; }
@@ -86,4 +86,4 @@ private:
     std::unordered_set<HWND> loggedFailures_;
 };
 
-} // namespace atrium
+} // namespace to

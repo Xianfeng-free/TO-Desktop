@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -269,7 +269,7 @@ std::wstring ExportStartLayout(HANDLE stopEvent, bool xml, bool* cancelled = nul
     GetTempPathW(MAX_PATH, temp);
     GetSystemDirectoryW(sys, MAX_PATH);
     const std::wstring psExe = std::wstring(sys) + L"\\WindowsPowerShell\\v1.0\\powershell.exe";
-    const std::wstring file = std::wstring(temp) + L"atrium-start-layout-" + std::to_wstring(GetCurrentProcessId()) + (xml ? L".xml" : L".json");
+    const std::wstring file = std::wstring(temp) + L"to-start-layout-" + std::to_wstring(GetCurrentProcessId()) + (xml ? L".xml" : L".json");
     std::wstring quoted; // a PowerShell single-quoted string
     for (wchar_t ch : file)
         quoted += ch == L'\'' ? L"''" : std::wstring(1, ch);
@@ -408,10 +408,10 @@ bool ResolveDesktopAppLink(const std::wstring& value, const std::vector<CatalogA
 {
     std::wstring expanded = ExpandKnownEnvFolders(value);
     // Start layouts exported before the rename still refer to this shortcut.
-    constexpr std::wstring_view kLegacy = L"\\Atrium.Core.lnk";
+    constexpr std::wstring_view kLegacy = L"\\TO.Core.lnk";
     if (GetFileAttributesW(expanded.c_str()) == INVALID_FILE_ATTRIBUTES && expanded.size() >= kLegacy.size() &&
         SameText(expanded.substr(expanded.size() - kLegacy.size()), std::wstring(kLegacy)))
-        expanded.replace(expanded.size() - kLegacy.size(), kLegacy.size(), L"\\Atrium.lnk");
+        expanded.replace(expanded.size() - kLegacy.size(), kLegacy.size(), L"\\TO.lnk");
     if (GetFileAttributesW(expanded.c_str()) == INVALID_FILE_ATTRIBUTES) {
         Log(L"catalog: start pin %s not found", value.c_str());
         return false;
@@ -903,7 +903,7 @@ std::vector<CatalogFolder> ReadStartMenuFolders(const std::vector<CatalogApp>& a
 
 std::wstring SerializeStartLayoutCache(bool win11, FILETIME stamp, std::wstring_view payload)
 {
-    std::wstring out = L"atrium-start-layout-v1|";
+    std::wstring out = L"to-start-layout-v1|";
     out += win11 ? L'1' : L'0';
     out += L'|';
     out += std::to_wstring(stamp.dwHighDateTime);
@@ -926,7 +926,7 @@ bool ParseStartLayoutCache(std::wstring_view cached, bool expectedWin11, FILETIM
         return false;
     const std::wstring_view payload = cached.substr(nl + 1);
 
-    constexpr std::wstring_view kPrefix = L"atrium-start-layout-v1|";
+    constexpr std::wstring_view kPrefix = L"to-start-layout-v1|";
     if (!header.starts_with(kPrefix))
         return false;
     header.remove_prefix(kPrefix.size());
@@ -1017,4 +1017,4 @@ std::vector<CatalogApp> AppCatalog::ResolveStartLayoutPins(const std::vector<Cat
     return flat;
 }
 
-} // namespace atrium
+} // namespace to

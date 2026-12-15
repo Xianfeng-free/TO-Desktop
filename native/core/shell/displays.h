@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct TaskItem;
 
@@ -164,7 +164,7 @@ bool IsCloakedWindow(HWND window);
 // True when `r` covers the entire monitor containing `window`.
 bool CoversMonitor(HWND window, const RECT& r);
 // True when a foreign topmost window is a menu, tooltip, shell surface, or click-through overlay
-// that Atrium's bars stay behind.
+// that TO's bars stay behind.
 bool ShouldIgnoreTopmostOverlayWindow(std::wstring_view cls, LONG_PTR style, LONG_PTR exStyle, bool isForeground, bool ownerIsForeground,
                                       bool coversMonitor = false);
 // This window fills its whole screen (a game, a video, F11; maximized fills only the work area).
@@ -173,4 +173,4 @@ bool FilterTasksOnDisplay(const std::wstring& mode, bool primary);
 std::vector<TaskItem> TaskItemsForDisplay(const std::vector<TaskItem>& items, const std::wstring& mode, bool primary, HMONITOR monitor, HWND foreground,
                                           const std::function<HMONITOR(HWND)>& monitorOf);
 
-} // namespace atrium
+} // namespace to

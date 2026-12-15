@@ -14,7 +14,7 @@
 
 namespace {
 
-using namespace atrium::index;
+using namespace to::index;
 
 bool PipeRoundTrip(HANDLE pipe, OVERLAPPED& ov, const std::vector<uint8_t>& req, std::vector<uint8_t>& replyOut)
 {
@@ -173,7 +173,7 @@ TEST(IndexProtocolTest, RejectsTruncatedGarbageOverflowAndWrongVersion)
 TEST(PipeServerTest, ServesStatusAndQueryWithImpersonationPrivacyFilter)
 {
     const VolumeStore store = BuildPrivacyTestStore();
-    const std::wstring pipeName = L"\\\\.\\pipe\\AtriumIndexerTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TOIndexerTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     std::wstring capturedUserProfile;
 
     PipeServerConfig cfg;
@@ -250,7 +250,7 @@ TEST(PipeServerTest, HonorsRecencySortFlagOverNamedPipe)
     store.Upsert(11, 10, L"alpha.txt", kFlagHasMetadata, 100, kNow - 30 * kDay);
     store.Upsert(12, 10, L"z_alpha_newest.txt", kFlagHasMetadata, 100, kNow - 1000);
 
-    const std::wstring pipeName = L"\\\\.\\pipe\\AtriumIndexerSortTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TOIndexerSortTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     PipeServerConfig cfg;
     cfg.pipeName = pipeName;
     cfg.useProductionSecurity = false;
@@ -308,7 +308,7 @@ TEST(PipeServerTest, HonorsRecencySortFlagOverNamedPipe)
 
 TEST(PipeServerTest, VersionHandshakeSupportsOldAndNewClientsBidirectionally)
 {
-    const std::wstring pipeName = L"\\\\.\\pipe\\AtriumIndexerVerTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TOIndexerVerTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     PipeServerConfig cfg;
     cfg.pipeName = pipeName;
     cfg.useProductionSecurity = false;
@@ -400,7 +400,7 @@ TEST(PipeServerTest, VersionHandshakeSupportsOldAndNewClientsBidirectionally)
 TEST(IndexProtocolTest, ReadsVersionInfoFromBuiltIndexerExecutable)
 {
     EXPECT_EQ(ReadIndexerBuildFromExecutable(L""), 0u);
-    EXPECT_EQ(ReadIndexerBuildFromExecutable(L"Z:\\nonexistent_atrium_indexer_probe.exe"), 0u);
+    EXPECT_EQ(ReadIndexerBuildFromExecutable(L"Z:\\nonexistent_to_indexer_probe.exe"), 0u);
 
     wchar_t selfPath[MAX_PATH]{};
     ASSERT_GT(GetModuleFileNameW(nullptr, selfPath, MAX_PATH), 0u);
@@ -409,13 +409,13 @@ TEST(IndexProtocolTest, ReadsVersionInfoFromBuiltIndexerExecutable)
     ASSERT_NE(slash, std::wstring::npos);
     dir.resize(slash);
 
-    // Search likely build-tree sibling locations for AtriumIndexer.exe (Ninja single-config or VS multi-config).
+    // Search likely build-tree sibling locations for TOIndexer.exe (Ninja single-config or VS multi-config).
     const std::vector<std::wstring> candidates = {
-        dir + L"\\AtriumIndexer.exe",
-        dir + L"\\..\\AtriumIndexer.exe",
-        dir + L"\\..\\..\\Release\\AtriumIndexer.exe",
-        dir + L"\\..\\..\\Debug\\AtriumIndexer.exe",
-        dir + L"\\..\\..\\AtriumIndexer.exe",
+        dir + L"\\TOIndexer.exe",
+        dir + L"\\..\\TOIndexer.exe",
+        dir + L"\\..\\..\\Release\\TOIndexer.exe",
+        dir + L"\\..\\..\\Debug\\TOIndexer.exe",
+        dir + L"\\..\\..\\TOIndexer.exe",
     };
     std::wstring foundExe;
     for (const std::wstring& c : candidates) {
@@ -424,7 +424,7 @@ TEST(IndexProtocolTest, ReadsVersionInfoFromBuiltIndexerExecutable)
             break;
         }
     }
-    ASSERT_FALSE(foundExe.empty()) << "AtriumIndexer.exe not found in sibling build directories";
+    ASSERT_FALSE(foundExe.empty()) << "TOIndexer.exe not found in sibling build directories";
     EXPECT_EQ(ReadIndexerBuildFromExecutable(foundExe), kIndexerBuild) << foundExe;
 }
 
@@ -533,7 +533,7 @@ TEST(PipeServerTest, OpenedRequestBoostsSubsequentQueriesAndPersistsPerClientSid
     wchar_t tempBuf[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tempBuf);
     const std::filesystem::path cacheDir =
-        std::filesystem::path(tempBuf) / (L"atrium-pipe-frec-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::path(tempBuf) / (L"to-pipe-frec-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(cacheDir);
 
     VolumeStore store(L"D:", kRoot, 1);
@@ -544,7 +544,7 @@ TEST(PipeServerTest, OpenedRequestBoostsSubsequentQueriesAndPersistsPerClientSid
     FrecencyManager frecency(cacheDir.wstring());
     std::wstring capturedSid;
 
-    const std::wstring pipeName = L"\\\\.\\pipe\\AtriumIndexerFrecTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TOIndexerFrecTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     PipeServerConfig cfg;
     cfg.pipeName = pipeName;
     cfg.useProductionSecurity = false;

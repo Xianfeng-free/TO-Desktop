@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -246,7 +246,7 @@ private:
     void Run()
     {
         g_flushState.writerThreadId.store(GetCurrentThreadId(), std::memory_order_relaxed);
-        SetThreadDescription(GetCurrentThread(), L"Atrium log");
+        SetThreadDescription(GetCurrentThread(), L"TO log");
         constexpr unsigned long long kMaxBytes = 8ULL << 20;
         const std::wstring path = LogPath();
         const std::wstring backup = path.substr(0, path.size() - 4) + L".1.log";
@@ -340,4 +340,4 @@ bool FlushLog(unsigned long timeoutMs)
 
 void ShutdownLog() { Writer::Get().Shutdown(); }
 
-} // namespace atrium
+} // namespace to

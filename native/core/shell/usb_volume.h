@@ -1,4 +1,4 @@
-// Removable drives that went, for a card of Atrium's own. Windows' own
+// Removable drives that went, for a card of TO's own. Windows' own
 // "safe to remove" toast is a balloon of its tray icon, and Do Not Disturb
 // swallows it whole (it never reaches the notification centre, where the
 // listener reads), so an eject is mirrored by nothing: the host window's
@@ -19,7 +19,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // A removable volume that has gone: its letter, the label it had, and whether
 // it was ejected (an orderly removal) rather than pulled out.
@@ -118,4 +118,4 @@ private:
     std::thread worker_;
 };
 
-} // namespace atrium
+} // namespace to

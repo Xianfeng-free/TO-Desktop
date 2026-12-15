@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -134,4 +134,4 @@ void ControlCenter::PaintNetwork(Canvas& c, const Theme& t, D2D1_RECT_F card)
     Link(c, t, L"netstatus", Tr(L"Network & Internet settings"), kPad - 4, kW - kPad + 4, y, 0);
 }
 
-} // namespace atrium
+} // namespace to

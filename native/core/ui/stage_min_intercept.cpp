@@ -14,7 +14,7 @@
 #include <string_view>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -372,4 +372,4 @@ void StageMinIntercept::WorkerLoop()
         CoUninitialize();
 }
 
-} // namespace atrium
+} // namespace to

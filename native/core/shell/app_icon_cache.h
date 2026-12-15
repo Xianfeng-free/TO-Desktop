@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline constexpr size_t kIconCacheMaxBytes = 16 * 1024 * 1024;
 inline constexpr size_t kIconCacheMaxCount = 512;
@@ -175,4 +175,4 @@ struct AppIconCache {
     }
 };
 
-} // namespace atrium
+} // namespace to

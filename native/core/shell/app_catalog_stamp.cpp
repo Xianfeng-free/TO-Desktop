@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -440,4 +440,4 @@ CatalogApp BuildCustomCatalogApp(const std::wstring& path, const std::wstring& n
     return app;
 }
 
-} // namespace atrium
+} // namespace to

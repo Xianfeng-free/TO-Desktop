@@ -4,7 +4,7 @@
 
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -132,4 +132,4 @@ Gpu Gpu::ForWarp()
     return g;
 }
 
-} // namespace atrium
+} // namespace to

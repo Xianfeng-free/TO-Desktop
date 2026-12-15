@@ -8,7 +8,7 @@
 
 namespace {
 
-using namespace atrium;
+using namespace to;
 
 static_assert(kRestartFlags == (EWX_REBOOT | EWX_ARSO));
 static_assert(kShutdownFlags == (EWX_POWEROFF | EWX_ARSO));

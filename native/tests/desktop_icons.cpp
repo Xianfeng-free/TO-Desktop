@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

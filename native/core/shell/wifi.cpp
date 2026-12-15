@@ -14,7 +14,7 @@
 #include <memory>
 #include <optional>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -485,7 +485,7 @@ bool DisconnectWifi(const GUID* interfaceGuid)
 
 namespace {
 
-// What a profile says of a network's security; none for what Atrium does not write (802.1X and the like).
+// What a profile says of a network's security; none for what TO does not write (802.1X and the like).
 struct AuthSpec {
     const wchar_t* authentication;
     const wchar_t* encryption;
@@ -699,4 +699,4 @@ bool ForgetWifi(const WifiNetwork& n)
     return r == ERROR_SUCCESS;
 }
 
-} // namespace atrium
+} // namespace to

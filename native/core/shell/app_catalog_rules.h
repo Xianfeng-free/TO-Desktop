@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline std::wstring FoldCatalogText(const std::wstring& s)
 {
@@ -276,4 +276,4 @@ inline bool MergeStartMenuShortcuts(std::vector<CatalogApp>& apps, const std::ve
     return added;
 }
 
-} // namespace atrium
+} // namespace to

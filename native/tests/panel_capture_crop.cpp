@@ -4,11 +4,11 @@
 
 namespace {
 
-using atrium::ComputeSecondaryCopyBounds;
-using atrium::CopyBoundsCoverPanels;
-using atrium::kSecondaryUncoveredFallbackMs;
-using atrium::SecondaryBackdropDecision;
-using atrium::SecondaryPanelBackdropReady;
+using to::ComputeSecondaryCopyBounds;
+using to::CopyBoundsCoverPanels;
+using to::kSecondaryUncoveredFallbackMs;
+using to::SecondaryBackdropDecision;
+using to::SecondaryPanelBackdropReady;
 
 const RECT kMon{1920, 0, 3840, 1080};
 constexpr int kPad = 24;

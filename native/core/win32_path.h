@@ -14,7 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline std::wstring ModulePath(HMODULE module = nullptr)
 {
@@ -478,4 +478,4 @@ inline std::wstring BestEffortProcessImagePath(DWORD pid)
     return path;
 }
 
-} // namespace atrium
+} // namespace to

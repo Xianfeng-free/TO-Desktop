@@ -31,7 +31,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class Launchpad {
 public:
@@ -306,4 +306,4 @@ private:
     bool gliding_ = false;
 };
 
-} // namespace atrium
+} // namespace to

@@ -17,7 +17,7 @@
 #include <span>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Mirrors cbuffer GlassParams in shaders/glass.hlsl (528 bytes). Lengths in px.
 struct GlassParams {
@@ -230,4 +230,4 @@ private:
     winrt::com_ptr<IDWriteFactory3> dwrite_;
 };
 
-} // namespace atrium
+} // namespace to

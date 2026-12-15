@@ -1,4 +1,4 @@
-// Atrium's context menus (D41): a short list on a piece of the bar's glass,
+// TO's context menus (D41): a short list on a piece of the bar's glass,
 // in place of the system's menus. One at a time; it pops out of the point it
 // was opened at, closes on a pick, Esc or a click elsewhere, and reports the
 // pick afterwards. Rows: text, an optional icon or check mark, disabled
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct MenuEntry {
     std::wstring text; // empty: a separator
@@ -82,4 +82,4 @@ private:
     kit::States states_;
 };
 
-} // namespace atrium
+} // namespace to

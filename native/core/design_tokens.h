@@ -1,7 +1,7 @@
-// Atrium's design tokens (docs/design-tokens.json via tools/generate-design-tokens.py; do not edit).
+// TO's design tokens (docs/design-tokens.json via tools/generate-design-tokens.py; do not edit).
 #pragma once
 
-namespace atrium::design {
+namespace to::design {
 
 // Opacity of an ink over the glass: light ink (dark glass), dark ink (bright glass).
 struct InkAlpha {
@@ -260,4 +260,4 @@ inline constexpr float kControlEmptyGap = 8;
 inline constexpr float kControlEmptyPad = 24;
 inline constexpr float kControlDisclosureDuration = 240;
 
-} // namespace atrium::design
+} // namespace to::design

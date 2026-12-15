@@ -21,7 +21,7 @@
 
 struct IVirtualDesktopManager;
 
-namespace atrium {
+namespace to {
 
 struct TaskItem {
     std::wstring key;   // stable grouping key: lowercase AUMID if known, else lowercase exe path
@@ -227,4 +227,4 @@ private:
 
 } // namespace detail
 
-} // namespace atrium
+} // namespace to

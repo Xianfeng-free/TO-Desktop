@@ -14,7 +14,7 @@
 
 namespace json = winrt::Windows::Data::Json;
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -85,7 +85,7 @@ std::wstring SettingsPipeName()
 {
     DWORD session = 0;
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
-    return L"\\\\.\\pipe\\Atrium.Core." + std::to_wstring(session);
+    return L"\\\\.\\pipe\\TO.Core." + std::to_wstring(session);
 }
 
 SettingsServer::SettingsServer(HWND host, const Settings& saved, std::wstring pipeName, std::wstring settingsPath,
@@ -175,7 +175,7 @@ void SettingsServer::SetCurrent(const Settings& s)
         current_ = s;
     }
     if (host_)
-        PostMessageW(host_, WM_ATRIUM_SETTINGS, 0, 0);
+        PostMessageW(host_, WM_TO_SETTINGS, 0, 0);
 }
 
 void SettingsServer::Run()
@@ -210,7 +210,7 @@ void SettingsServer::Run()
             if (!readyNotified) {
                 readyNotified = true;
                 if (host_)
-                    PostMessageW(host_, WM_ATRIUM_SERVER_READY, 0, 0);
+                    PostMessageW(host_, WM_TO_SERVER_READY, 0, 0);
             }
         }
         OVERLAPPED ov{};
@@ -294,7 +294,7 @@ std::optional<std::string> SettingsServer::HandlePick(const std::wstring& op, co
                 picks_.erase(picks_.begin());
             picks_[id] = std::nullopt;
         }
-        PostMessageW(host_, WM_ATRIUM_PICK_APPS, WPARAM(id), LPARAM(purpose));
+        PostMessageW(host_, WM_TO_PICK_APPS, WPARAM(id), LPARAM(purpose));
         json::JsonObject r;
         r.SetNamedValue(L"op", json::JsonValue::CreateStringValue(L"ok"));
         r.SetNamedValue(L"id", json::JsonValue::CreateNumberValue(double(id)));
@@ -332,7 +332,7 @@ std::string SettingsServer::Handle(const std::string& request)
         if (!DesktopWidgets::ParseNames(kind, size, widgetKind, widgetSize))
             return Reply(L"error", L"unknown widget kind");
         DWORD_PTR added = 0;
-        SendMessageTimeoutW(host_, WM_ATRIUM_ADD_WIDGET, WPARAM(widgetKind), LPARAM(widgetSize), SMTO_ABORTIFHUNG, 3000, &added);
+        SendMessageTimeoutW(host_, WM_TO_ADD_WIDGET, WPARAM(widgetKind), LPARAM(widgetSize), SMTO_ABORTIFHUNG, 3000, &added);
         return added ? Reply(L"ok") : Reply(L"error", L"no room for another widget");
     }
     if (std::optional<std::string> reply = HandlePick(op, o))
@@ -413,4 +413,4 @@ std::string SettingsServer::Handle(const std::string& request)
     return Reply(L"error", L"unknown op");
 }
 
-} // namespace atrium
+} // namespace to

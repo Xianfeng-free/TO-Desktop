@@ -1,8 +1,8 @@
-# Atrium Design Guidelines
+# TO Design Guidelines
 
 Version 3.1 · December 2026 · [简体中文](DESIGN.md)
 
-Atrium is an interface layer over the Windows desktop: menu bar, taskbar, popups, Stage Manager, Launchpad, Spotlight, widgets, and Settings to configure them. This specification defines their shared design language. Every surface uses the same grid, type scale, colour system, material, shape, icon set and motion system. New surfaces draw values from here first; when no value fits, update this specification instead of inventing a one-off number.
+TO is an interface layer over the Windows desktop: menu bar, taskbar, popups, Stage Manager, Launchpad, Spotlight, widgets, and Settings to configure them. This specification defines their shared design language. Every surface uses the same grid, type scale, colour system, material, shape, icon set and motion system. New surfaces draw values from here first; when no value fits, update this specification instead of inventing a one-off number.
 
 ---
 
@@ -50,9 +50,9 @@ The outer margin reserved around glass for shadows (14) belongs to the render su
 
 #### Typeface
 
-Interface text uses **MiSans**, a unified CJK and Latin design whose tracking and baselines align naturally. The font ships with Atrium, loads privately inside Atrium, and is not installed to the system. Missing glyphs (rare characters, emoji) fall back to system fonts; if the font files are absent, text falls back to Segoe UI Variable and the system Chinese font.
+Interface text uses **MiSans**, a unified CJK and Latin design whose tracking and baselines align naturally. The font ships with TO, loads privately inside TO, and is not installed to the system. Missing glyphs (rare characters, emoji) fall back to system fonts; if the font files are absent, text falls back to Segoe UI Variable and the system Chinese font.
 
-MiSans weights run one step lighter than their file names. Atrium uses only three files, named by their actual weight:
+MiSans weights run one step lighter than their file names. TO uses only three files, named by their actual weight:
 
 | Weight | File | OS/2 | Use |
 | --- | --- | --- | --- |
@@ -117,7 +117,7 @@ Ink switches to dark when L > 0.50 and back to light when L < 0.42; between the 
 
 | Name | Value | Use |
 | --- | --- | --- |
-| Accent | #0A84FF; hover #2490FF, pressed #0072E0 | Selection, active state, links, progress, Atrium's own counts; the sole global accent, independent of the system |
+| Accent | #0A84FF; hover #2490FF, pressed #0072E0 | Selection, active state, links, progress, TO's own counts; the sole global accent, independent of the system |
 | Red | #FF453A (dark background) / #E0352B (light background) | Low battery while not charging, errors, app badges and attention dots |
 | Orange | #FF9F0A | Airplane mode on, warnings, unsaved |
 | Green | #30D158 | Charging, success, running, saved |
@@ -157,7 +157,7 @@ Colours for data graphics and effects such as weather and the Moonrise Buoy are 
 
 ### 4 Material
 
-Atrium has one glass. Bars, popups and widgets share one shader and one parameter set so the desktop reads as a single material.
+TO has one glass. Bars, popups and widgets share one shader and one parameter set so the desktop reads as a single material.
 
 | Preset | Transparency | Blur | Refraction | Edge width | Dispersion | Highlight | Shadow | Tint |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -228,7 +228,7 @@ Choose outer radii and padding so that r_outer − padding ≥ 4; an inner corne
 
 #### Continuous Curvature
 
-Every rounded corner Atrium draws is a continuous profile with third-order curvature continuity (G3), eliminating abrupt curvature jumps where straight edges meet corners. Capsules use the same profile; true circles use the circle equation; R = 0 is a deliberate square corner.
+Every rounded corner TO draws is a continuous profile with third-order curvature continuity (G3), eliminating abrupt curvature jumps where straight edges meet corners. Capsules use the same profile; true circles use the circle equation; R = 0 is a deliberate square corner.
 
 **Profile.** Let R = min(target radius, short side / 2) and transition length L = min(1.6 R, short side / 2). In a corner's local coordinates, the contour is
 
@@ -271,7 +271,7 @@ Coloured application icons follow a separate scale: tray 20, Spotlight and lists
 
 #### Icon Set
 
-All monochrome icons come from Atrium's own icon set; no icon fonts are used.
+All monochrome icons come from TO's own icon set; no icon fonts are used.
 
 **Grid.** Every icon is drawn on a 24 × 24 grid with paths inside 3–21 (full span 18), stroke 2, round caps and round joins.
 
@@ -424,7 +424,7 @@ Popups fall into three types, each with its own padding:
 
 ### 11 Menu Bar
 
-A 24-tall strip along the top of the screen. On the left sit the three titles Atrium, Settings and Files; on the right sit status entries, with kept app icons to the left of the status entries.
+A 24-tall strip along the top of the screen. On the left sit the three titles TO, Settings and Files; on the right sit status entries, with kept app icons to the left of the status entries.
 
 #### Vertical: One Centreline, One Baseline
 
@@ -748,7 +748,7 @@ When no data is available (no network, no devices, no photos), widgets show the 
 
 ### 17 Settings
 
-Settings is Atrium's only regular window: a fixed top bar above three columns—navigation, workspace and inspector.
+Settings is TO's only regular window: a fixed top bar above three columns—navigation, workspace and inspector.
 
 #### Window
 
@@ -756,7 +756,7 @@ Settings is Atrium's only regular window: a fixed top bar above three columns—
 | --- | --- |
 | Window | Default 1440 × 920 (not exceeding 92% of workspace), minimum 980 × 680; Mica sidebar, light grey workspace (light #F5F5F7, dark #1C1C1E) |
 | Top bar | Height 56; 24 product icon and name (Headline) on the left; save actions on the right. The page title sits at the top of the page (Large Title) and scrolls with the content |
-| Sidebar | Width 256; 40-tall search field at the top; navigation grouped into Appearance, Features, Modules and General, each with a section header; each item height 40, corner radius 20, 20 icon box; selected item is an accent capsule with white text. At the bottom sit the update button, Atrium's running status (status dot) and master switch, beneath a 36 fade |
+| Sidebar | Width 256; 40-tall search field at the top; navigation grouped into Appearance, Features, Modules and General, each with a section header; each item height 40, corner radius 20, 20 icon box; selected item is an accent capsule with white text. At the bottom sit the update button, TO's running status (status dot) and master switch, beneath a 36 fade |
 | Workspace | Maximum width 1120 (Design language page 1280), horizontal padding 32, top padding 24, bottom padding 160 (leaving room for the taskbar); opens with a live preview (height 520, or sizing to content), followed by the page's primary choices; page switches fade in over 240 ms while rising 10 |
 | Inspector | Width 320, padding 24, 1-wide left divider; parameters are grouped by category with "Restore defaults" on the right of each group heading. Collapses below the workspace when the workspace narrows below 900 |
 | Unsaved changes | Top bar right shows a status dot (Orange), "Unsaved", "Revert" and "Save"; after saving, the status dot turns Green and "Saved" appears for 1.6 s; 160 ms opacity transition |
@@ -809,7 +809,7 @@ Settings and the native interface share one definition of every control ([contro
 
 ## Appendix A · Implementation
 
-**Tokens.** Grid, spacing, type sizes, weights, corner radii, icon boxes, row heights, hit targets, ink values, colours, solid surfaces, control sizes and menu bar metrics live in [`design-tokens.json`](design-tokens.json). `tools/generate-design-tokens.py` generates native `design_tokens.h` (`atrium::design::k…`), Settings `DesignTokens.cs` (`Design.…`) and `DesignColors.xaml` (brushes for solid surfaces, accent and function colours). Motion curves live in `native/core/motion.h`. When changing a value, update the JSON, regenerate the files, and update this document together.
+**Tokens.** Grid, spacing, type sizes, weights, corner radii, icon boxes, row heights, hit targets, ink values, colours, solid surfaces, control sizes and menu bar metrics live in [`design-tokens.json`](design-tokens.json). `tools/generate-design-tokens.py` generates native `design_tokens.h` (`to::design::k…`), Settings `DesignTokens.cs` (`Design.…`) and `DesignColors.xaml` (brushes for solid surfaces, accent and function colours). Motion curves live in `native/core/motion.h`. When changing a value, update the JSON, regenerate the files, and update this document together.
 
 **Icon set.** Masters live in `assets/icons/*.svg`, based on Tabler Icons (MIT; licence in `assets/icons/LICENSE`), with modified or custom masters noted at the top of each file. `tools/generate-icons.py` compiles them into path data containing only move, line, cubic Bézier and close operations, generating `native/core/render/icon_data.h` (`Icon::…`) and `IconData.cs` (`Icon.…`). Both sides reference icons by name via `Canvas::Icon` / `DrawIcon` and `Icons.Create` / `IconView`. Rate arrows use `Canvas::Arrow` / `ArrowGlyph`.
 
@@ -817,7 +817,7 @@ Settings and the native interface share one definition of every control ([contro
 
 **Continuous curvature.** Native `corner_profile.h`, shader `glass.hlsl` and Settings `CornerProfile.cs` share one equation and one parameter set.
 
-**Exceptions.** Native startup-error boxes and file-picker dialogs use Windows system dialogs. The colour picker in Settings uses WinUI's ColorPicker (housed inside the control library's menu frame), and the derived accent shades (`SystemAccentColorLight1–3`, `Dark1–3`) are required by WinUI templates. Internal symbols inside stock WinUI control templates in Settings (checkbox checkmarks, text box clear buttons, scrollbar arrows) are drawn by the system; templates overridden by Atrium use the icon set. Elements modified by visual states inside a WinUI control template cannot attach implicit transitions; place transitions on elements outside the template or use a Storyboard.
+**Exceptions.** Native startup-error boxes and file-picker dialogs use Windows system dialogs. The colour picker in Settings uses WinUI's ColorPicker (housed inside the control library's menu frame), and the derived accent shades (`SystemAccentColorLight1–3`, `Dark1–3`) are required by WinUI templates. Internal symbols inside stock WinUI control templates in Settings (checkbox checkmarks, text box clear buttons, scrollbar arrows) are drawn by the system; templates overridden by TO use the icon set. Elements modified by visual states inside a WinUI control template cannot attach implicit transitions; place transitions on elements outside the template or use a Storyboard.
 
 **Related documents.** Tray data sources, matching and click dispatch are documented in [TRAY.md](TRAY.md).
 

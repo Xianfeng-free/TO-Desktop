@@ -16,7 +16,7 @@ namespace {
 
 TEST(ParsersTest, Weather)
 {
-    using namespace atrium;
+    using namespace to;
     const double nan = std::numeric_limits<double>::quiet_NaN(), inf = std::numeric_limits<double>::infinity();
     EXPECT_TRUE(IsValidWeatherCoords(32, 118)) << "coords";
     EXPECT_FALSE(IsValidWeatherCoords(nan, 0)) << "coords";
@@ -69,24 +69,24 @@ TEST(ParsersTest, Weather)
 
 TEST(ParsersTest, Lunar)
 {
-    EXPECT_EQ(atrium::DaysIn(2000, 2), 29) << "DaysIn";
-    EXPECT_EQ(atrium::DaysIn(2024, 2), 29) << "DaysIn";
-    EXPECT_EQ(atrium::DaysIn(1900, 2), 28) << "DaysIn";
-    EXPECT_EQ(atrium::DaysIn(2100, 2), 28) << "DaysIn";
-    EXPECT_EQ(atrium::Weekday(2000, 1, 1), 5) << "Weekday";
-    EXPECT_EQ(atrium::Weekday(2024, 2, 29), 3) << "Weekday";
+    EXPECT_EQ(to::DaysIn(2000, 2), 29) << "DaysIn";
+    EXPECT_EQ(to::DaysIn(2024, 2), 29) << "DaysIn";
+    EXPECT_EQ(to::DaysIn(1900, 2), 28) << "DaysIn";
+    EXPECT_EQ(to::DaysIn(2100, 2), 28) << "DaysIn";
+    EXPECT_EQ(to::Weekday(2000, 1, 1), 5) << "Weekday";
+    EXPECT_EQ(to::Weekday(2024, 2, 29), 3) << "Weekday";
 
     struct LanguageGuard {
-        std::wstring prev = atrium::LanguageTag();
-        LanguageGuard() { atrium::SetLanguage(L"zh-Hans"); }
+        std::wstring prev = to::LanguageTag();
+        LanguageGuard() { to::SetLanguage(L"zh-Hans"); }
         LanguageGuard(const LanguageGuard&) = delete;
         LanguageGuard& operator=(const LanguageGuard&) = delete;
         LanguageGuard(LanguageGuard&&) = delete;
         LanguageGuard& operator=(LanguageGuard&&) = delete;
-        ~LanguageGuard() { atrium::SetLanguage(prev.empty() ? L"auto" : prev); }
+        ~LanguageGuard() { to::SetLanguage(prev.empty() ? L"auto" : prev); }
     } langGuard;
 
-    atrium::ChineseCalendar cal;
+    to::ChineseCalendar cal;
     ASSERT_TRUE(cal.Available());
     int lm = 0, ld = 0, cy = 0;
     bool leap = false, fest = false, nonFest = false;
@@ -178,12 +178,12 @@ TEST(ParsersTest, JumpList)
     const short chars = 4, huge = 5000;
     std::memcpy(dest.data() + 160, &chars, 2);
     std::memcpy(dest.data() + 162, L"abcd", 8);
-    const auto destEntries = atrium::ParseDestList(dest);
+    const auto destEntries = to::ParseDestList(dest);
     ASSERT_EQ(destEntries.size(), 1u) << "valid DestList";
     EXPECT_EQ(destEntries[0].path, L"abcd") << "valid DestList";
     std::memcpy(dest.data() + 160, &huge, 2);
-    EXPECT_TRUE(atrium::ParseDestList({0, 1}).empty()) << "bad DestList";
-    EXPECT_TRUE(atrium::ParseDestList(dest).empty()) << "bad DestList";
+    EXPECT_TRUE(to::ParseDestList({0, 1}).empty()) << "bad DestList";
+    EXPECT_TRUE(to::ParseDestList(dest).empty()) << "bad DestList";
 
     const uint32_t hdr = 0x4C, flags = 0x84;
     const uint16_t cnt = 4, badCnt = 999;
@@ -191,22 +191,22 @@ TEST(ParsersTest, JumpList)
     std::memcpy(lnk.data() + 20, &flags, 4);
     std::memcpy(lnk.data() + 0x4C, &cnt, 2);
     std::memcpy(lnk.data() + 0x4E, L"Test", 8);
-    atrium::LinkStrings ls;
-    EXPECT_TRUE(atrium::ParseLinkStrings(lnk.data(), lnk.size(), ls)) << "valid LinkStrings";
+    to::LinkStrings ls;
+    EXPECT_TRUE(to::ParseLinkStrings(lnk.data(), lnk.size(), ls)) << "valid LinkStrings";
     EXPECT_EQ(ls.name, L"Test") << "valid LinkStrings";
     std::memcpy(lnk.data() + 0x4C, &badCnt, 2);
-    EXPECT_FALSE(atrium::ParseLinkStrings(lnk.data(), 10, ls)) << "bad LinkStrings";
-    EXPECT_FALSE(atrium::ParseLinkStrings(lnk.data(), lnk.size(), ls)) << "bad LinkStrings";
+    EXPECT_FALSE(to::ParseLinkStrings(lnk.data(), 10, ls)) << "bad LinkStrings";
+    EXPECT_FALSE(to::ParseLinkStrings(lnk.data(), lnk.size(), ls)) << "bad LinkStrings";
 
-    EXPECT_TRUE(atrium::IsRemotePath(L"\\\\?\\UNC\\s\\a\\f")) << "IsRemotePath";
-    EXPECT_TRUE(atrium::IsRemotePath(L"\\\\s\\a")) << "IsRemotePath";
-    EXPECT_FALSE(atrium::IsRemotePath(L"C:\\W")) << "IsRemotePath";
-    EXPECT_FALSE(atrium::IsRemotePath(L"\\\\?\\C:\\t")) << "IsRemotePath";
+    EXPECT_TRUE(to::IsRemotePath(L"\\\\?\\UNC\\s\\a\\f")) << "IsRemotePath";
+    EXPECT_TRUE(to::IsRemotePath(L"\\\\s\\a")) << "IsRemotePath";
+    EXPECT_FALSE(to::IsRemotePath(L"C:\\W")) << "IsRemotePath";
+    EXPECT_FALSE(to::IsRemotePath(L"\\\\?\\C:\\t")) << "IsRemotePath";
 }
 
 TEST(ParsersTest, StartLayout)
 {
-    atrium::StartLayout l{.size = 99, .icon = -2};
+    to::StartLayout l{.size = 99, .icon = -2};
     l.tiles = {{L"", L"e", {}}, {L"a", L"A", {{L"s", L"S", {}}}}, {L"a", L"D", {}}, {L"folder:1", L"E", {}}};
     l.tiles.push_back({L"folder:2", L"W", {{L"folder:3", L"N", {}}, {L"a", L"D", {}}, {L"b", L"B", {}}}});
     l.hidden = {L"", L"c", L"c"};
@@ -218,10 +218,10 @@ TEST(ParsersTest, StartLayout)
     EXPECT_EQ(l.tiles[1].apps.size(), 1u) << "Clamp";
     EXPECT_EQ(l.hidden.size(), 1u) << "Clamp";
     EXPECT_EQ(l.NewFolderId(), L"folder:3") << "StartLayout";
-    EXPECT_EQ(atrium::NameInitials(L"OneDrive"), L"od") << "StartLayout";
-    EXPECT_EQ(atrium::IndexLetter(L" 9"), L'#') << "StartLayout";
+    EXPECT_EQ(to::NameInitials(L"OneDrive"), L"od") << "StartLayout";
+    EXPECT_EQ(to::IndexLetter(L" 9"), L'#') << "StartLayout";
 
-    const auto g = atrium::ParseStartLayoutXml(
+    const auto g = to::ParseStartLayoutXml(
         L"\xFEFF<?xml version=\"1.0\"?><LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
         L"<StartLayout><start:Group Name=\"\"><start:DesktopApplicationTile Row=\"2\" Column=\"0\" DesktopApplicationLinkPath=\"%APPDATA%\\A &amp; B.lnk\"/>"
         L"<start:Folder Name=\"Tools &quot;X&quot;\" Row=\"0\" Column=\"2\"><start:Tile Row=\"0\" Column=\"1\" AppUserModelID=\"Pkg2!App\"/>"
@@ -241,49 +241,49 @@ TEST(ParsersTest, StartLayout)
     EXPECT_EQ(g[2].items[0].value, L"%APPDATA%\\A & B.lnk") << "xml";
     EXPECT_TRUE(g[1].folder) << "xml";
     EXPECT_EQ(g[1].name, L"Tools \"X\"") << "xml";
-    EXPECT_EQ(g[1].items[0].kind, atrium::StartPinItem::Kind::DesktopAppId) << "xml";
+    EXPECT_EQ(g[1].items[0].kind, to::StartPinItem::Kind::DesktopAppId) << "xml";
     EXPECT_EQ(g[1].items[1].value, L"Pkg2!App") << "xml";
     EXPECT_FALSE(g[3].folder) << "xml";
     EXPECT_EQ(g[3].name, L"生产力 & 办公") << "xml";
     EXPECT_EQ(g[3].items[1].value, L"Pkg3!App") << "xml";
-    EXPECT_TRUE(atrium::ParseStartLayoutXml(L"<start:Group Name=\"Bad\"><start:Tile AppUserModelID=\"x").empty()) << "xml";
+    EXPECT_TRUE(to::ParseStartLayoutXml(L"<start:Group Name=\"Bad\"><start:Tile AppUserModelID=\"x").empty()) << "xml";
 
-    std::vector<atrium::StartTile> ft = {
+    std::vector<to::StartTile> ft = {
         {L"a", L"A", {}}, {L"folder:1", L"F1", {{L"b", L"B", {}}, {L"c", L"C", {}}}}, {L"folder:2", L"F2", {{L"d", L"D", {}}}}};
-    EXPECT_FALSE(atrium::RemoveStartFolder(ft, L"folder:9")) << "folder ops";
-    EXPECT_TRUE(atrium::RemoveStartFolder(ft, L"folder:1")) << "folder ops";
+    EXPECT_FALSE(to::RemoveStartFolder(ft, L"folder:9")) << "folder ops";
+    EXPECT_TRUE(to::RemoveStartFolder(ft, L"folder:1")) << "folder ops";
     ASSERT_EQ(ft.size(), 2u) << "folder ops";
-    EXPECT_FALSE(atrium::UngroupStartFolder(ft, L"folder:9")) << "folder ops";
-    EXPECT_TRUE(atrium::UngroupStartFolder(ft, L"folder:2")) << "folder ops";
+    EXPECT_FALSE(to::UngroupStartFolder(ft, L"folder:9")) << "folder ops";
+    EXPECT_TRUE(to::UngroupStartFolder(ft, L"folder:2")) << "folder ops";
     ASSERT_EQ(ft.size(), 2u) << "folder ops";
     EXPECT_EQ(ft[1].id, L"d") << "folder ops";
 
-    std::vector<atrium::StartTile> at = {{L"a", L"A", {}}, {L"folder:1", L"F1", {{L"b", L"B", {}}}}};
-    EXPECT_FALSE(atrium::ApplyTileAlias(at, L"missing", L"X")) << "ApplyTileAlias top";
-    EXPECT_TRUE(atrium::ApplyTileAlias(at, L"a", L"A2")) << "ApplyTileAlias top";
+    std::vector<to::StartTile> at = {{L"a", L"A", {}}, {L"folder:1", L"F1", {{L"b", L"B", {}}}}};
+    EXPECT_FALSE(to::ApplyTileAlias(at, L"missing", L"X")) << "ApplyTileAlias top";
+    EXPECT_TRUE(to::ApplyTileAlias(at, L"a", L"A2")) << "ApplyTileAlias top";
     EXPECT_EQ(at[0].alias, L"A2") << "ApplyTileAlias top";
-    EXPECT_TRUE(atrium::ApplyTileAlias(at, L"b", L"B2")) << "ApplyTileAlias folder/clear";
+    EXPECT_TRUE(to::ApplyTileAlias(at, L"b", L"B2")) << "ApplyTileAlias folder/clear";
     EXPECT_EQ(at[1].apps[0].alias, L"B2") << "ApplyTileAlias folder/clear";
-    EXPECT_TRUE(atrium::ApplyTileAlias(at, L"a", L"")) << "ApplyTileAlias folder/clear";
+    EXPECT_TRUE(to::ApplyTileAlias(at, L"a", L"")) << "ApplyTileAlias folder/clear";
     EXPECT_TRUE(at[0].alias.empty()) << "ApplyTileAlias folder/clear";
 
-    atrium::StartLayout src{.size = 1, .icon = 2, .custom = true, .tiles = at}, dst, legacy;
-    const std::wstring j = atrium::SerializeStartLayoutJson(src);
+    to::StartLayout src{.size = 1, .icon = 2, .custom = true, .tiles = at}, dst, legacy;
+    const std::wstring j = to::SerializeStartLayoutJson(src);
     EXPECT_NE(j.find(L"\"alias\":\"B2\""), std::wstring::npos) << "StartLayout alias round-trip";
-    EXPECT_TRUE(atrium::ParseStartLayoutJson(j, dst)) << "StartLayout alias round-trip";
+    EXPECT_TRUE(to::ParseStartLayoutJson(j, dst)) << "StartLayout alias round-trip";
     ASSERT_EQ(dst.tiles.size(), 2u) << "StartLayout alias round-trip";
     EXPECT_TRUE(dst.tiles[0].alias.empty()) << "StartLayout alias round-trip";
     ASSERT_EQ(dst.tiles[1].apps.size(), 1u) << "StartLayout alias round-trip";
     EXPECT_EQ(dst.tiles[1].apps[0].alias, L"B2") << "StartLayout alias round-trip";
 
-    EXPECT_TRUE(atrium::ParseStartLayoutJson(L"{\"version\":2,\"size\":\"medium\",\"tiles\":[{\"id\":\"a\",\"name\":\"A\"}]}", legacy)) << "StartLayout legacy";
+    EXPECT_TRUE(to::ParseStartLayoutJson(L"{\"version\":2,\"size\":\"medium\",\"tiles\":[{\"id\":\"a\",\"name\":\"A\"}]}", legacy)) << "StartLayout legacy";
     ASSERT_EQ(legacy.tiles.size(), 1u) << "StartLayout legacy";
     EXPECT_TRUE(legacy.tiles[0].alias.empty()) << "StartLayout legacy";
 }
 
 TEST(ParsersTest, TitleBadges)
 {
-    using atrium::ParseTitleBadge;
+    using to::ParseTitleBadge;
     EXPECT_EQ(ParseTitleBadge(L"(3) Inbox", true, L"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", L""), 3) << "web app title badge";
     EXPECT_EQ(ParseTitleBadge(L"(99+) Discord", false, L"C:\\Users\\x\\AppData\\Local\\Discord\\Discord.exe", L""), 100) << "99+ discord";
     EXPECT_EQ(ParseTitleBadge(L"(12) Slack", false, L"slack.exe", L""), 12) << "slack badge";

@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 struct IndexerServiceConfig {
     bool indexRemovableVolumes = true; // default ON for NTFS/exFAT USB disks
@@ -126,4 +126,4 @@ private:
     bool started_ = false;
 };
 
-} // namespace atrium::index
+} // namespace to::index

@@ -3,7 +3,7 @@ $project = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $linter = Join-Path $project 'tools/lint.ps1'
 $pwsh = (Get-Process -Id $PID).Path
 $temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
-$fixtureRoot = Join-Path $temporary ('Atrium-lint-tests-' + [guid]::NewGuid().ToString('N'))
+$fixtureRoot = Join-Path $temporary ('TO-lint-tests-' + [guid]::NewGuid().ToString('N'))
 $expectedRoot = [IO.Path]::GetFullPath($fixtureRoot)
 $null = New-Item -ItemType Directory -Path $fixtureRoot
 $utf8NoBom = [Text.UTF8Encoding]::new($false)
@@ -33,13 +33,13 @@ function New-TemplateRepo([string]$dir) {
     Copy-Item -LiteralPath (Join-Path $project '.clang-format') -Destination (Join-Path $dir '.clang-format')
     Copy-Item -LiteralPath (Join-Path $project '.clang-tidy') -Destination (Join-Path $dir '.clang-tidy')
     Write-RepoFile $dir '.gitignore' '/native/build/'
-    Write-RepoFile $dir 'native/CMakeLists.txt' "cmake_minimum_required(VERSION 3.20)`nproject(Atrium VERSION 2.7.0 LANGUAGES CXX)"
-    Write-RepoFile $dir 'native/core/core.manifest' '<assemblyIdentity type="win32" name="Atrium" version="2.7.0.0" />'
+    Write-RepoFile $dir 'native/CMakeLists.txt' "cmake_minimum_required(VERSION 3.20)`nproject(TO VERSION 2.7.0 LANGUAGES CXX)"
+    Write-RepoFile $dir 'native/core/core.manifest' '<assemblyIdentity type="win32" name="TO" version="2.7.0.0" />'
     Write-RepoFile $dir 'native/core/core.rc' ("VS_VERSION_INFO VERSIONINFO`n FILEVERSION 2,7,0,0`n PRODUCTVERSION 2,7,0,0`n" +
         "BEGIN`n BLOCK `"StringFileInfo`"`n BEGIN`n  BLOCK `"080404b0`"`n  BEGIN`n" +
         "   VALUE `"FileVersion`", `"2.7.0`"`n   VALUE `"ProductVersion`", `"2.7.0`"`n  END`n END`nEND")
-    Write-RepoFile $dir 'settings/Atrium.Settings/Atrium.Settings.csproj' '<Project><PropertyGroup><Version>2.7.0</Version></PropertyGroup></Project>'
-    Write-RepoFile $dir 'settings/Atrium.Settings/app.manifest' '<assemblyIdentity version="2.7.0.0" />'
+    Write-RepoFile $dir 'settings/TO.Settings/TO.Settings.csproj' '<Project><PropertyGroup><Version>2.7.0</Version></PropertyGroup></Project>'
+    Write-RepoFile $dir 'settings/TO.Settings/app.manifest' '<assemblyIdentity version="2.7.0.0" />'
     Write-RepoFile $dir 'tools/Uninstall.ps1' '# ok' $true $true
     Write-RepoFile $dir 'tools/Update.ps1' '# ok' $true $true
     Write-RepoFile $dir 'tools/lint-baseline.json' '{}'
@@ -99,9 +99,9 @@ try {
 
     # 3. XAML rules
     $r = New-FixtureRepo 'xaml-ok'
-    Write-RepoFile $r 'settings/Atrium.Settings/Main.xaml' "<Page>`n    <!--`n        <Grid>`n    -->`n    <Grid /> <!-- note -->`n</Page>"
+    Write-RepoFile $r 'settings/TO.Settings/Main.xaml' "<Page>`n    <!--`n        <Grid>`n    -->`n    <Grid /> <!-- note -->`n</Page>"
     Invoke-LintCase $r @() 0 @('lint: clean')
-    $r = New-FixtureRepo 'xaml-bad'; Write-RepoFile $r 'settings/Atrium.Settings/Main.xaml' "<Page>`n  <Grid />`n</Page>"
+    $r = New-FixtureRepo 'xaml-bad'; Write-RepoFile $r 'settings/TO.Settings/Main.xaml' "<Page>`n  <Grid />`n</Page>"
     Invoke-LintCase $r @() 1 @(': xaml-indent:')
 
     # 4. Comment/string stripping, banned rules & #define
@@ -121,8 +121,8 @@ try {
         @('native/core/a.cpp', '// NOLINT(*): skip', ': nolint:'),
         @('native/core/a.cpp', '// NOLINT(readability-function-cognitive-complexity): too deep', ': nolint:'),
         @('native/core/a.cpp', '// NOLINTNEXTLINE(readability-function-size): too long', ': nolint:'),
-        @('native/core/a.cpp', "#ifndef ATRIUM_DEVELOPMENT`n#define FOO 1`n#endif", ': define:'),
-        @('native/core/a.cpp', "#ifndef ATRIUM_DEVELOPMENT`n#define BAD(x) (x)`n#endif", ': define:'),
+        @('native/core/a.cpp', "#ifndef TO_DEVELOPMENT`n#define FOO 1`n#endif", ': define:'),
+        @('native/core/a.cpp', "#ifndef TO_DEVELOPMENT`n#define BAD(x) (x)`n#endif", ': define:'),
         @('native/core/a.cpp', 'void F(HWND h) { SendMessageW(h, WM_USER, 0, 0); }', ': send-message:'),
         @('native/core/a.cpp', 'void F() { SHAppBarMessage(0, nullptr); }', ': appbar-message:'),
         @('native/core/a.cpp', 'void F() { Shell_NotifyIconGetRect(nullptr, nullptr); }', ': notify-icon-rect:'),
@@ -185,12 +185,12 @@ try {
         @('layer-found-cpp-shell', @{ 'native/core/shell/s.h' = $hdr; 'native/core/settings.cpp' = '#include "shell/s.h"' }, ': layer:'),
         @('layer-found-winrt', @{ 'native/core/settings.h' = "$hdr`n#include <winrt/base.h>" }, ': layer:'),
         @('header-cycle', @{ 'native/core/ui/a.h' = "$hdr`n#include `"b.h`""; 'native/core/ui/b.h' = "$hdr`n#include `"a.h`"" }, ': header-cycle:'),
-        @('csharp-layer', @{ 'settings/Atrium.Settings/BarSettings.cs' = "using Microsoft.UI.Xaml;`npublic class BarSettings {}" }, ': csharp-layer:'),
+        @('csharp-layer', @{ 'settings/TO.Settings/BarSettings.cs' = "using Microsoft.UI.Xaml;`npublic class BarSettings {}" }, ': csharp-layer:'),
         @('csharp-layer-gamefinder-parsers',
-            @{ 'settings/Atrium.Settings/GameFinder.Parsers.cs' = "using Microsoft.UI.Xaml;`npublic static class GameFinderParsers {}" },
+            @{ 'settings/TO.Settings/GameFinder.Parsers.cs' = "using Microsoft.UI.Xaml;`npublic static class GameFinderParsers {}" },
             ': csharp-layer:'),
         @('csharp-layer-release-validation',
-            @{ 'settings/Atrium.Settings/ReleaseValidation.cs' = "using Microsoft.UI.Xaml;`npublic static class ReleaseValidation {}" },
+            @{ 'settings/TO.Settings/ReleaseValidation.cs' = "using Microsoft.UI.Xaml;`npublic static class ReleaseValidation {}" },
             ': csharp-layer:')
     )
     foreach ($sc in $structCases) {
@@ -247,10 +247,10 @@ try {
     Invoke-LintCase $r @('-Base', 'HEAD', '-Paths', 'native/core/*.h') 1 @('native/core/tracked\.cpp: scope:')
 
     $r = New-FixtureRepo 'ver-outside-paths'
-    Write-RepoFile $r 'settings/Atrium.Settings/Atrium.Settings.csproj' '<Project><PropertyGroup><Version>2.8.0</Version></PropertyGroup></Project>'
+    Write-RepoFile $r 'settings/TO.Settings/TO.Settings.csproj' '<Project><PropertyGroup><Version>2.8.0</Version></PropertyGroup></Project>'
     Invoke-Git $r @('add', '-A'); Invoke-Git $r @('commit', '-q', '-m', 'ver')
     Write-RepoFile $r 'native/core/a.h' $hdr
-    Invoke-LintCase $r @('-Base', 'HEAD', '-Paths', 'native/core/*.h') 1 @('Atrium\.Settings\.csproj: version:')
+    Invoke-LintCase $r @('-Base', 'HEAD', '-Paths', 'native/core/*.h') 1 @('TO\.Settings\.csproj: version:')
 
     $r = New-FixtureRepo 'ver-core-rc'
     $rcBase = [IO.File]::ReadAllText((Join-Path $r 'native/core/core.rc'))
@@ -266,7 +266,7 @@ try {
 
     # 8. End-to-end mini -Tidy (deps + overload + anonymous lambdas)
     $r = New-FixtureRepo 'mini-tidy'
-    Write-RepoFile $r 'native/CMakeLists.txt' ("cmake_minimum_required(VERSION 3.20)`nproject(Atrium VERSION 2.7.0 LANGUAGES CXX)`n" +
+    Write-RepoFile $r 'native/CMakeLists.txt' ("cmake_minimum_required(VERSION 3.20)`nproject(TO VERSION 2.7.0 LANGUAGES CXX)`n" +
         "set(CMAKE_CXX_STANDARD 20)`nadd_library(core STATIC core/unit.cpp)`ntarget_include_directories(core PRIVATE core)")
     Write-RepoFile $r 'native/core/leaf.h' "$hdr`ninline int LeafVal() { return 1; }"
     Write-RepoFile $r 'native/core/mid.h' "$hdr`n#include `"leaf.h`"`ninline int MidVal() { return LeafVal(); }"
@@ -326,7 +326,7 @@ try {
     $csLines.Add("    private const string Raw = `"`"`"`n// still code`n`"`"`";")
     for ($k = 1; $k -le 980; $k++) { $csLines.Add("    internal const int K$k = $k;") }
     $csLines.Add('}')
-    Write-RepoFile $r 'settings/Atrium.Settings/SlocCs.cs' ($csLines -join "`n")
+    Write-RepoFile $r 'settings/TO.Settings/SlocCs.cs' ($csLines -join "`n")
 
     $psLines = [System.Collections.Generic.List[string]]::new()
     $psLines.Add("<# block comment`n   # still comment`n#>")
@@ -344,7 +344,7 @@ try {
     $xamlLines.Add("    <!--`n        block xaml`n    -->")
     for ($k = 1; $k -le 1180; $k++) { $xamlLines.Add("    <TextBlock Text=`"T$k`" />") }
     $xamlLines.Add('</Page>')
-    Write-RepoFile $r 'settings/Atrium.Settings/Sloc.xaml' ($xamlLines -join "`n")
+    Write-RepoFile $r 'settings/TO.Settings/Sloc.xaml' ($xamlLines -join "`n")
     Invoke-LintCase $r @() 0 @('^lint: clean$')
 
     # Tiered warn vs fail & test files warn-only
@@ -354,8 +354,8 @@ try {
     Invoke-LintCase $r @() 0 @('native/core/warn\.cpp: warning: file-lines: 1005 code lines', 'lint: clean \(1 warning\(s\)\)')
 
     $xamlWarn = "<Page>`n" + (@(1..1205 | ForEach-Object { "    <TextBlock Text=`"W$_`" />" }) -join "`n") + "`n</Page>"
-    Write-RepoFile $r 'settings/Atrium.Settings/Warn.xaml' $xamlWarn
-    Invoke-LintCase $r @() 0 @('settings/Atrium\.Settings/Warn\.xaml: warning: file-lines: 1207 code lines', 'lint: clean \(2 warning\(s\)\)')
+    Write-RepoFile $r 'settings/TO.Settings/Warn.xaml' $xamlWarn
+    Invoke-LintCase $r @() 0 @('settings/TO\.Settings/Warn\.xaml: warning: file-lines: 1207 code lines', 'lint: clean \(2 warning\(s\)\)')
 
     $testCppWarn = @(1..2005 | ForEach-Object { "int kT$_ = $_;" }) -join "`n"
     $testCsWarn = "namespace T;`ninternal static class Tests`n{`n" + (@(1..2002 | ForEach-Object { "    internal const int K$_ = $_;" }) -join "`n") + "`n}"
@@ -379,8 +379,8 @@ try {
     Remove-Item -LiteralPath (Join-Path $r 'native/core/fail.cpp') -Force
 
     $xamlFail = "<Page>`n" + (@(1..1805 | ForEach-Object { "    <TextBlock Text=`"F$_`" />" }) -join "`n") + "`n</Page>"
-    Write-RepoFile $r 'settings/Atrium.Settings/Fail.xaml' $xamlFail
-    Invoke-LintCase $r @() 1 @('settings/Atrium\.Settings/Fail\.xaml: file-lines: 1807 > 1800; split it by responsibility')
+    Write-RepoFile $r 'settings/TO.Settings/Fail.xaml' $xamlFail
+    Invoke-LintCase $r @() 1 @('settings/TO\.Settings/Fail\.xaml: file-lines: 1807 > 1800; split it by responsibility')
 
     # Match-BaselineMoves $isShrank uses SLOC: adding comments while removing code counts as shrank
     $r = New-FixtureRepo 'sloc-move-shrink'
@@ -414,15 +414,15 @@ try {
         "    private static string Id(string x) => x;`n" +
         "    private static string Run() => `$`"{Id(`"/*`")}`";`n" +
         (@(1..1500 | ForEach-Object { "    internal const int K$_ = $_;" }) -join "`n") + "`n}"
-    Write-RepoFile $r 'settings/Atrium.Settings/FailInterp.cs' $csInterp
-    Invoke-LintCase $r @() 1 @('settings/Atrium\.Settings/FailInterp\.cs: file-lines: 1506 > 1500')
-    Remove-Item -LiteralPath (Join-Path $r 'settings/Atrium.Settings/FailInterp.cs') -Force
+    Write-RepoFile $r 'settings/TO.Settings/FailInterp.cs' $csInterp
+    Invoke-LintCase $r @() 1 @('settings/TO\.Settings/FailInterp\.cs: file-lines: 1506 > 1500')
+    Remove-Item -LiteralPath (Join-Path $r 'settings/TO.Settings/FailInterp.cs') -Force
 
     $xamlCdata = "<Page>`n    <x:String x:Key=`"marker`"><![CDATA[<!--]]></x:String>`n" +
         (@(1..1803 | ForEach-Object { "    <TextBlock Text=`"C$_`" />" }) -join "`n") + "`n</Page>"
-    Write-RepoFile $r 'settings/Atrium.Settings/FailCdata.xaml' $xamlCdata
-    Invoke-LintCase $r @() 1 @('settings/Atrium\.Settings/FailCdata\.xaml: file-lines: 1806 > 1800')
-    Remove-Item -LiteralPath (Join-Path $r 'settings/Atrium.Settings/FailCdata.xaml') -Force
+    Write-RepoFile $r 'settings/TO.Settings/FailCdata.xaml' $xamlCdata
+    Invoke-LintCase $r @() 1 @('settings/TO\.Settings/FailCdata\.xaml: file-lines: 1806 > 1800')
+    Remove-Item -LiteralPath (Join-Path $r 'settings/TO.Settings/FailCdata.xaml') -Force
 
     $psHash = "if (`$true) {}# <`#`n" + (@(1..1502 | ForEach-Object { "`$p$_ = $_" }) -join "`n")
     Write-RepoFile $r 'tools/fail_comment.ps1' $psHash $true
@@ -444,15 +444,15 @@ try {
     $csFmt = "namespace S;`ninternal static class FailFmt`n{`n" +
         "    private static string Run(System.DateTime d) => `$`"{d:MM/*dd}`";`n" +
         (@(1..1500 | ForEach-Object { "    internal const int K$_ = $_;" }) -join "`n") + "`n}"
-    Write-RepoFile $r 'settings/Atrium.Settings/FailFmt.cs' $csFmt
-    Invoke-LintCase $r @() 1 @('settings/Atrium\.Settings/FailFmt\.cs: file-lines: 1505 > 1500')
-    Remove-Item -LiteralPath (Join-Path $r 'settings/Atrium.Settings/FailFmt.cs') -Force
+    Write-RepoFile $r 'settings/TO.Settings/FailFmt.cs' $csFmt
+    Invoke-LintCase $r @() 1 @('settings/TO\.Settings/FailFmt\.cs: file-lines: 1505 > 1500')
+    Remove-Item -LiteralPath (Join-Path $r 'settings/TO.Settings/FailFmt.cs') -Force
 
     $xamlPi = "<Page>`n    <?review marker=`"<!--`"?>`n" +
         (@(1..1801 | ForEach-Object { "    <TextBlock Text=`"P$_`" />" }) -join "`n") + "`n</Page>"
-    Write-RepoFile $r 'settings/Atrium.Settings/FailPi.xaml' $xamlPi
-    Invoke-LintCase $r @() 1 @('settings/Atrium\.Settings/FailPi\.xaml: file-lines: 1804 > 1800')
-    Remove-Item -LiteralPath (Join-Path $r 'settings/Atrium.Settings/FailPi.xaml') -Force
+    Write-RepoFile $r 'settings/TO.Settings/FailPi.xaml' $xamlPi
+    Invoke-LintCase $r @() 1 @('settings/TO\.Settings/FailPi\.xaml: file-lines: 1804 > 1800')
+    Remove-Item -LiteralPath (Join-Path $r 'settings/TO.Settings/FailPi.xaml') -Force
 
     $psNestedComments = "`$s = `"head `$(`$x`n" + (@(1..1501 | ForEach-Object { "# nested comment $_" }) -join "`n") + "`n)`""
     Write-RepoFile $r 'tools/nested_comments.ps1' $psNestedComments $true
@@ -514,7 +514,7 @@ try {
 
     # 11. Smart sub-CMakeLists.txt scoping (source additions stay incremental; option edits trigger full tidy)
     $r = New-FixtureRepo 'subcmake-scope'
-    Write-RepoFile $r 'native/CMakeLists.txt' ("cmake_minimum_required(VERSION 3.20)`nproject(Atrium VERSION 2.7.0 LANGUAGES CXX)`n" +
+    Write-RepoFile $r 'native/CMakeLists.txt' ("cmake_minimum_required(VERSION 3.20)`nproject(TO VERSION 2.7.0 LANGUAGES CXX)`n" +
         "set(CMAKE_CXX_STANDARD 20)`nadd_subdirectory(core)")
     Write-RepoFile $r 'native/core/CMakeLists.txt' "add_library(core STATIC`n    unit.cpp)"
     Write-RepoFile $r 'native/core/unit.cpp' ("int UnitFn(int v)`n{`n" +
@@ -528,15 +528,15 @@ try {
 
     # 12. Per-TU clang-tidy cache hit and header invalidation
     $r = New-FixtureRepo 'tidy-cache'
-    Write-RepoFile $r 'native/CMakeLists.txt' ("cmake_minimum_required(VERSION 3.20)`nproject(Atrium VERSION 2.7.0 LANGUAGES CXX)`n" +
+    Write-RepoFile $r 'native/CMakeLists.txt' ("cmake_minimum_required(VERSION 3.20)`nproject(TO VERSION 2.7.0 LANGUAGES CXX)`n" +
         "set(CMAKE_CXX_STANDARD 20)`nadd_library(core STATIC core/unit.cpp)`ntarget_include_directories(core PRIVATE core)")
     Write-RepoFile $r 'native/core/leaf.h' "$hdr`ninline int LeafVal(int v) { return v; }"
     Write-RepoFile $r 'native/core/unit.cpp' "#include `"leaf.h`"`nint UnitRun(int v) { return LeafVal(v); }"
     Invoke-Git $r @('add', '-A'); Invoke-Git $r @('commit', '-q', '-m', 'cache-base')
-    $prevCacheDir = $env:ATRIUM_TIDY_CACHE_DIR
+    $prevCacheDir = $env:TO_TIDY_CACHE_DIR
     $testCacheDir = Join-Path $fixtureRoot 'tidy-cache-store'
     try {
-        $env:ATRIUM_TIDY_CACHE_DIR = $testCacheDir
+        $env:TO_TIDY_CACHE_DIR = $testCacheDir
         Invoke-LintCase $r @('-Tidy') 0 @('^lint: clean$')
         $markers1 = @(Get-ChildItem -LiteralPath $testCacheDir -Filter '*.ok' -File)
         if ($markers1.Count -lt 1) { throw 'Expected at least 1 cached tidy marker after clean -Tidy run' }
@@ -551,7 +551,7 @@ try {
             "    char* q = (char*)&v;`n    return q != nullptr ? v : 0;`n}")
         Invoke-LintCase $r @('-Tidy') 1 @('leaf\.h:\d+: cppcoreguidelines-pro-type-cstyle-cast:')
     } finally {
-        $env:ATRIUM_TIDY_CACHE_DIR = $prevCacheDir
+        $env:TO_TIDY_CACHE_DIR = $prevCacheDir
     }
 
     # 13. PowerShell syntax errors fail lint
@@ -563,7 +563,7 @@ try {
 } finally {
     $resolved = [IO.Path]::GetFullPath($fixtureRoot)
     if ($resolved -ne $expectedRoot -or -not $resolved.StartsWith($temporary, [StringComparison]::OrdinalIgnoreCase) -or
-        -not [IO.Path]::GetFileName($resolved).StartsWith('Atrium-lint-tests-')) { throw 'Unexpected test cleanup path' }
+        -not [IO.Path]::GetFileName($resolved).StartsWith('TO-lint-tests-')) { throw 'Unexpected test cleanup path' }
     if (Test-Path -LiteralPath $resolved) {
         Get-ChildItem -LiteralPath $resolved -Recurse -Force -File |
             Where-Object { $_.Attributes -band [IO.FileAttributes]::ReadOnly } |

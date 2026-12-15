@@ -12,7 +12,7 @@
 #include <iterator>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -691,4 +691,4 @@ void DesktopAgentClient::SupervisorLoop()
     winrt::uninit_apartment();
 }
 
-} // namespace atrium
+} // namespace to

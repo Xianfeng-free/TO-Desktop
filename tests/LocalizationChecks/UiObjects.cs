@@ -82,7 +82,7 @@ namespace Microsoft.UI.Xaml.Automation
         public static void SetName(DependencyObject d, string s) => Names.GetOrCreateValue(d).Value = s;
     }
 }
-namespace Atrium.Settings
+namespace TO.Settings
 {
     public static class CoreClient { public static string SettingsPath => "unused-review-fixture.json"; }
     public class ToggleTile : Microsoft.UI.Xaml.Controls.UserControl

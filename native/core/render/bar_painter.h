@@ -29,7 +29,7 @@
 #include <tuple>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct Readback;
 struct Settings;
@@ -43,7 +43,7 @@ struct SceneItem {
     bool running = false;
     bool active = false;
     bool attention = false;
-    std::optional<Icon> symbol; // an Atrium icon instead of an image (bar entries)
+    std::optional<Icon> symbol; // an TO icon instead of an image (bar entries)
     int badge = 0;             // > 0: count badge on the icon (unread notifications)
     double bounceMs = 0;       // ClockMs() when a launch bounce started; 0 = none
 };
@@ -56,7 +56,7 @@ struct BarScene {
     bool tucked = false;       // auto-hide: the bar slides down off the screen
     float scale = 1;
     std::vector<SceneItem> items;  // apps only (drag and drop works on these)
-    std::vector<SceneItem> extras; // Atrium logo (#start), overflow (#more), tray (#tray), status (#status), notifications (#notify)
+    std::vector<SceneItem> extras; // TO logo (#start), overflow (#more), tray (#tray), status (#status), notifications (#notify)
     SystemStatus status;           // drawn by the #status entry
     bool statusIcons = false;      // as the Windows taskbar's three icons rather than the ring (statusStyle)
     float statusPitch = 0;         // those icons' distance: the apps' plate and gap (px)
@@ -248,4 +248,4 @@ private:
     std::wstring layerKey_;
 };
 
-} // namespace atrium
+} // namespace to

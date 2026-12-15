@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 namespace {
 
 std::wstring ShellName(IShellItem* item, SIGDN kind)
@@ -231,4 +231,4 @@ std::wstring SystemSearchIconTarget(const CatalogApp& app)
     return app.id.starts_with(L"::{") ? L"shell:" + app.id : app.id;
 }
 
-} // namespace atrium
+} // namespace to

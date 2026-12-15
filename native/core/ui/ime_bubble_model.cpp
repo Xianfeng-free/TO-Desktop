@@ -11,7 +11,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace atrium {
+namespace to {
 
 ImeBubbleModel::MeltBudget ImeBubbleModel::MeltFor(int lobeCount, bool split)
 {
@@ -316,4 +316,4 @@ float ImeBubbleModel::WobbleAt(double ms, float amp, float freqHz)
 
 float ImeBubbleModel::U(float a, float b) { return std::uniform_real_distribution<float>(a, b)(rng_); }
 
-} // namespace atrium
+} // namespace to

@@ -26,7 +26,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 // The surface: a small fixed window at the bottom of the work area, whose
 // content is the bubble's letter and whose glass follows the model frame by
@@ -69,4 +69,4 @@ private:
     Surface bubble_;
 };
 
-} // namespace atrium
+} // namespace to

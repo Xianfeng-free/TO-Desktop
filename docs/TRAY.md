@@ -63,10 +63,10 @@ Win11 的结构签名不是微软公开的稳定接口；没有直接显示的�
 
 本次阅读固定版本的实现，按机制独立实现所需防护，没有复制第三方源码：
 
-- [ManagedShell ExplorerTrayService](https://github.com/cairoshell/ManagedShell/blob/855222035e927910ca53fd3215caef056337a048/src/ManagedShell.WindowsTray/ExplorerTrayService.cs) 用远程工具栏缓冲区和 ReadProcessMemory 读取 HWND、UID、回调消息及版本；与 Atrium 禁止跨进程内存访问的约束冲突。
+- [ManagedShell ExplorerTrayService](https://github.com/cairoshell/ManagedShell/blob/855222035e927910ca53fd3215caef056337a048/src/ManagedShell.WindowsTray/ExplorerTrayService.cs) 用远程工具栏缓冲区和 ReadProcessMemory 读取 HWND、UID、回调消息及版本；与 TO 禁止跨进程内存访问的约束冲突。
 - [ManagedShell TrayService](https://github.com/cairoshell/ManagedShell/blob/855222035e927910ca53fd3215caef056337a048/src/ManagedShell.WindowsTray/TrayService.cs) 注册自己的 Shell_TrayWnd，接收 WM_COPYDATA，并调整窗口顺序、广播 TaskbarCreated。这是接管托盘宿主的架构，不能当作透明读取 Explorer 的 API 使用。
 - [ManagedShell NotifyIcon](https://github.com/cairoshell/ManagedShell/blob/855222035e927910ca53fd3215caef056337a048/src/ManagedShell.WindowsTray/NotifyIcon.cs) 根据已知 CallbackMessage、UID、Version 编码鼠标及 NIN_SELECT/WM_CONTEXTMENU；[RetroBar 控件](https://github.com/dremin/RetroBar/blob/d2b0b8535a395f3f13578d2825ca2094845c1779/RetroBar/Controls/NotifyIcon.xaml.cs) 转交鼠标事件给它。可借鉴身份与事件语义，不能仅凭 exe 或 GUID 猜这些协议字段。
-- [YASB trayhook](https://github.com/amnweb/yasb/blob/37928dfeacc579948c4b4bf12e169bcbf6006ff2/src/core/widgets/services/systray/hook/trayhook.cpp) 明确通过 SetWindowsHookEx 把 DLL 加载进 Explorer，再替换窗口过程捕获注册数据及图片；不适用于 Atrium 的无注入约束。
+- [YASB trayhook](https://github.com/amnweb/yasb/blob/37928dfeacc579948c4b4bf12e169bcbf6006ff2/src/core/widgets/services/systray/hook/trayhook.cpp) 明确通过 SetWindowsHookEx 把 DLL 加载进 Explorer，再替换窗口过程捕获注册数据及图片；不适用于 TO 的无注入约束。
 
 微软的 [NOTIFYICONDATA](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyicondataw) 定义了不同版本的回调打包规则。当前公开读取途径缺少回调消息、版本和完整实时位图，因此不能把“发一个 WM_RBUTTONUP 给推测窗口”当作原生等价方案。也不能承诺无条件完美替代。
 
@@ -86,7 +86,7 @@ Win11 的结构签名不是微软公开的稳定接口；没有直接显示的�
 
 Release 主程序编译；纯函数测试覆盖：溢出区未打开、已打开、部分树、不同/相同 exe 共用矩形、同 exe GUID+UID、旧新记录别名、已退出残留、Win10 无记录运行程序匹配、空/变化提示、不同程序同名、窗口标题冒领、过期顺序、S_OK 未确认、超时不重复、经典分发与 XAML 双击回退。
 
-实际重启 Explorer，保持 Atrium 隐藏任务栏且不打开溢出区：`buttons=1 reconciled=9`。随后打开溢出区：`buttons=9 reconciled=9`。没有把未重新注册的 NVIDIA/QQ 记录补回来。独立 fixture 用同一 exe 注册 GUID 和 UID 图标，实际列表随删除为 `2 → 1 → 0`；测试后清理自己注册的两个图标。
+实际重启 Explorer，保持 TO 隐藏任务栏且不打开溢出区：`buttons=1 reconciled=9`。随后打开溢出区：`buttons=9 reconciled=9`。没有把未重新注册的 NVIDIA/QQ 记录补回来。独立 fixture 用同一 exe 注册 GUID 和 UID 图标，实际列表随删除为 `2 → 1 → 0`；测试后清理自己注册的两个图标。
 
 5 个实际程序的集成探针结果（调用生产 TrayModel worker，非截图人工验收；全部 taskbarVisible=0 / autoHide=1）：
 
@@ -98,13 +98,13 @@ Release 主程序编译；纯函数测试覆盖：溢出区未打开、已打开
 | v2rayN | 系统托盘回退已验证 | 观察到应用响应 |
 | 网易云音乐 | 观察到应用响应 | 观察到应用响应 |
 
-常态读取/匹配约 31–187 ms；首次开发构建刷新 391 ms；Explorer 恢复过程旧 UIA 实例有一次 828 ms。上述点击常态 93–531 ms，不含面板双击等待。测试中网易云 Invoke 有一次阻塞约 2 s；因此加入 UIA2 超时，不能凭配置就宣称全场景性能已验收。测试工具未暴露 Atrium 的无边框窗口，未完成面板截图、完整鼠标手势或“从系统托盘人工点五个菜单”的验收。**Win10 实机、E_FAIL 条件对照、五个程序所有动作均原生成功的目标仍未全部验证。**
+常态读取/匹配约 31–187 ms；首次开发构建刷新 391 ms；Explorer 恢复过程旧 UIA 实例有一次 828 ms。上述点击常态 93–531 ms，不含面板双击等待。测试中网易云 Invoke 有一次阻塞约 2 s；因此加入 UIA2 超时，不能凭配置就宣称全场景性能已验收。测试工具未暴露 TO 的无边框窗口，未完成面板截图、完整鼠标手势或“从系统托盘人工点五个菜单”的验收。**Win10 实机、E_FAIL 条件对照、五个程序所有动作均原生成功的目标仍未全部验证。**
 
 ## 重现命令
 
 ```powershell
-cmake -S native -B native/build/tests -A x64 -DATRIUM_BUILD_TESTS=ON
-cmake --build native/build/tests --config Release --target atrium_core tray_match_tests tray_click_tests tray_live_probe
+cmake -S native -B native/build/tests -A x64 -DTO_BUILD_TESTS=ON
+cmake --build native/build/tests --config Release --target to_core tray_match_tests tray_click_tests tray_live_probe
 ctest --test-dir native/build/tests -C Release -R tray_ --output-on-failure
 native/build/tests/tests/Release/tray_live_probe.exe
 native/build/tests/tests/Release/tray_live_probe.exe --tree
@@ -121,7 +121,7 @@ native/build/tests/tests/Release/tray_live_probe.exe --visible-click 'C:\full\pa
 - Release 主程序、两个纯函数测试目标与集成探针编译通过。新增目标解析、PID 复用、任务栏 HWND 替换、RuntimeId/记录冲突、名称边界、每个经典消息位置失败及部分发送不重放的测试。
 - `--fixture-clicks` 显式打开系统溢出区，使用生产 worker 操作本测试注册的 UID（旧协议）和 GUID（NOTIFYICON_VERSION_4）图标。测试自行接收真实回调，并显示测试窗口或自动关闭的菜单作为响应证据；四个左/右键用例均收到恰好一次正确 ID 的语义事件，completion=1。删除后为 `2 → 1 → 0`。taskbarVisible=0、autoHide=1，动作日志 78–94 ms；这个时长不含面板双击等待。此探针不覆盖面板菜单跟随或完整鼠标手势。
 - 首次测试暴露出本机 Explorer 没有为新测试图标生成 NotifyIconSettings 记录：GetRect 成功、UIA 有按钮，却没有记录。原先与文件名无关的测试提示无法识别 exe。将测试提示改为真实 exe stem + 状态后，生产代码按 `running` 匹配，四种操作走 RuntimeId 路径成功；测试没有伪造注册表记录或把自知的注册信息交给匹配器。说明 Win11 也可能走无记录分支；若同时缺少 UIA 按钮与记录，当前公开数据源仍无法枚举该图标。
-- 本轮没有替换正在运行的安装版 Atrium。Win10 实机、五个第三方程序的全部动作原生成功、E_FAIL 原因对照、面板视觉/菜单跟随验收仍保留为未完成项。
+- 本轮没有替换正在运行的安装版 TO。Win10 实机、五个第三方程序的全部动作原生成功、E_FAIL 原因对照、面板视觉/菜单跟随验收仍保留为未完成项。
 
 
 ## 评审后调整（2026-11-12）
@@ -138,7 +138,7 @@ native/build/tests/tests/Release/tray_live_probe.exe --visible-click 'C:\full\pa
 新增对照 Seelen UI 固定版本 `1ed1a73eb3f3a6d2a541e9ceb0f280a7faaa98d5`：
 
 - [tray_hook_loader.rs](https://github.com/eythaann/Seelen-UI/blob/1ed1a73eb3f3a6d2a541e9ceb0f280a7faaa98d5/src/background/system_modules/system_tray/application/windows/tray_hook_loader.rs) 用 SetWindowsHookEx(WH_CALLWNDPROC) 加载 DLL 到 Shell_TrayWnd 所在线程。
-- [tray_icon.rs](https://github.com/eythaann/Seelen-UI/blob/1ed1a73eb3f3a6d2a541e9ceb0f280a7faaa98d5/src/background/system_modules/system_tray/application/windows/tray_icon.rs) 消费 Add/Update/Remove、位图句柄、回调消息及版本，直接编码应用动作。这解释了其动态图片与双击能力，也意味着不能按 Atrium 的无注入约束直接复用该数据源。此前对照的 YASB、ManagedShell、RetroBar 见上文；此次没有声称覆盖 GitHub 所有项目。
+- [tray_icon.rs](https://github.com/eythaann/Seelen-UI/blob/1ed1a73eb3f3a6d2a541e9ceb0f280a7faaa98d5/src/background/system_modules/system_tray/application/windows/tray_icon.rs) 消费 Add/Update/Remove、位图句柄、回调消息及版本，直接编码应用动作。这解释了其动态图片与双击能力，也意味着不能按 TO 的无注入约束直接复用该数据源。此前对照的 YASB、ManagedShell、RetroBar 见上文；此次没有声称覆盖 GitHub 所有项目。
 - [Chromium ITrayNotify 使用](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/browser/ui/views/status_icons/status_tray_state_changer_win.cc) 提供另一种枚举思路。新增 `tray_notify_probe`，只使用进程外 COM 注册/注销回调，不设置任何偏好、不展开托盘、不广播 TaskbarCreated。本机创建与注册均 S_OK，STA 消息泵监听 500 ms 后 count=0，注销 S_OK。未将其接入生产数据源，不能假定它在其他 Windows 版本也无效。
 
 本轮可落地的改动：
@@ -148,9 +148,9 @@ native/build/tests/tests/Release/tray_live_probe.exe --visible-click 'C:\full\pa
 3. 初始读取与 shell 实例变化后，最多安排 5 次后台重试，间隔 0.5/1/2/4/8 秒，点击可唤醒等待。可覆盖启动时 Explorer/注册表迟到，不覆盖始终无记录且无 UIA 的图标。不展开系统托盘来制造数据。
 4. Steam 的 XAML 双击仍未修复。未猜测回调消息，也没有将打开已有窗口当作 Steam 原生双击的等价实现。实时动画/闪烁位图同样未取得数据源。
 
-构建 `tray_notify_probe` 命令：`cmake --build native/build/tests --config Release --target tray_notify_probe`。探针独立运行，不替换安装版；本轮未启动开发版 Atrium、未重启 Explorer。主程序构建及纯函数回归验证不替代面板视觉或第三方程序验收。
+构建 `tray_notify_probe` 命令：`cmake --build native/build/tests --config Release --target tray_notify_probe`。探针独立运行，不替换安装版；本轮未启动开发版 TO、未重启 Explorer。主程序构建及纯函数回归验证不替代面板视觉或第三方程序验收。
 
-本轮验证：Release 主程序、独立探针构建通过，tray_match/tray_click CTest 通过。`tray_live_probe --watch` 只读运行 16.5 秒，loaded=1、available=1、icons=11；首次读取 94 ms，日志确认 500/1000/2000/4000/8000 ms 重试安排，随后 worker 正常退出。该测试期间溢出 UIA 已物化，不代表首次开机完整性验收。检查安装版 Atrium 的两个 PID 和路径前后相同。
+本轮验证：Release 主程序、独立探针构建通过，tray_match/tray_click CTest 通过。`tray_live_probe --watch` 只读运行 16.5 秒，loaded=1、available=1、icons=11；首次读取 94 ms，日志确认 500/1000/2000/4000/8000 ms 重试安排，随后 worker 正常退出。该测试期间溢出 UIA 已物化，不代表首次开机完整性验收。检查安装版 TO 的两个 PID 和路径前后相同。
 
 ## 与 main 的托盘改动合并（2026-11-15）
 
@@ -164,9 +164,9 @@ main 上的 #49（双击）、#28 与 189bfe0（真实右键）和本分支并�
 
 ## 接管托盘图标（设置 `trayHost`，默认开启）
 
-两种模式的区别：关闭时，Atrium 从 Windows 托盘**读回**图标（UIA 按钮 + 注册表记录，见上文），图片是 Explorer 保存的快照，点击通过 Explorer 的按钮转交；开启时，各应用的托盘图标**直接交给 Atrium**，图片实时，点击按系统托盘协议直接发给应用。
+两种模式的区别：关闭时，TO 从 Windows 托盘**读回**图标（UIA 按钮 + 注册表记录，见上文），图片是 Explorer 保存的快照，点击通过 Explorer 的按钮转交；开启时，各应用的托盘图标**直接交给 TO**，图片实时，点击按系统托盘协议直接发给应用。
 
-参照 ManagedShell `TrayService`（Cairo、RetroBar 使用）：Atrium 在独立线程上创建隐藏的 `Shell_TrayWnd`，保持在 Explorer 同名窗口之前（Explorer 的任务栏显示或成为前台时立即（WinEvent 钩子），并每 100 ms 检查 FindWindow 结果），因此应用的 `Shell_NotifyIcon` 先到达 Atrium。
+参照 ManagedShell `TrayService`（Cairo、RetroBar 使用）：TO 在独立线程上创建隐藏的 `Shell_TrayWnd`，保持在 Explorer 同名窗口之前（Explorer 的任务栏显示或成为前台时立即（WinEvent 钩子），并每 100 ms 检查 FindWindow 结果），因此应用的 `Shell_NotifyIcon` 先到达 TO。
 
 接收与转发：
 
@@ -193,11 +193,11 @@ main 上的 #49（双击）、#28 与 189bfe0（真实右键）和本分支并�
 
 - 宿主窗口有自己的线程，UI 线程忙不会让应用的托盘调用等待；读取一次调用时出现任何异常，这次调用照样转发给 Explorer。
 - 窗口从不显示、不激活；大小跟随 Explorer 的任务栏，查找任务栏位置的程序得到同样的矩形。
-- 每次更新都已转发，Explorer 的托盘始终完整：关闭开关、Atrium 退出或崩溃时窗口随之消失，之后的调用直接到 Explorer，不需要恢复。
-- Atrium 进程或宿主线程不响应时，守护进程（开启此功能时启动）约 4 s 后把 Explorer 的任务栏排到宿主之前，应用的调用直接到 Explorer；宿主恢复后自行回到前面。
+- 每次更新都已转发，Explorer 的托盘始终完整：关闭开关、TO 退出或崩溃时窗口随之消失，之后的调用直接到 Explorer，不需要恢复。
+- TO 进程或宿主线程不响应时，守护进程（开启此功能时启动）约 4 s 后把 Explorer 的任务栏排到宿主之前，应用的调用直接到 Explorer；宿主恢复后自行回到前面。
 - 另一个程序的托盘宿主（RetroBar、ExplorerPatcher 等）在前面时不争抢，期间改用读取模式；它退出后宿主回到前面并重新收集图标。
-- Atrium 自身查找 Explorer 任务栏一律使用 `ShellTaskbar()`：桌面外壳进程的 Shell_TrayWnd，跳过本进程窗口。
+- TO 自身查找 Explorer 任务栏一律使用 `ShellTaskbar()`：桌面外壳进程的 Shell_TrayWnd，跳过本进程窗口。
 
-验证：`tray_host_probe`（手动运行，需先关闭 Atrium 的此开关）注册两个测试图标（版本 0 按窗口+ID、版本 4 按 GUID），检查宿主收到图片/版本/回调、修改实时、三种点击的消息与编码、位置查询、畸形数据后仍响应、让位与回到前面、关闭后 Explorer 仍有两个图标并能删除。
+验证：`tray_host_probe`（手动运行，需先关闭 TO 的此开关）注册两个测试图标（版本 0 按窗口+ID、版本 4 按 GUID），检查宿主收到图片/版本/回调、修改实时、三种点击的消息与编码、位置查询、畸形数据后仍响应、让位与回到前面、关闭后 Explorer 仍有两个图标并能删除。
 
-已知边界：Explorer 的任务栏可能短暂排到前面，期间的单次更新只到 Explorer（下次修改或重新广播后补上）；不响应 TaskbarCreated 的应用在其下次修改图标前显示为读取模式的结果；系统图标不经过这条路径；以管理员身份运行的应用可能拒绝 Atrium 的点击消息，此时退回读取模式的点击。
+已知边界：Explorer 的任务栏可能短暂排到前面，期间的单次更新只到 Explorer（下次修改或重新广播后补上）；不响应 TaskbarCreated 的应用在其下次修改图标前显示为读取模式的结果；系统图标不经过这条路径；以管理员身份运行的应用可能拒绝 TO 的点击消息，此时退回读取模式的点击。

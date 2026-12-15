@@ -17,7 +17,7 @@
 #include <mutex>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -695,4 +695,4 @@ void NumberSameNames(std::vector<DisplayBrightness>& displays)
     }
 }
 
-} // namespace atrium
+} // namespace to

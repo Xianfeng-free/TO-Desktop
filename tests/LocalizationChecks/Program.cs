@@ -1,5 +1,5 @@
 using System.Globalization;
-using Atrium.Settings;
+using TO.Settings;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;

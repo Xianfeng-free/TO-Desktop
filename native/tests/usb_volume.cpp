@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

@@ -1,4 +1,4 @@
-// Atrium's controls (docs/CONTROLS.md): one definition of each, drawn on a Canvas. A surface lays
+// TO's controls (docs/CONTROLS.md): one definition of each, drawn on a Canvas. A surface lays
 // them out and keeps their hit areas; it never draws a control itself. Every size comes from the
 // design tokens; every colour from the Theme by the control's State.
 #pragma once
@@ -17,7 +17,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class Canvas;
 struct IconImage;
@@ -194,4 +194,4 @@ void Avatar(Canvas& c, const Theme& t, D2D1_RECT_F r, const std::wstring& name, 
 void Ring(Canvas& c, const Theme& t, D2D1_POINT_2F centre, float radius, float fraction, D2D1_COLOR_F fill);
 
 } // namespace kit
-} // namespace atrium
+} // namespace to

@@ -18,7 +18,7 @@
 
 namespace json = winrt::Windows::Data::Json;
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -818,4 +818,4 @@ bool Settings::FromJson(const std::wstring& text, const Settings& base, Settings
     return true;
 }
 
-} // namespace atrium
+} // namespace to

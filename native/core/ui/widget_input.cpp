@@ -15,7 +15,7 @@
 #include <cstring>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 using namespace widget_detail;
 
@@ -733,7 +733,7 @@ bool DesktopWidgets::EnsureEditHost()
 {
     if (editHost_ && IsWindow(editHost_))
         return true;
-    constexpr wchar_t kEditHostClass[] = L"AtriumWidgetEditHost";
+    constexpr wchar_t kEditHostClass[] = L"TOWidgetEditHost";
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{sizeof(wc)};
@@ -743,7 +743,7 @@ bool DesktopWidgets::EnsureEditHost()
         RegisterClassExW(&wc);
         registered = true;
     }
-    editHost_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT, kEditHostClass, L"Atrium Widget Edit Host", WS_POPUP, 0, 0, 1, 1, nullptr,
+    editHost_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT, kEditHostClass, L"TO Widget Edit Host", WS_POPUP, 0, 0, 1, 1, nullptr,
                                 nullptr, instance_, nullptr);
     if (!editHost_)
         return false;
@@ -1345,4 +1345,4 @@ void DesktopWidgets::PickShelfFiles(Widget& w)
     }
 }
 
-} // namespace atrium
+} // namespace to

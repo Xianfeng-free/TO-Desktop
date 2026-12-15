@@ -10,7 +10,7 @@
 #include <optional>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct MediaSnapshot {
     bool active = false; // a session to show: the entry is on the bar
@@ -28,4 +28,4 @@ struct MediaSnapshot {
 // What the card asks of the session. Seek carries the position (microseconds from the track's start).
 enum class MediaCommand { PlayPause, Next, Previous, Seek, NextSession, ActivateApp, Like, Lyrics };
 
-} // namespace atrium
+} // namespace to

@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline constexpr wchar_t kStartMenuHiddenHead = 1; // the heading of the hidden apps, after Z
 
@@ -66,4 +66,4 @@ std::vector<RowT> BuildStartMenuAllAppsRows(const std::vector<TileT>& tiles, con
     return out;
 }
 
-} // namespace atrium
+} // namespace to

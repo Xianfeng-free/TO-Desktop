@@ -1,4 +1,4 @@
-// Named-pipe endpoint for Atrium.Settings (docs/SETTINGS-PROTOCOL.md).
+// Named-pipe endpoint for TO.Settings (docs/SETTINGS-PROTOCOL.md).
 // One client at a time; previews only change memory, commit writes the file,
 // and a client that disconnects without committing has its preview reverted.
 #pragma once
@@ -19,7 +19,7 @@
 
 #include <winrt/Windows.Data.Json.h>
 
-namespace atrium {
+namespace to {
 
 std::wstring SettingsPipeName();
 
@@ -68,4 +68,4 @@ private:
     std::thread thread_;
 };
 
-} // namespace atrium
+} // namespace to

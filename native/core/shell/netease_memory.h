@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class NeteaseMemory {
 public:
@@ -53,4 +53,4 @@ private:
     int failures_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

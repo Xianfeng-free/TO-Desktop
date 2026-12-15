@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -269,19 +269,19 @@ TEST(IconCacheTest, SquircleMask)
 TEST(IconCacheTest, ExpandEnvPath)
 {
     EXPECT_TRUE(ExpandEnvPath(L"").empty()) << "ExpandEnvPath handles empty path";
-    const std::wstring plain = L"C:\\Program Files\\Atrium\\app.exe";
+    const std::wstring plain = L"C:\\Program Files\\TO\\app.exe";
     EXPECT_EQ(ExpandEnvPath(plain), plain) << "ExpandEnvPath returns path without '%' unchanged";
 
     const std::wstring explorer = ExpandEnvPath(L"%SystemRoot%\\explorer.exe");
     EXPECT_TRUE(explorer.find(L'%') == std::wstring::npos && EndsWithInsensitive(explorer, L"\\explorer.exe") && HasEmbeddedExeIcon(explorer))
         << "ExpandEnvPath expands %SystemRoot%\\explorer.exe";
 
-    const std::wstring unset = L"%ATRIUM_UNSET_ENV_VAR_XYZ_987%\\app.exe";
+    const std::wstring unset = L"%TO_UNSET_ENV_VAR_XYZ_987%\\app.exe";
     EXPECT_EQ(ExpandEnvPath(unset), unset) << "ExpandEnvPath leaves unset env placeholder intact";
 
     const std::wstring longVal(900, L'A');
-    ScopedEnvVar env(L"ATRIUM_TEST_LONG_ENV", longVal.c_str());
-    const std::wstring expandedLong = ExpandEnvPath(L"%ATRIUM_TEST_LONG_ENV%\\sub\\app.exe");
+    ScopedEnvVar env(L"TO_TEST_LONG_ENV", longVal.c_str());
+    const std::wstring expandedLong = ExpandEnvPath(L"%TO_TEST_LONG_ENV%\\sub\\app.exe");
     EXPECT_EQ(expandedLong, longVal + L"\\sub\\app.exe") << "ExpandEnvPath dynamically expands strings longer than MAX_PATH * 2";
 }
 
@@ -327,7 +327,7 @@ TEST(IconCacheTest, ShellLinkAndPinUsability)
     wchar_t tempDir[MAX_PATH]{};
     const DWORD dirLen = GetTempPathW(ARRAYSIZE(tempDir), tempDir);
     if (dirLen > 0 && dirLen < ARRAYSIZE(tempDir)) {
-        const std::wstring base = std::wstring(tempDir) + L"atrium_icon_test_" + std::to_wstring(GetCurrentProcessId());
+        const std::wstring base = std::wstring(tempDir) + L"to_icon_test_" + std::to_wstring(GetCurrentProcessId());
         ScopedTempFile lnkWithTarget{base + L"_target.lnk"};
         if (WriteTempShortcut(lnkWithTarget.path, L"%SystemRoot%\\explorer.exe", L"%SystemRoot%\\System32\\imageres.dll", -109)) {
             const ShellLinkInfo info = ReadShellLinkInfo(lnkWithTarget.path);
@@ -452,12 +452,12 @@ TEST(IconCacheTest, LoadEmbeddedExeIconSafeValidatesPathsAndExtractsLocalExe)
     EXPECT_FALSE(LoadEmbeddedExeIconSafe(L"C:\\Windows\\System32\\shell32.dll", 64, img));
     EXPECT_FALSE(LoadEmbeddedExeIconSafe(L"\\\\localhost\\c$\\Windows\\explorer.exe", 64, img));
     EXPECT_FALSE(LoadEmbeddedExeIconSafe(L"\\\\?\\UNC\\localhost\\c$\\Windows\\explorer.exe", 64, img));
-    EXPECT_FALSE(LoadEmbeddedExeIconSafe(L"C:\\__nonexistent_atrium_dir__\\missing.exe", 64, img));
+    EXPECT_FALSE(LoadEmbeddedExeIconSafe(L"C:\\__nonexistent_to_dir__\\missing.exe", 64, img));
 
     wchar_t tempDir[MAX_PATH]{};
     const DWORD tempLen = GetTempPathW(ARRAYSIZE(tempDir), tempDir);
     ASSERT_GT(tempLen, 0u);
-    const std::wstring txtPath = std::wstring(tempDir) + L"atrium_safe_icon_test_" + std::to_wstring(GetCurrentProcessId()) + L".txt";
+    const std::wstring txtPath = std::wstring(tempDir) + L"to_safe_icon_test_" + std::to_wstring(GetCurrentProcessId()) + L".txt";
     const ScopedTempFile cleanupTxt(txtPath);
     {
         HANDLE f = CreateFileW(txtPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);

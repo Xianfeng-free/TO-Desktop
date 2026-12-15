@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <array>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -519,4 +519,4 @@ bool IsNoisePath(std::wstring_view foldedPath)
     return std::ranges::any_of(kNoiseSegments, [foldedPath](std::wstring_view seg) { return ContainsPathSegment(foldedPath, seg); });
 }
 
-} // namespace atrium::index
+} // namespace to::index

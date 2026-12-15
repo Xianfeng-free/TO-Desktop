@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -148,4 +148,4 @@ bool ConnectBluetoothAudio(const std::wstring& container, const std::wstring& na
     return any;
 }
 
-} // namespace atrium
+} // namespace to

@@ -26,7 +26,7 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -35,7 +35,7 @@ namespace json = winrt::Windows::Data::Json;
 
 std::wstring UniquePipe(const wchar_t* tag, uint64_t suffix)
 {
-    return L"\\\\.\\pipe\\Atrium.DesktopAgent.PipeTest." + std::wstring(tag) + L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(suffix);
+    return L"\\\\.\\pipe\\TO.DesktopAgent.PipeTest." + std::wstring(tag) + L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(suffix);
 }
 
 template<class Pred> bool WaitUntil(Pred&& pred, DWORD timeoutMs = 4000)
@@ -732,12 +732,12 @@ TEST(DesktopAgentPipeTest, RateLimitedLogGateAndIsolatedDataDir)
 
     const std::wstring dataDir = DataDirectory();
     CoTaskMemGuard localAppData;
-    std::wstring realAtriumDir;
+    std::wstring realTODir;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &localAppData.ptr)) && localAppData.ptr)
-        realAtriumDir = std::wstring(localAppData.ptr) + L"\\Atrium";
+        realTODir = std::wstring(localAppData.ptr) + L"\\TO";
 
     EXPECT_FALSE(dataDir.empty()) << "DataDirectory() is non-empty";
-    EXPECT_TRUE(realAtriumDir.empty() || FoldCase(dataDir) != FoldCase(realAtriumDir)) << "DataDirectory() does not resolve to real %LOCALAPPDATA%\\Atrium";
+    EXPECT_TRUE(realTODir.empty() || FoldCase(dataDir) != FoldCase(realTODir)) << "DataDirectory() does not resolve to real %LOCALAPPDATA%\\TO";
     EXPECT_TRUE(dataDir.ends_with(L"desktop_agent_pipe")) << "DataDirectory() ends with desktop_agent_pipe";
 }
 

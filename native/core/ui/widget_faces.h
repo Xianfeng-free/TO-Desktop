@@ -22,7 +22,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Music: the session playing, as the now-playing card shows it. DeskFiles, DeskApps: the desktop's files
 // and its apps' shortcuts gathered into a box (desktop organizers).
@@ -258,4 +258,4 @@ void PaintNetworkCardBody(Canvas& c, const NetworkSnapshot& net, D2D1_RECT_F box
 void PaintWidget(Canvas& c, WidgetKind kind, WidgetSize size, WidgetMaterial material, WidgetContent& content, const WidgetWorld& world,
                  std::vector<WidgetHit>& hits);
 
-} // namespace atrium
+} // namespace to

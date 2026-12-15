@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -157,4 +157,4 @@ SystemUsage SystemMonitor::Sample()
     return out;
 }
 
-} // namespace atrium
+} // namespace to

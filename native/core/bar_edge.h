@@ -9,7 +9,7 @@
 #include <optional>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 // The screen edge the bar sits on (setting barEdge).
 enum class BarEdge { Bottom, Top, Left, Right };
@@ -106,7 +106,7 @@ struct BarPlacement {
     int ownReserve = 0;
 };
 
-// Places the bar window on `p.edge`. When Atrium hides Windows' taskbar, the docked edge
+// Places the bar window on `p.edge`. When TO hides Windows' taskbar, the docked edge
 // anchors to `p.monitor` regardless of stale work-area deductions; otherwise it sits inside
 // `p.work` with the bar's own app-bar reserve restored, clamped to `p.monitor`.
 inline RECT PlaceBarWindow(const BarPlacement& p)
@@ -238,4 +238,4 @@ inline bool WorkHoldsTaskbarEdge(const RECT& tb, const RECT& mon, const RECT& wo
     return std::abs(RectEdge(work, *edge) - RectEdge(tb, inner)) <= 1;
 }
 
-} // namespace atrium
+} // namespace to

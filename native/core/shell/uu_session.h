@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Observed with UU Remote 4.48.4.6020. A rendering hint, not a connection API.
 struct UuWindows {
@@ -91,4 +91,4 @@ struct UuSession {
     }
 };
 
-} // namespace atrium
+} // namespace to

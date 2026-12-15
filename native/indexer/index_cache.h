@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace atrium::index {
+namespace to::index {
 
 inline constexpr uint32_t kCacheMagic = 0x58495441u; // "ATIX"
 inline constexpr uint32_t kCacheVersion = 3u;
@@ -32,4 +32,4 @@ size_t PruneIncompatibleCacheFiles(std::wstring_view cacheDir);
 // Copies sourcePath to a sibling staging file and atomically replaces targetPath (retrying briefly on sharing contention).
 bool ReplaceBinaryFileAtomically(std::wstring_view sourcePath, std::wstring_view targetPath, DWORD* errorOut = nullptr);
 
-} // namespace atrium::index
+} // namespace to::index

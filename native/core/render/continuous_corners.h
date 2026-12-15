@@ -7,7 +7,7 @@
 #include <array>
 #include <vector>
 
-namespace atrium {
+namespace to {
 struct CornerMaskKey {
     long long outerReach = 0, outerA = 0, innerReach = 0, innerA = 0, stroke = 0;
     bool operator==(const CornerMaskKey&) const = default;
@@ -179,4 +179,4 @@ inline HRGN ContinuousRegion(RECT rect, int radius)
         }
     return CreatePolygonRgn(points.data(), int(points.size()), WINDING);
 }
-} // namespace atrium
+} // namespace to

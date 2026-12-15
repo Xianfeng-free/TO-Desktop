@@ -12,7 +12,7 @@
 #include <set>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -726,4 +726,4 @@ void Launchpad::PaintHoverTip(Canvas& c, const Theme& /*t*/)
     kit::Tooltip(c, Theme::For(c.DarkAt(cap) >= 0.5f), cap, tipText_);
 }
 
-} // namespace atrium
+} // namespace to

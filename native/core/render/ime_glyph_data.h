@@ -5,7 +5,7 @@
 #include <span>
 #include <string_view>
 
-namespace atrium::ime_glyph {
+namespace to::ime_glyph {
 
 enum class Op : unsigned char { Move, Line, Cubic, Close };
 
@@ -189,4 +189,4 @@ inline const Glyph* Find(std::wstring_view text)
     return nullptr;
 }
 
-} // namespace atrium::ime_glyph
+} // namespace to::ime_glyph

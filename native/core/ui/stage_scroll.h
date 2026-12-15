@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 
-namespace atrium {
+namespace to {
 
 class StageScroll {
 public:
@@ -70,4 +70,4 @@ private:
     bool wrap_ = true;
 };
 
-} // namespace atrium
+} // namespace to

@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct WifiState {
     bool adapter = false;   // a Wi-Fi interface exists
@@ -39,14 +39,14 @@ struct WifiNetwork {
 };
 
 // How a network is joined: with its saved profile, open, with a password, or only through
-// Windows' own list (an account to sign in with, or a security Atrium does not write).
+// Windows' own list (an account to sign in with, or a security TO does not write).
 enum class WifiJoin { Saved, Open, Password, System };
 WifiJoin WifiJoinKind(const WifiNetwork& n);
 // Whether `key` can be the network's password (WPA: 8 to 63 characters or 64 hex digits; WEP: 5 or 13
 // characters, 10 or 26 hex digits).
 bool WifiKeyValid(const WifiNetwork& n, const std::wstring& key);
 // The WLAN profile (XML) that joins `n`, named `name`, with `key` (none for an open network); empty
-// when Atrium cannot write one.
+// when TO cannot write one.
 std::wstring WifiProfileXml(const WifiNetwork& n, const std::wstring& name, const std::wstring& key, bool autoConnect);
 
 enum class WifiJoinResult { Connected, BadKey, Failed, Canceled };
@@ -84,4 +84,4 @@ bool DisconnectWifi(const GUID* interfaceGuid = nullptr);
 // Removes the saved profile (Windows disconnects if it is in use).
 bool ForgetWifi(const WifiNetwork& n);
 
-} // namespace atrium
+} // namespace to

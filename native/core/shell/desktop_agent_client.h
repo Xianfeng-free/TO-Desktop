@@ -17,7 +17,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct DesktopAgentCallbacks {
     std::function<void()> onTrayChanged;
@@ -156,4 +156,4 @@ private:
     std::thread supervisorThread_;
 };
 
-} // namespace atrium
+} // namespace to

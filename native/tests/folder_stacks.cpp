@@ -7,7 +7,7 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -67,8 +67,8 @@ TEST(FolderStacksTest, DedupeFolders)
 TEST(FolderStacksTest, ModelRemoteAndMissing)
 {
     FolderStackModel model(nullptr, 0);
-    model.SetFolders({L"\\\\nonexistent-server\\share\\docs\\", L"\\\\NONEXISTENT-SERVER\\SHARE\\DOCS", L"C:\\__atrium_missing_folder_test__\\"},
-                     {L"\\\\nonexistent-server\\share\\deck.pptx", L"C:\\__atrium_missing_file_test__.pdf"}, 32);
+    model.SetFolders({L"\\\\nonexistent-server\\share\\docs\\", L"\\\\NONEXISTENT-SERVER\\SHARE\\DOCS", L"C:\\__to_missing_folder_test__\\"},
+                     {L"\\\\nonexistent-server\\share\\deck.pptx", L"C:\\__to_missing_file_test__.pdf"}, 32);
 
     const std::vector<StackFolder> snap = WaitForSnapshot(model);
 
@@ -76,28 +76,28 @@ TEST(FolderStacksTest, ModelRemoteAndMissing)
     EXPECT_TRUE(snap[0].path == L"\\\\nonexistent-server\\share\\docs" && snap[0].name == L"docs" && !snap[0].missing && !snap[0].isFile &&
                 snap[0].icon.Empty())
         << "remote path skips disk probe and uses tail segment";
-    EXPECT_TRUE(snap[1].path == L"C:\\__atrium_missing_folder_test__" && snap[1].name == L"__atrium_missing_folder_test__" && snap[1].missing &&
+    EXPECT_TRUE(snap[1].path == L"C:\\__to_missing_folder_test__" && snap[1].name == L"__to_missing_folder_test__" && snap[1].missing &&
                 !snap[1].isFile)
         << "missing local path marks missing and keeps tail name";
     EXPECT_TRUE(snap[2].path == L"\\\\nonexistent-server\\share\\deck.pptx" && snap[2].name == L"deck" && !snap[2].missing && snap[2].isFile &&
                 snap[2].icon.Empty())
         << "remote file strips extension and sets isFile";
-    EXPECT_TRUE(snap[3].path == L"C:\\__atrium_missing_file_test__.pdf" && snap[3].name == L"__atrium_missing_file_test__" && snap[3].missing && snap[3].isFile)
+    EXPECT_TRUE(snap[3].path == L"C:\\__to_missing_file_test__.pdf" && snap[3].name == L"__to_missing_file_test__" && snap[3].missing && snap[3].isFile)
         << "missing local file marks missing and strips extension";
 }
 
 TEST(FolderStacksTest, ModelTrailingSpace)
 {
     FolderStackModel model(nullptr, 0);
-    model.SetFolders({L"\\\\?\\C:\\__atrium_missing_space_dir "}, {L"\\\\?\\C:\\__atrium_missing_space_file "}, 32);
+    model.SetFolders({L"\\\\?\\C:\\__to_missing_space_dir "}, {L"\\\\?\\C:\\__to_missing_space_file "}, 32);
 
     const std::vector<StackFolder> snap = WaitForSnapshot(model);
 
     ASSERT_EQ(snap.size(), 2u) << "model resolves trailing-space extended entries";
-    EXPECT_TRUE(snap[0].path == L"\\\\?\\C:\\__atrium_missing_space_dir " && snap[0].name == L"__atrium_missing_space_dir " && snap[0].missing &&
+    EXPECT_TRUE(snap[0].path == L"\\\\?\\C:\\__to_missing_space_dir " && snap[0].name == L"__to_missing_space_dir " && snap[0].missing &&
                 !snap[0].isFile)
         << "extended folder path preserves trailing space in path and fallback name";
-    EXPECT_TRUE(snap[1].path == L"\\\\?\\C:\\__atrium_missing_space_file " && snap[1].name == L"__atrium_missing_space_file " && snap[1].missing &&
+    EXPECT_TRUE(snap[1].path == L"\\\\?\\C:\\__to_missing_space_file " && snap[1].name == L"__to_missing_space_file " && snap[1].missing &&
                 snap[1].isFile)
         << "extended file path preserves trailing space in path and stem";
 }

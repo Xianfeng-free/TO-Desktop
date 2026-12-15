@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace atrium::quick;
+using namespace to::quick;
 
 TEST(QuickAnswerTest, CalculatesArithmetic)
 {

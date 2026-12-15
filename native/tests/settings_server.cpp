@@ -115,7 +115,7 @@ std::string Narrow(const std::wstring& w)
     return s;
 }
 
-bool WaitForServerReady(const atrium::SettingsServer& server)
+bool WaitForServerReady(const to::SettingsServer& server)
 {
     const ULONGLONG deadline = GetTickCount64() + 5000;
     while (!server.Ready()) {
@@ -173,12 +173,12 @@ bool Transact(HANDLE pipe, const json::JsonObject& req, json::JsonObject& out)
 struct ReadyTestState {
     bool received = false;
     bool readyWhenReceived = false;
-    const atrium::SettingsServer* server = nullptr;
+    const to::SettingsServer* server = nullptr;
 };
 
 LRESULT CALLBACK ReadyTestProc(HWND h, UINT m, WPARAM w, LPARAM l)
 {
-    if (m == atrium::WM_ATRIUM_SERVER_READY) {
+    if (m == to::WM_TO_SERVER_READY) {
         if (auto* state = reinterpret_cast<ReadyTestState*>(GetWindowLongPtrW(h, GWLP_USERDATA))) {
             state->received = true;
             state->readyWhenReceived = state->server && state->server->Ready();
@@ -190,15 +190,15 @@ LRESULT CALLBACK ReadyTestProc(HWND h, UINT m, WPARAM w, LPARAM l)
 
 TEST(SettingsServerTest, Lifecycle)
 {
-    TempDir temp(L"atrium-pipe-test-");
+    TempDir temp(L"to-pipe-test-");
     const fs::path cfgPath = temp.path / L"settings.json";
-    atrium::Settings initial;
+    to::Settings initial;
     initial.height = 60;
     initial.margin = 10;
-    ASSERT_TRUE(atrium::SaveSettingsTo(cfgPath.wstring(), initial)) << "seed initial temp settings.json";
+    ASSERT_TRUE(to::SaveSettingsTo(cfgPath.wstring(), initial)) << "seed initial temp settings.json";
 
-    const std::wstring pipeName = L"\\\\.\\pipe\\Atrium.Core.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-    atrium::SettingsServer server(nullptr, initial, pipeName, cfgPath.wstring());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TO.Core.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    to::SettingsServer server(nullptr, initial, pipeName, cfgPath.wstring());
     ASSERT_TRUE(WaitForServerReady(server)) << "SettingsServer becomes ready on custom pipe name";
 
     HandleCloser client;
@@ -234,7 +234,7 @@ TEST(SettingsServerTest, Lifecycle)
     EXPECT_TRUE(commitOk.GetNamedString(L"op", L"") == L"ok" && commitOk.GetNamedString(L"instanceId", L"") == instanceId &&
                 commitOk.GetNamedNumber(L"revision", 0) == 2)
         << "commit returns ok and advances revision to 2";
-    EXPECT_EQ(atrium::LoadSettingsFrom(cfgPath.wstring()).height, 72) << "commit persisted height 72 to temp file";
+    EXPECT_EQ(to::LoadSettingsFrom(cfgPath.wstring()).height, 72) << "commit persisted height 72 to temp file";
     const std::string savedBytes = ReadBytes(cfgPath);
 
     json::JsonObject stalePatch;
@@ -262,7 +262,7 @@ TEST(SettingsServerTest, Lifecycle)
     EXPECT_TRUE(conflict2.GetNamedString(L"op", L"") == L"conflict" && conflict2.GetNamedNumber(L"revision", 0) == 2) << "wrong instanceId returns conflict";
     EXPECT_EQ(ReadBytes(cfgPath), savedBytes) << "wrong instanceId conflict does not overwrite settings file";
 
-    EXPECT_TRUE(server.Modify([](atrium::Settings& s) { s.margin = 24; })) << "Modify() saves and succeeds";
+    EXPECT_TRUE(server.Modify([](to::Settings& s) { s.margin = 24; })) << "Modify() saves and succeeds";
     json::JsonObject afterModify{nullptr};
     ASSERT_TRUE(Transact(client.handle, getReq, afterModify)) << "get after Modify succeeds";
     EXPECT_TRUE(afterModify.GetNamedNumber(L"revision", 0) == 3 && afterModify.GetNamedObject(L"saved").GetNamedNumber(L"margin", 0) == 24 &&
@@ -282,13 +282,13 @@ TEST(SettingsServerTest, Lifecycle)
 
 TEST(SettingsServerTest, PostsReadyMessage)
 {
-    TempDir temp(L"atrium-ready-test-");
+    TempDir temp(L"to-ready-test-");
     const fs::path cfgPath = temp.path / L"settings.json";
-    atrium::Settings initial;
-    ASSERT_TRUE(atrium::SaveSettingsTo(cfgPath.wstring(), initial)) << "seed initial temp settings.json for ready message test";
+    to::Settings initial;
+    ASSERT_TRUE(to::SaveSettingsTo(cfgPath.wstring(), initial)) << "seed initial temp settings.json for ready message test";
 
     const HINSTANCE instance = GetModuleHandleW(nullptr);
-    constexpr wchar_t kClassName[] = L"AtriumSettingsReadyTest";
+    constexpr wchar_t kClassName[] = L"TOSettingsReadyTest";
     WNDCLASSEXW wc{sizeof(wc)};
     wc.lpfnWndProc = ReadyTestProc;
     wc.hInstance = instance;
@@ -306,8 +306,8 @@ TEST(SettingsServerTest, PostsReadyMessage)
     SetWindowLongPtrW(windowGuard.hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&state));
     {
         const std::wstring pipeName =
-            L"\\\\.\\pipe\\Atrium.Core.ReadyTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-        atrium::SettingsServer server(windowGuard.hwnd, initial, pipeName, cfgPath.wstring());
+            L"\\\\.\\pipe\\TO.Core.ReadyTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        to::SettingsServer server(windowGuard.hwnd, initial, pipeName, cfgPath.wstring());
         state.server = &server;
 
         const ULONGLONG deadline = GetTickCount64() + 5000;
@@ -326,8 +326,8 @@ TEST(SettingsServerTest, PostsReadyMessage)
         }
     }
 
-    EXPECT_TRUE(state.received) << "SettingsServer posts WM_ATRIUM_SERVER_READY to host window";
-    EXPECT_TRUE(state.readyWhenReceived) << "SettingsServer::Ready() is true when WM_ATRIUM_SERVER_READY arrives";
+    EXPECT_TRUE(state.received) << "SettingsServer posts WM_TO_SERVER_READY to host window";
+    EXPECT_TRUE(state.readyWhenReceived) << "SettingsServer::Ready() is true when WM_TO_SERVER_READY arrives";
 }
 
 } // namespace

@@ -13,7 +13,7 @@
 #include <array>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -373,7 +373,7 @@ void MenuBar::Layout()
         items_.push_back({std::wstring(L"#") + id, x, x + tw + 2 * kPad, tw});
         x += tw + 2 * kPad;
     };
-    title(L"atrium", L"Atrium", true);
+    title(L"to", L"TO", true);
     title(L"settings", Tr(L"Settings"), false);
     title(L"files", Tr(L"Files"), false);
     titleCount_ = items_.size();
@@ -673,8 +673,8 @@ void MenuBar::PaintEntry(Canvas& c, const Item& it, D2D1_COLOR_F ink)
     };
     if (it.key.starts_with(L"#app:"))
         PaintApp(c, std::stoul(it.key.substr(5)), cx, kMid, ink);
-    else if (it.key == L"#atrium") // where macOS has its apple: the name, in bold
-        text(L"Atrium", left, it.text, ink, 0, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    else if (it.key == L"#to") // where macOS has its apple: the name, in bold
+        text(L"TO", left, it.text, ink, 0, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     else if (it.key == L"#settings")
         text(Tr(L"Settings"), left, it.text, ink);
     else if (it.key == L"#files")
@@ -937,8 +937,8 @@ void MenuBar::Press(int index)
         const size_t appIdx = slot < appSlots_.size() ? appSlots_[slot].appIndex : slot;
         if (appIdx < apps_.size() && onApp)
             onApp(apps_[appIdx]);
-    } else if (key == L"#atrium" && onAtrium)
-        onAtrium();
+    } else if (key == L"#to" && onTO)
+        onTO();
     else if (key == L"#settings" && onSettings)
         onSettings();
     else if (key == L"#files" && onFiles)
@@ -965,4 +965,4 @@ void MenuBar::Press(int index)
         onIme();
 }
 
-} // namespace atrium
+} // namespace to

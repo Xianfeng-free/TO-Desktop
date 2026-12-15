@@ -9,7 +9,7 @@
 
 #include <iterator>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -20,7 +20,7 @@ INPUT Key(DWORD vk, DWORD scan, bool extended)
     i.ki.wVk = WORD(vk);
     i.ki.wScan = WORD(scan);
     i.ki.dwFlags = extended ? KEYEVENTF_EXTENDEDKEY : 0;
-    i.ki.dwExtraInfo = kAtriumSyntheticKey;
+    i.ki.dwExtraInfo = kTOSyntheticKey;
     return i;
 }
 
@@ -67,7 +67,7 @@ void WinKey::SetStartMenuOpen(bool open) { startMenuOpen_.store(open, std::memor
 bool WinKey::OnKey(void* context, DWORD vk, DWORD scan, bool extended, bool down, bool injected, ULONG_PTR extraInfo)
 {
     auto* self = static_cast<WinKey*>(context);
-    if (!self || extraInfo == kAtriumSyntheticKey || (injected && IsWindowsKey(vk)))
+    if (!self || extraInfo == kTOSyntheticKey || (injected && IsWindowsKey(vk)))
         return false;
     WinKeyState& state = self->state_;
     const bool winAsync = state.key != 0 && (vk != state.key || down) && (GetAsyncKeyState(int(state.key)) & 0x8000) != 0;
@@ -93,4 +93,4 @@ bool WinKey::OnKey(void* context, DWORD vk, DWORD scan, bool extended, bool down
     return action.swallow || action.maskRelease;
 }
 
-} // namespace atrium
+} // namespace to

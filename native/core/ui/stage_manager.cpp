@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -25,8 +25,8 @@ bool KeyMatchesWindow(const std::wstring& key, const std::wstring& suffix) { ret
 
 StageManager::StageManager(HINSTANCE instance, TaskModel& tasks, std::wstring displayId)
     : tasks_(tasks),
-      surface_(instance, L"Atrium Stage Manager", false),
-      flight_(instance, L"Atrium Stage Flight", false, 0, false, true),
+      surface_(instance, L"TO Stage Manager", false),
+      flight_(instance, L"TO Stage Flight", false, 0, false, true),
       snapshots_(surface_.Hwnd(), WM_STAGE_PICTURE),
       displayId_(std::move(displayId)),
       actionWorker_([this] { ActionWorker(); }),
@@ -468,7 +468,7 @@ void StageManager::OpenInCurrentGroup(const std::wstring& app, const std::functi
 }
 
 // Minimized on the stage (setting stageMinimize): a window on the stage that is down now (it was up
-// at the last look) leaves the stage and waits at the top of the strip, put away as if Atrium had
+// at the last look) leaves the stage and waits at the top of the strip, put away as if TO had
 // (a pick there brings it back, where it was).
 void StageManager::Minimized(HWND window)
 {
@@ -835,4 +835,4 @@ void StageManager::CloseEntry(int index)
     hover_ = closeHot_ = -1;
 }
 
-} // namespace atrium
+} // namespace to

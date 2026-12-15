@@ -4,7 +4,7 @@
 #include <cmath>
 #include <random>
 
-namespace atrium {
+namespace to {
 
 uint32_t MoonSeedFor(const std::wstring& key, uint64_t tick, uint32_t salt)
 {
@@ -171,4 +171,4 @@ void MoonSeaModel::SetContact(uint32_t id, float along, float depth, bool active
     found->active = true;
 }
 
-} // namespace atrium
+} // namespace to

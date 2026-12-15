@@ -1,6 +1,6 @@
 #include "icon.h"
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -70,4 +70,4 @@ void DrawIcon(ID2D1DeviceContext* d2d, ID2D1SolidColorBrush* brush, IconCache* c
     d2d->SetTransform(previous);
 }
 
-} // namespace atrium
+} // namespace to

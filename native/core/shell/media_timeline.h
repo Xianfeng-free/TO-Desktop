@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 enum class MediaPlaybackState { Closed, Opened, Changing, Stopped, Playing, Paused };
 
@@ -244,4 +244,4 @@ inline int PickMediaSession(const std::vector<MediaSessionSummary>& sessions, bo
     return recentPausedIdx;
 }
 
-} // namespace atrium
+} // namespace to

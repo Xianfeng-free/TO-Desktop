@@ -13,7 +13,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 using namespace winrt;
 using namespace winrt::Windows::Devices;
@@ -214,4 +214,4 @@ bool SetBrightness(int percent)
     return false;
 }
 
-} // namespace atrium
+} // namespace to

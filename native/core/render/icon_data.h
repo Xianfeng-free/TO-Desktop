@@ -1,10 +1,10 @@
-// Atrium's icons (assets/icons via tools/generate-icons.py; do not edit).
+// TO's icons (assets/icons via tools/generate-icons.py; do not edit).
 #pragma once
 
 #include <cstdint>
 #include <span>
 
-namespace atrium {
+namespace to {
 
 // Ops on the 24 grid: 0 move x y, 1 line x y, 2 cubic x1 y1 x2 y2 x y, 3 close.
 enum class Icon : uint8_t {
@@ -612,4 +612,4 @@ inline constexpr IconShape kIconShapes[] = {
     {icon_data::kX, false, 6, 6, 18, 18},
 };
 
-} // namespace atrium
+} // namespace to

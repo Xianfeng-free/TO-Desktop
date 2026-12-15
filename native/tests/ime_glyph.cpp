@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -138,7 +138,7 @@ TEST(ImeGlyphTest, CanvasImeGlyphRendersLowercaseAAndReleasesComRefs)
 
     d2d->SetTarget(target.get());
     {
-        Surface surface(GetModuleHandleW(nullptr), L"Atrium ImeGlyph Test", false, 0);
+        Surface surface(GetModuleHandleW(nullptr), L"TO ImeGlyph Test", false, 0);
         Canvas c(surface, d2d.get(), 1.f);
         c.theme = Theme::For(true);
         c.halo = true;

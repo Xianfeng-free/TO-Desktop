@@ -15,9 +15,9 @@
 #include <functional>
 #include <iostream>
 
-using namespace atrium;
+using namespace to;
 
-namespace atrium {
+namespace to {
 // Exercise the real panel's worker/message path off-screen, without taking focus.
 struct ControlCenterAudioProbe {
     static void Prepare(ControlCenter& panel)
@@ -39,7 +39,7 @@ struct ControlCenterAudioProbe {
     }
     static void Drag(ControlCenter& panel, bool active) { panel.dragging_ = active ? L"app:0" : L""; }
 };
-} // namespace atrium
+} // namespace to
 
 namespace {
 bool PumpUntil(const std::function<bool()>& ready)
@@ -153,10 +153,10 @@ int main()
     check(!result.muted && result.volume == 10, "scroll from zero unmutes");
     result = change(200);
     check(!result.muted && result.volume == 100, "upper clamp");
-    const std::vector<AppProcessIdentity> missing{{L"Z:\\AtriumMissingAudioProbe.exe", {}}};
+    const std::vector<AppProcessIdentity> missing{{L"Z:\\TOMissingAudioProbe.exe", {}}};
     result = ChangeTaskbarAudio(missing, -10, false);
     check(result.state == TaskbarAudioResult::State::NoSession && change(0).volume == 100, "missing target never falls back to other audio");
-    const HWND notify = CreateWindowExW(0, L"STATIC", L"Atrium Audio Probe", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
+    const HWND notify = CreateWindowExW(0, L"STATIC", L"TO Audio Probe", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
     winrt::check_bool(notify != nullptr);
     {
         TaskbarAudio worker(notify, WM_APP);

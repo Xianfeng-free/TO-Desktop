@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -140,4 +140,4 @@ std::vector<ControlPlace> PlaceControlRows(const std::vector<std::wstring>& rows
     return places;
 }
 
-} // namespace atrium
+} // namespace to

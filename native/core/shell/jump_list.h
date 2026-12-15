@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // One row of the system menu.
 struct JumpItem {
@@ -60,4 +60,4 @@ struct DestEntry {
 bool ParseLinkStrings(const BYTE* data, size_t size, LinkStrings& out);
 std::vector<DestEntry> ParseDestList(const std::vector<BYTE>& raw);
 
-} // namespace atrium
+} // namespace to

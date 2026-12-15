@@ -10,7 +10,7 @@
 #include <cwchar>
 #include <string>
 
-namespace atrium::start_menu_detail {
+namespace to::start_menu_detail {
 
 // DIP. The panel above, the status capsule (the bar's height) kGap below it.
 // The panel: the search row, the grid (cols x rows cells, kGridPad at the
@@ -64,4 +64,4 @@ inline D2D1_RECT_F Mix(const D2D1_RECT_F& a, const D2D1_RECT_F& b, float t)
     return D2D1::RectF(Mix(a.left, b.left, t), Mix(a.top, b.top, t), Mix(a.right, b.right, t), Mix(a.bottom, b.bottom, t));
 }
 
-} // namespace atrium::start_menu_detail
+} // namespace to::start_menu_detail

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace atrium {
+namespace to {
 
 class CapturePolicy {
 public:
@@ -216,4 +216,4 @@ private:
     std::optional<uint64_t> healthySince_;
 };
 
-} // namespace atrium
+} // namespace to

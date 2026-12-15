@@ -3,11 +3,11 @@
 在 Windows 上运行：
 
 ```powershell
-cmake --preset win-x64 -S native -B native/build/development -DATRIUM_DEVELOPMENT=ON -DATRIUM_BUILD_TESTS=ON
+cmake --preset win-x64 -S native -B native/build/development -DTO_DEVELOPMENT=ON -DTO_BUILD_TESTS=ON
 cmake --build native/build/development --config Release
 ctest --test-dir native/build/development -C Release --output-on-failure
 dotnet run --project tests/SettingsChecks -c Release
-dotnet build settings/Atrium.Settings/Atrium.Settings.csproj -c Release -p:AtriumDevelopment=true
+dotnet build settings/TO.Settings/TO.Settings.csproj -c Release -p:TODevelopment=true
 pwsh ./tools/check-localization.ps1
 ```
 

@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -1200,4 +1200,4 @@ void WeChatSource::Run()
     winrt::uninit_apartment();
 }
 
-} // namespace atrium
+} // namespace to

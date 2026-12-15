@@ -20,7 +20,7 @@
 #include <optional>
 #include <vector>
 
-namespace atrium::render_test {
+namespace to::render_test {
 
 struct BgraPixel {
     uint8_t b = 0;
@@ -217,4 +217,4 @@ inline WarpD2dSurface CreateWarpD2dTarget(const Gpu& gpu, int width, int height)
     return s;
 }
 
-} // namespace atrium::render_test
+} // namespace to::render_test

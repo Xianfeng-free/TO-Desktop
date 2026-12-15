@@ -10,7 +10,7 @@
 #include <iterator>
 #include <memory>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -198,4 +198,4 @@ void UsbVolumeMonitor::Worker()
         SetThreadErrorMode(before, nullptr);
 }
 
-} // namespace atrium
+} // namespace to

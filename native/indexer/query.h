@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 enum class TermKindScope : uint8_t { Any, FoldersOnly, FilesOnly };
 
@@ -114,4 +114,4 @@ size_t QueryWorkerPoolSpawnCount();
 SearchResult ExecuteQuery(const std::vector<const VolumeStore*>& stores, const ParsedQuery& query, const QueryContext& context);
 SearchResult ExecuteQuery(const VolumeStore& store, std::wstring_view rawQuery, const QueryContext& context = {});
 
-} // namespace atrium::index
+} // namespace to::index

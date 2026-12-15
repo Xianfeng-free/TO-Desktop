@@ -14,7 +14,7 @@
 #include <thread>
 #include <unordered_map>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -338,4 +338,4 @@ bool IsProcessAlive(std::uint32_t pid, HANDLE processHandle)
     return false;
 }
 
-} // namespace atrium
+} // namespace to

@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -447,4 +447,4 @@ SearchResult ExecuteQuery(const VolumeStore& store, std::wstring_view rawQuery, 
     return ExecuteQuery(stores, parsed, context);
 }
 
-} // namespace atrium::index
+} // namespace to::index

@@ -22,13 +22,13 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
 std::wstring UniquePipe(const wchar_t* tag, uint64_t suffix)
 {
-    return L"\\\\.\\pipe\\Atrium.DesktopAgent.Races." + std::wstring(tag) + L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(suffix);
+    return L"\\\\.\\pipe\\TO.DesktopAgent.Races." + std::wstring(tag) + L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(suffix);
 }
 
 template<class Pred> bool WaitUntil(Pred&& pred, DWORD timeoutMs = 4000)
@@ -541,7 +541,7 @@ TEST(DesktopAgentRacesTest, OpenExistingSkipsUntrustedBorrowedIdentity)
         ASSERT_TRUE(WaitUntil([&] { return client.Running(); }, 4000)) << "open-existing mock client connected";
 
         TrayIcon borrowed;
-        borrowed.exe = L"c:\\atrium-test\\untrusted_test_app.exe";
+        borrowed.exe = L"c:\\to-test\\untrusted_test_app.exe";
         borrowed.hostKey = L"hwnd:10:1";
         borrowed.pid = 4242;
         borrowed.trustedIdentity = false;

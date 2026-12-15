@@ -15,7 +15,7 @@
 #include <cmath>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 LRESULT CALLBACK Bar::InputProc(HWND h, UINT m, WPARAM w, LPARAM l)
 {
@@ -60,7 +60,7 @@ bool IsDismissableForegroundMenu(HWND fg, HWND barInput, HWND barVisual)
     DWORD pid = 0;
     GetWindowThreadProcessId(fg, &pid);
     if (pid == GetCurrentProcessId())
-        return true; // any Atrium popup or GlassMenu
+        return true; // any TO popup or GlassMenu
     wchar_t cls[64] = {};
     GetClassNameW(fg, cls, int(std::size(cls)));
     if (wcscmp(cls, L"#32768") == 0 || wcscmp(cls, L"Shell_TrayWnd") == 0 || wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0 ||
@@ -936,4 +936,4 @@ void Bar::SetVisible(bool visible)
         onTuckChanged();
 }
 
-} // namespace atrium
+} // namespace to

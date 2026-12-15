@@ -1,14 +1,14 @@
-// Atrium's Installed apps registry entry and Start menu shortcut.
+// TO's Installed apps registry entry and Start menu shortcut.
 #pragma once
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
-inline constexpr wchar_t kAppId[] = L"Atrium.Desktop";
+inline constexpr wchar_t kAppId[] = L"TO.Desktop";
 
 bool IsRegisteredApplication(const std::wstring& directory);
 // Development builds never register, including complete development packages.
 void RegisterApplication(const std::wstring& directory);
 
-} // namespace atrium
+} // namespace to

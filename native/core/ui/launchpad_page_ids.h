@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 template<class LookupFn>
 inline std::vector<std::wstring> ExpandLaunchpadPageIds(const std::vector<CatalogApp>& shown, int page, int perPage, LookupFn&& folderApps)
@@ -41,4 +41,4 @@ inline std::vector<std::wstring> ExpandLaunchpadPageIds(const std::vector<Catalo
     });
 }
 
-} // namespace atrium
+} // namespace to

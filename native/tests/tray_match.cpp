@@ -20,7 +20,7 @@
 #include <unordered_set>
 #include <vector>
 
-using namespace atrium::tray;
+using namespace to::tray;
 
 namespace {
 
@@ -446,45 +446,45 @@ TEST(TrayMatchTest, HostedTargetVsFallbackSeparation)
 
 TEST(TrayMatchTest, NoticeMatchingTrustAndPackageFamily)
 {
-    atrium::Notice n;
+    to::Notice n;
     n.source = L"windows";
     n.app = L"Mail";
     n.appId = L"Contoso.Mail_vnfbjjvc1q4p6!App";
     n.action = L"app:Contoso.Mail_vnfbjjvc1q4p6!App";
 
-    atrium::TrayIcon byFamily;
+    to::TrayIcon byFamily;
     byFamily.exe = L"c:\\program files\\contoso\\helper.exe";
     byFamily.packageFamily = L"contoso.mail_vnfbjjvc1q4p6";
     byFamily.trustedIdentity = true;
-    EXPECT_TRUE(atrium::TrayIconMatchesNotice(byFamily, n)) << "TrayIconMatchesNotice matches explicit icon.packageFamily";
+    EXPECT_TRUE(to::TrayIconMatchesNotice(byFamily, n)) << "TrayIconMatchesNotice matches explicit icon.packageFamily";
 
-    atrium::TrayIcon wrongFamily = byFamily;
+    to::TrayIcon wrongFamily = byFamily;
     wrongFamily.packageFamily = L"other.mail_aaaaaaaaaaaaa";
-    EXPECT_FALSE(atrium::TrayIconMatchesNotice(wrongFamily, n)) << "TrayIconMatchesNotice rejects mismatched icon.packageFamily";
+    EXPECT_FALSE(to::TrayIconMatchesNotice(wrongFamily, n)) << "TrayIconMatchesNotice rejects mismatched icon.packageFamily";
 
-    atrium::TrayIcon borrowedDisplayFb;
+    to::TrayIcon borrowedDisplayFb;
     borrowedDisplayFb.exe = L"c:\\program files\\windowsapps\\contoso.mail_1.0_x64__vnfbjjvc1q4p6\\mail.exe";
     borrowedDisplayFb.trustedIdentity = false;
-    EXPECT_FALSE(atrium::TrayIconMatchesNotice(borrowedDisplayFb, n))
+    EXPECT_FALSE(to::TrayIconMatchesNotice(borrowedDisplayFb, n))
         << "TrayIconMatchesNotice does not match borrowed display-fallback exe or WindowsApps family when trustedIdentity == false";
 
-    atrium::TrayIcon trustedSameExe = borrowedDisplayFb;
+    to::TrayIcon trustedSameExe = borrowedDisplayFb;
     trustedSameExe.trustedIdentity = true;
-    EXPECT_TRUE(atrium::TrayIconMatchesNotice(trustedSameExe, n)) << "TrayIconMatchesNotice matches WindowsApps exe when trustedIdentity == true";
+    EXPECT_TRUE(to::TrayIconMatchesNotice(trustedSameExe, n)) << "TrayIconMatchesNotice matches WindowsApps exe when trustedIdentity == true";
 
-    atrium::Notice hostNotice = n;
+    to::Notice hostNotice = n;
     hostNotice.trayHostKey = L"hwnd:42:1";
     borrowedDisplayFb.hostKey = L"hwnd:42:1";
-    EXPECT_TRUE(atrium::TrayIconMatchesNotice(borrowedDisplayFb, hostNotice))
+    EXPECT_TRUE(to::TrayIconMatchesNotice(borrowedDisplayFb, hostNotice))
         << "TrayIconMatchesNotice still allows explicit trayHostKey match when trustedIdentity == false";
 }
 
 TEST(TrayMatchTest, Stage3PrivilegeRecoveryArtworkAndIdentity)
 {
-    using atrium::PrivilegeMode;
-    using atrium::tray_detail::AllowCoreRecordAppIconResolve;
-    using atrium::tray_detail::DequeueOrRecoveryRefresh;
-    using atrium::tray_detail::ResolveRecordArtworkForPrivilege;
+    using to::PrivilegeMode;
+    using to::tray_detail::AllowCoreRecordAppIconResolve;
+    using to::tray_detail::DequeueOrRecoveryRefresh;
+    using to::tray_detail::ResolveRecordArtworkForPrivilege;
 
     // P1-2: Block core registry ResolveRecordAppIcon bypass in ElevatedSplit.
     EXPECT_FALSE(AllowCoreRecordAppIconResolve(false, PrivilegeMode::ElevatedSplit)) << "ElevatedSplit blocks core app-icon resolve";
@@ -534,8 +534,8 @@ TEST(TrayMatchTest, Stage3PrivilegeRecoveryArtworkAndIdentity)
 
 TEST(TrayMatchTest, HostedArtworkPriorityAndOwnerIdentity)
 {
-    using atrium::tray_detail::ChooseHostedArtwork;
-    using atrium::tray_detail::HostedArtworkSource;
+    using to::tray_detail::ChooseHostedArtwork;
+    using to::tray_detail::HostedArtworkSource;
 
     // P2-3: Merge priority HostReal -> Explorer -> HostFallback -> None.
     EXPECT_EQ(ChooseHostedArtwork(true, false, true), HostedArtworkSource::HostReal) << "HostReal takes priority over Explorer";
@@ -546,40 +546,40 @@ TEST(TrayMatchTest, HostedArtworkPriorityAndOwnerIdentity)
 
     // P2-4: Owner identity backfill and invalidation.
     const HWND h1 = reinterpret_cast<HWND>(100), h2 = reinterpret_cast<HWND>(200);
-    EXPECT_TRUE(atrium::tray::ShouldQueryHostOwnerIdentity(false, nullptr, 0, L"", h1, 10)) << "queries when icon is new";
-    EXPECT_TRUE(atrium::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"", h1, 10)) << "queries when existing icon has empty exe";
-    EXPECT_TRUE(atrium::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"a.exe", h2, 10)) << "queries when hwnd changed";
-    EXPECT_TRUE(atrium::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"a.exe", h1, 20)) << "queries when pid changed";
-    EXPECT_FALSE(atrium::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"a.exe", h1, 10)) << "skips query when hwnd, pid, and exe already match";
+    EXPECT_TRUE(to::tray::ShouldQueryHostOwnerIdentity(false, nullptr, 0, L"", h1, 10)) << "queries when icon is new";
+    EXPECT_TRUE(to::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"", h1, 10)) << "queries when existing icon has empty exe";
+    EXPECT_TRUE(to::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"a.exe", h2, 10)) << "queries when hwnd changed";
+    EXPECT_TRUE(to::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"a.exe", h1, 20)) << "queries when pid changed";
+    EXPECT_FALSE(to::tray::ShouldQueryHostOwnerIdentity(true, h1, 10, L"a.exe", h1, 10)) << "skips query when hwnd, pid, and exe already match";
 
     HWND curHwnd = h1;
     DWORD curPid = 10;
     std::wstring curExe, curFam;
-    atrium::tray::ApplyHostOwnerIdentity(curHwnd, curPid, curExe, curFam, h1, 10, true, 10, L"c:\\app\\a.exe", L"fam.a");
+    to::tray::ApplyHostOwnerIdentity(curHwnd, curPid, curExe, curFam, h1, 10, true, 10, L"c:\\app\\a.exe", L"fam.a");
     EXPECT_EQ(curExe, L"c:\\app\\a.exe") << "backfills empty exe and packageFamily on matching hwnd/pid";
     EXPECT_EQ(curFam, L"fam.a") << "backfills empty exe and packageFamily on matching hwnd/pid";
-    atrium::tray::ApplyHostOwnerIdentity(curHwnd, curPid, curExe, curFam, h2, 20, false, 0, L"", L"");
+    to::tray::ApplyHostOwnerIdentity(curHwnd, curPid, curExe, curFam, h2, 20, false, 0, L"", L"");
     EXPECT_EQ(curHwnd, h2) << "invalidates stale exe and packageFamily when hwnd/pid change";
     EXPECT_EQ(curPid, 20u) << "invalidates stale exe and packageFamily when hwnd/pid change";
     EXPECT_TRUE(curExe.empty()) << "invalidates stale exe and packageFamily when hwnd/pid change";
     EXPECT_TRUE(curFam.empty()) << "invalidates stale exe and packageFamily when hwnd/pid change";
-    atrium::tray::ApplyHostOwnerIdentity(curHwnd, curPid, curExe, curFam, h2, 0, false, 0, L"", L"");
+    to::tray::ApplyHostOwnerIdentity(curHwnd, curPid, curExe, curFam, h2, 0, false, 0, L"", L"");
     EXPECT_EQ(curPid, 0u) << "clears pid and identity when effectivePid becomes 0";
     EXPECT_TRUE(curExe.empty()) << "clears pid and identity when effectivePid becomes 0";
     EXPECT_TRUE(curFam.empty()) << "clears pid and identity when effectivePid becomes 0";
 
     // Re-review P2-3: Same-GUID owner change without NIF_ICON clears previous owner's fallback image and version.
-    atrium::HostIcon hostRec;
+    to::HostIcon hostRec;
     hostRec.key = L"guid:{11111111-1111-1111-1111-111111111111}";
     hostRec.hwnd = h1;
     hostRec.pid = 10;
     hostRec.exe = L"c:\\old\\a.exe";
     hostRec.packageFamily = L"fam.old";
-    hostRec.image = std::make_shared<const atrium::IconImage>(atrium::IconImage::FromBgra(2, 2, std::vector<uint8_t>(16, 0x55)));
+    hostRec.image = std::make_shared<const to::IconImage>(to::IconImage::FromBgra(2, 2, std::vector<uint8_t>(16, 0x55)));
     hostRec.imageVersion = 42;
     hostRec.imageIsFallback = true;
     hostRec.fallbackAttemptedKey = L"c:\\old\\a.exe\nfam.old";
-    atrium::tray::ApplyHostOwnerAndResetStaleArtwork(hostRec, h2, 20, true, 20, L"c:\\new\\b.exe", L"fam.new");
+    to::tray::ApplyHostOwnerAndResetStaleArtwork(hostRec, h2, 20, true, 20, L"c:\\new\\b.exe", L"fam.new");
     EXPECT_EQ(hostRec.hwnd, h2) << "same-GUID owner change clears stale fallback image, version, and attempted marker";
     EXPECT_EQ(hostRec.pid, 20u) << "same-GUID owner change clears stale fallback image, version, and attempted marker";
     EXPECT_EQ(hostRec.exe, L"c:\\new\\b.exe") << "same-GUID owner change clears stale fallback image, version, and attempted marker";
@@ -592,25 +592,25 @@ TEST(TrayMatchTest, HostedArtworkPriorityAndOwnerIdentity)
 TEST(TrayMatchTest, FallbackArtworkQueueCapAndEvictionConvergence)
 {
     // Re-review P2-4: 64-slot cap refills remaining static icons when slots free without extra NIM_MODIFY.
-    std::map<std::wstring, atrium::HostIcon> pool;
-    std::map<std::wstring, std::shared_ptr<const atrium::IconImage>> fbCache;
+    std::map<std::wstring, to::HostIcon> pool;
+    std::map<std::wstring, std::shared_ptr<const to::IconImage>> fbCache;
     std::unordered_set<std::wstring> fbInFlight;
     for (int i = 0; i < 65; ++i) {
-        atrium::HostIcon ic;
+        to::HostIcon ic;
         ic.key = L"hwnd:" + std::to_wstring(1000 + i) + L":1";
         ic.exe = L"c:\\apps\\app" + std::to_wstring(i) + L".exe";
         ic.pid = 5000 + DWORD(i);
         pool.emplace(ic.key, std::move(ic));
     }
-    std::vector<atrium::tray::FallbackArtworkJob> queued;
-    while (auto next = atrium::tray::PickNextFallbackArtworkJob(pool, fbCache, fbInFlight, 64))
+    std::vector<to::tray::FallbackArtworkJob> queued;
+    while (auto next = to::tray::PickNextFallbackArtworkJob(pool, fbCache, fbInFlight, 64))
         queued.push_back(std::move(*next));
     ASSERT_EQ(queued.size(), 64u) << "fallback queue caps active jobs at 64";
     EXPECT_EQ(fbInFlight.size(), 64u) << "fallback queue caps active jobs at 64";
-    EXPECT_FALSE(atrium::tray::PickNextFallbackArtworkJob(pool, fbCache, fbInFlight, 64).has_value()) << "65th key waits while 64 slots are busy";
+    EXPECT_FALSE(to::tray::PickNextFallbackArtworkJob(pool, fbCache, fbInFlight, 64).has_value()) << "65th key waits while 64 slots are busy";
     fbInFlight.erase(queued.front().cacheKey);
     fbCache.emplace(queued.front().cacheKey, nullptr);
-    const auto refill = atrium::tray::PickNextFallbackArtworkJob(pool, fbCache, fbInFlight, 64);
+    const auto refill = to::tray::PickNextFallbackArtworkJob(pool, fbCache, fbInFlight, 64);
     if (!refill) {
         ADD_FAILURE() << "refill picks 65th static icon once a slot completes";
         return;
@@ -618,19 +618,19 @@ TEST(TrayMatchTest, FallbackArtworkQueueCapAndEvictionConvergence)
     EXPECT_EQ(refill->exe, L"c:\\apps\\app64.exe") << "refill picks 65th static icon once a slot completes";
 
     // Re-review P2 (turn 01a227c4): 129 live failing keys converge with each attempted once despite 128-entry negative cache eviction.
-    std::map<std::wstring, atrium::HostIcon> failPool;
-    std::map<std::wstring, std::shared_ptr<const atrium::IconImage>> failCache;
+    std::map<std::wstring, to::HostIcon> failPool;
+    std::map<std::wstring, std::shared_ptr<const to::IconImage>> failCache;
     std::deque<std::wstring> failOrder;
     std::unordered_set<std::wstring> failInFlight;
-    std::deque<atrium::tray::FallbackArtworkJob> activeJobs;
+    std::deque<to::tray::FallbackArtworkJob> activeJobs;
     for (int i = 0; i < 129; ++i) {
-        atrium::HostIcon ic;
+        to::HostIcon ic;
         ic.key = L"hwnd:" + std::to_wstring(2000 + i) + L":1";
         ic.exe = L"c:\\fail\\app" + std::to_wstring(i) + L".exe";
         ic.pid = 7000 + DWORD(i);
         failPool.emplace(ic.key, std::move(ic));
     }
-    while (auto next = atrium::tray::PickNextFallbackArtworkJob(failPool, failCache, failInFlight, 64))
+    while (auto next = to::tray::PickNextFallbackArtworkJob(failPool, failCache, failInFlight, 64))
         activeJobs.push_back(std::move(*next));
     std::map<std::wstring, int> attempts;
     uint64_t nextImg = 0;
@@ -640,16 +640,16 @@ TEST(TrayMatchTest, FallbackArtworkQueueCapAndEvictionConvergence)
         activeJobs.pop_front();
         ++totalCompletions;
         ++attempts[done.cacheKey];
-        const std::shared_ptr<const atrium::IconImage> noImg;
-        atrium::tray::CompleteFallbackArtworkJob(failPool, failCache, failOrder, failInFlight, 128, done, noImg, nextImg, 1ull << 62);
-        while (auto next = atrium::tray::PickNextFallbackArtworkJob(failPool, failCache, failInFlight, 64))
+        const std::shared_ptr<const to::IconImage> noImg;
+        to::tray::CompleteFallbackArtworkJob(failPool, failCache, failOrder, failInFlight, 128, done, noImg, nextImg, 1ull << 62);
+        while (auto next = to::tray::PickNextFallbackArtworkJob(failPool, failCache, failInFlight, 64))
             activeJobs.push_back(std::move(*next));
     }
     const bool allTriedOnce = totalCompletions == 129 && attempts.size() == 129 && std::ranges::all_of(attempts, [](const auto& kv) { return kv.second == 1; });
     EXPECT_TRUE(allTriedOnce) << "129 all-failing live keys each try once, drain inFlight, and settle cleanly even past 128 cache eviction";
     EXPECT_EQ(failCache.size(), 128u) << "129 all-failing live keys each try once, drain inFlight, and settle cleanly even past 128 cache eviction";
     EXPECT_TRUE(failInFlight.empty()) << "129 all-failing live keys each try once, drain inFlight, and settle cleanly even past 128 cache eviction";
-    EXPECT_FALSE(atrium::tray::PickNextFallbackArtworkJob(failPool, failCache, failInFlight, 64).has_value())
+    EXPECT_FALSE(to::tray::PickNextFallbackArtworkJob(failPool, failCache, failInFlight, 64).has_value())
         << "129 all-failing live keys each try once, drain inFlight, and settle cleanly even past 128 cache eviction";
 }
 
@@ -735,31 +735,31 @@ TEST(TrayMatchTest, OverflowSupplementAndTitleRules)
 
 TEST(TrayMatchTest, SelectOpenExistingIconStrictPid)
 {
-    atrium::TrayIcon b;
+    to::TrayIcon b;
     b.exe = L"C:\\WeChat\\WeChat.exe";
     b.pid = 200;
     b.trustedIdentity = true;
     b.flashing = true;
 
-    std::vector<atrium::TrayIcon> icons{b};
-    EXPECT_EQ(atrium::tray_detail::SelectOpenExistingIcon(icons, L"c:\\wechat\\wechat.exe", 100, false), nullptr);
-    EXPECT_EQ(atrium::tray_detail::SelectOpenExistingIcon(icons, L"c:\\wechat\\wechat.exe", 100, true), icons.data());
+    std::vector<to::TrayIcon> icons{b};
+    EXPECT_EQ(to::tray_detail::SelectOpenExistingIcon(icons, L"c:\\wechat\\wechat.exe", 100, false), nullptr);
+    EXPECT_EQ(to::tray_detail::SelectOpenExistingIcon(icons, L"c:\\wechat\\wechat.exe", 100, true), icons.data());
 
-    atrium::TrayIcon a;
+    to::TrayIcon a;
     a.exe = L"C:\\WeChat\\WeChat.exe";
     a.pid = 100;
     a.trustedIdentity = true;
     a.flashing = false;
     icons.push_back(a);
 
-    const atrium::TrayIcon* strictPicked = atrium::tray_detail::SelectOpenExistingIcon(icons, L"c:\\wechat\\wechat.exe", 100, false);
+    const to::TrayIcon* strictPicked = to::tray_detail::SelectOpenExistingIcon(icons, L"c:\\wechat\\wechat.exe", 100, false);
     ASSERT_NE(strictPicked, nullptr);
     EXPECT_EQ(strictPicked->pid, 100u);
 }
 
 TEST(TrayMatchTest, CallbackZeroHostedIconDoesNotShadowExplorer)
 {
-    atrium::HostIcon hostIcon;
+    to::HostIcon hostIcon;
     hostIcon.key = L"hwnd:0000000000001234:1";
     hostIcon.hwnd = reinterpret_cast<HWND>(static_cast<uintptr_t>(0x1234));
     hostIcon.uid = 1;
@@ -768,7 +768,7 @@ TEST(TrayMatchTest, CallbackZeroHostedIconDoesNotShadowExplorer)
     hostIcon.pid = 4242;
     hostIcon.flashUntil = 999999;
 
-    atrium::TrayIcon expIcon;
+    to::TrayIcon expIcon;
     expIcon.exe = L"c:\\apps\\chat.exe";
     expIcon.tip = L"Chat";
     expIcon.recordId = L"uid:4242:4660:1";
@@ -777,10 +777,10 @@ TEST(TrayMatchTest, CallbackZeroHostedIconDoesNotShadowExplorer)
     expIcon.promoted = true;
     expIcon.matchMethod = L"geometry";
 
-    atrium::tray::HostedEntry entry{hostIcon.key, hostIcon.exe, L"Chat (Unread)", L"", L"", 1, true, 4242};
+    to::tray::HostedEntry entry{hostIcon.key, hostIcon.exe, L"Chat (Unread)", L"", L"", 1, true, 4242};
     std::map<std::wstring, size_t> order;
-    std::map<uint64_t, std::pair<std::shared_ptr<const atrium::IconImage>, bool>> ink, newInk;
-    const atrium::TrayIcon built = atrium::tray_detail::BuildHostedIcon(hostIcon, entry, &expIcon, &expIcon, order, ink, newInk, 1000);
+    std::map<uint64_t, std::pair<std::shared_ptr<const to::IconImage>, bool>> ink, newInk;
+    const to::TrayIcon built = to::tray_detail::BuildHostedIcon(hostIcon, entry, &expIcon, &expIcon, order, ink, newInk, 1000);
     EXPECT_TRUE(built.hostKey.empty()) << "#317: callback==0 hosted icon must not route to SendHosted";
     EXPECT_EQ(built.shell, expIcon.shell) << "#317: callback==0 icon keeps Explorer ShellSession instead of kHostShell{1,1,1}";
     EXPECT_EQ(built.recordId, expIcon.recordId) << "#317: callback==0 icon keeps Explorer recordId";
@@ -791,7 +791,7 @@ TEST(TrayMatchTest, CallbackZeroHostedIconDoesNotShadowExplorer)
 
 TEST(TrayMatchTest, ResolveRecordArtworkSafeFallbackInElevatedSplit)
 {
-    using atrium::tray_detail::ResolveRecordArtworkForPrivilege;
+    using to::tray_detail::ResolveRecordArtworkForPrivilege;
 
     // ElevatedSplit / DesktopAgent mode (allowAppIconResolve == false):
     // never calls COM/shell app-icon resolution, falls back to privilege-safe PE extractor.
@@ -922,40 +922,40 @@ std::vector<BYTE> EncodeTestPng(UINT w, UINT h, uint8_t alpha)
 
 TEST(TrayMatchTest, DecodeIconSnapshotPngScalesOversizedAndRejectsInvalid)
 {
-    atrium::IconImage out;
+    to::IconImage out;
 
     const auto smallPng = EncodeTestPng(32, 32, 255);
     ASSERT_FALSE(smallPng.empty());
-    EXPECT_TRUE(atrium::tray_detail::DecodeIconSnapshotPng(smallPng, out));
+    EXPECT_TRUE(to::tray_detail::DecodeIconSnapshotPng(smallPng, out));
     EXPECT_EQ(out.width, 32);
     EXPECT_EQ(out.height, 32);
     EXPECT_FALSE(out.Empty());
 
     const auto squareOversized = EncodeTestPng(600, 600, 255);
     ASSERT_FALSE(squareOversized.empty());
-    EXPECT_TRUE(atrium::tray_detail::DecodeIconSnapshotPng(squareOversized, out));
+    EXPECT_TRUE(to::tray_detail::DecodeIconSnapshotPng(squareOversized, out));
     EXPECT_EQ(out.width, 256);
     EXPECT_EQ(out.height, 256);
     EXPECT_FALSE(out.Empty());
 
     const auto rectOversized = EncodeTestPng(1000, 500, 255);
     ASSERT_FALSE(rectOversized.empty());
-    EXPECT_TRUE(atrium::tray_detail::DecodeIconSnapshotPng(rectOversized, out));
+    EXPECT_TRUE(to::tray_detail::DecodeIconSnapshotPng(rectOversized, out));
     EXPECT_EQ(out.width, 256);
     EXPECT_EQ(out.height, 128);
     EXPECT_FALSE(out.Empty());
 
     const auto transparent = EncodeTestPng(32, 32, 0);
     ASSERT_FALSE(transparent.empty());
-    EXPECT_FALSE(atrium::tray_detail::DecodeIconSnapshotPng(transparent, out));
+    EXPECT_FALSE(to::tray_detail::DecodeIconSnapshotPng(transparent, out));
 
     const auto huge = EncodeTestPng(5000, 16, 255);
     ASSERT_FALSE(huge.empty());
-    EXPECT_FALSE(atrium::tray_detail::DecodeIconSnapshotPng(huge, out));
+    EXPECT_FALSE(to::tray_detail::DecodeIconSnapshotPng(huge, out));
 
-    EXPECT_FALSE(atrium::tray_detail::DecodeIconSnapshotPng({}, out));
+    EXPECT_FALSE(to::tray_detail::DecodeIconSnapshotPng({}, out));
     const std::vector<BYTE> garbage = {0x89, 0x50, 0x4E, 0x47, 0x00, 0x01};
-    EXPECT_FALSE(atrium::tray_detail::DecodeIconSnapshotPng(garbage, out));
+    EXPECT_FALSE(to::tray_detail::DecodeIconSnapshotPng(garbage, out));
 }
 
 TEST(TrayMatchTest, FiltersBuiltInWin11StatusPlaceholders)

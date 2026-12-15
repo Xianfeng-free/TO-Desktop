@@ -1,5 +1,5 @@
 {
-  "$comment": "Atrium's design tokens (docs/DESIGN.md, appendix A). The single source: tools/generate-design-tokens.py writes native/core/design_tokens.h and settings/Atrium.Settings/DesignTokens.cs. DIP unless noted.",
+  "$comment": "TO's design tokens (docs/DESIGN.md, appendix A). The single source: tools/generate-design-tokens.py writes native/core/design_tokens.h and settings/TO.Settings/DesignTokens.cs. DIP unless noted.",
   "grid": 4,
   "space": { "micro": 2, "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24, "xxl": 32, "xxxl": 48 },
   "type": {

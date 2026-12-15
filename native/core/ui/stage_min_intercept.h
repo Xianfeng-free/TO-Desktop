@@ -8,7 +8,7 @@
 #include <mutex>
 #include <thread>
 
-namespace atrium {
+namespace to {
 
 class StageMinIntercept {
 public:
@@ -55,4 +55,4 @@ private:
     std::thread worker_;
 };
 
-} // namespace atrium
+} // namespace to

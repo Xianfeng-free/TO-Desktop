@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/atrium-256.png" alt="Atrium Desktop" width="112">
+  <img src="assets/to-256.png" alt="TO-Desktop" width="112">
 </p>
 
-<h1 align="center">Atrium Desktop</h1>
+<h1 align="center">TO-Desktop</h1>
 
 <p align="center">
   <b>More than a desktop theme.</b><br>
@@ -11,31 +11,31 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wynter-yaxley/atrium-desktop/releases/latest"><b>Download</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#features"><b>Features</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#getting-started"><b>Getting started</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="README.md"><b>简体中文</b></a><br>
+  <a href="https://github.com/Xianfeng-free/TO-Desktop/releases/latest"><b>Download</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#features"><b>Features</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#getting-started"><b>Getting started</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="README.md"><b>简体中文</b></a><br>
   <a href="docs/DESIGN_EN.md">Design Guidelines</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/DESIGN.md">设计规范</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/CONTROLS_EN.md">Control Library</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/CONTROLS.md">控件库</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/wynter-yaxley/atrium-desktop/releases/latest"><img src="https://img.shields.io/github/v/release/wynter-yaxley/atrium-desktop?style=flat-square&label=version&labelColor=1d1d1f&color=3a3a3c" alt="version"></a>
-  <a href="https://github.com/wynter-yaxley/atrium-desktop/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/wynter-yaxley/atrium-desktop/build.yml?branch=main&style=flat-square&label=build&labelColor=1d1d1f" alt="build"></a>
+  <a href="https://github.com/Xianfeng-free/TO-Desktop/releases/latest"><img src="https://img.shields.io/github/v/release/Xianfeng-free/TO-Desktop?style=flat-square&label=version&labelColor=1d1d1f&color=3a3a3c" alt="version"></a>
+  <a href="https://github.com/Xianfeng-free/TO-Desktop/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Xianfeng-free/TO-Desktop/build.yml?branch=main&style=flat-square&label=build&labelColor=1d1d1f" alt="build"></a>
   <img src="https://img.shields.io/badge/Windows-11-3a3a3c?style=flat-square&labelColor=1d1d1f" alt="Windows 11">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/wynter-yaxley/atrium-desktop?style=flat-square&labelColor=1d1d1f&color=3a3a3c" alt="license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Xianfeng-free/TO-Desktop?style=flat-square&labelColor=1d1d1f&color=3a3a3c" alt="license"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/readme/hero.jpg" alt="Atrium Desktop" width="100%">
+  <img src="docs/images/readme/hero.jpg" alt="TO-Desktop" width="100%">
 </p>
 
 ## More than a desktop theme
 
-The Windows desktop is several generations of design stacked on top of each other: the taskbar, the tray, the start menu, notifications and quick settings each have their own corners, type sizes and animations. Atrium redoes the layer you look at every day without changing how you use Windows.
+The Windows desktop is several generations of design stacked on top of each other: the taskbar, the tray, the start menu, notifications and quick settings each have their own corners, type sizes and animations. TO redoes the layer you look at every day without changing how you use Windows.
 
 - **Same habits**: pinning apps, switching windows, right-click menus and dropping a file on an app's icon to open it all work as before.
 - **One glass**: the bar, panels, menus, notifications and widgets share one material that shows the desktop behind it in real time.
 - **One design language**: corners, spacing, type and motion follow one set of rules, and the same control feels the same wherever it appears.
 - **Four independent modules**: the taskbar, the menu bar, desktop widgets and Stage Manager turn on and off on their own. Use just one if you like.
 - **Multilingual interface**: choose 简体中文, English, Русский, Türkçe, or Follow Windows under System → Language; the bar, panels, menus, notifications, widgets and settings switch together. Strings live under `locales/`, one JSON file per language; an untranslated key falls back to English.
-- **Clean**: no code injected into system processes, and no system files changed. By default it installs no services and needs no administrator rights; only if you explicitly turn on Enhanced search in Spotlight does it install the optional `AtriumIndexer` (`LocalSystem`) Windows service via a single UAC prompt, communicating locally over `\\.\pipe\AtriumIndexer`, which can be removed anytime in Settings or by the uninstaller. When you quit, Windows' own taskbar comes back as usual.
+- **Clean**: no code injected into system processes, and no system files changed. By default it installs no services and needs no administrator rights; only if you explicitly turn on Enhanced search in Spotlight does it install the optional `TOIndexer` (`LocalSystem`) Windows service via a single UAC prompt, communicating locally over `\\.\pipe\TOIndexer`, which can be removed anytime in Settings or by the uninstaller. When you quit, Windows' own taskbar comes back as usual.
 
 ## Features
 
@@ -67,12 +67,12 @@ The glass bends what is behind it, with a touch of highlight and dispersion at t
 ### Menu bar
 
 <p align="center">
-  <img src="docs/images/readme/menubar.jpg" alt="A transparent menu bar along the top of the screen: Atrium, Settings and Files at the left; two kept chat apps, input method, weather, Bluetooth, battery, network, Spotlight, control centre, now playing and clock at the right; the pointer on the weather, the taskbar below" width="100%">
+  <img src="docs/images/readme/menubar.jpg" alt="A transparent menu bar along the top of the screen: TO, Settings and Files at the left; two kept chat apps, input method, weather, Bluetooth, battery, network, Spotlight, control centre, now playing and clock at the right; the pointer on the weather, the taskbar below" width="100%">
 </p>
 
 As on macOS, a menu bar runs along the top of the screen; turn it on under Menu bar in Settings. Like the system taskbar it keeps its strip of the screen, so maximized windows end below it; it steps aside while a full-screen app is in front and slides back when the pointer reaches the top edge. With several displays the menu bar follows the taskbar: every display the taskbar is on has its own, and a panel opens below the one clicked.
 
-- **Left**: Atrium opens Atrium's settings, Settings opens Windows Settings, Files opens a new File Explorer window.
+- **Left**: TO opens TO's settings, Settings opens Windows Settings, Files opens a new File Explorer window.
 - **Right**: weather, Bluetooth, battery and network are always there; the tray, input method, Spotlight, control centre, now playing and clock are turned on under "Show on the menu bar" on their own pages. Wi‑Fi and Bluetooth open their own page of the control centre, the control centre opens all of it, the magnifier opens [Spotlight](#spotlight), the bars open the now playing card, the clock opens the calendar and the weather opens a weather page (now, the next hours and the next days, with Windows Weather a click away at its foot); the battery only shows its charge.
 - **Kept apps**: keep the tray apps you use most on the menu bar. Their icons are live, show a red dot when something is waiting, and answer clicks, double clicks and right-clicks exactly as in the tray.
 
@@ -99,16 +99,16 @@ Press Alt + Space (or Ctrl + Space, or no shortcut at all) or click the magnifie
   <img src="docs/images/readme/spotlight-answers.jpg" alt="Left, a sum typed in and answered, 2208; right, 5 km turned into 3.10686 miles and 10 里, the picked row copied with Enter" width="100%">
 </p>
 
-#### AtriumIndexer: every file on every drive
+#### TOIndexer: every file on every drive
 
-Out of the box, Spotlight searches your own folders (desktop, documents, downloads and so on). Turn on Enhanced search on the Spotlight page in Settings and, after one administrator prompt, a small background service, `AtriumIndexer`, is installed; from then on every file and folder on every local drive is found by name as you type.
+Out of the box, Spotlight searches your own folders (desktop, documents, downloads and so on). Turn on Enhanced search on the Spotlight page in Settings and, after one administrator prompt, a small background service, `TOIndexer`, is installed; from then on every file and folder on every local drive is found by name as you type.
 
 - **Fast**: NTFS drives are read straight from their own file table (`$MFT`, read-only) instead of walking folder after folder, and the USN journal keeps the index current as files are created, deleted and renamed. The index is kept on disk with checksums, so after a restart it picks up where it left off instead of rebuilding.
 - **Not only NTFS**: USB sticks and exFAT or FAT drives are walked and then watched for changes. They are indexed when plugged in and dropped from the results when unplugged, and the service never holds up a safe eject.
 - **Ranked**: names that start with what you typed come first, your own folders before the system's, and files you recently opened from Spotlight rise to the top, fading back over time (kept per user).
 - **Pinyin**: full pinyin and initials both match Chinese names; `ysb` finds 预算表.
 - **Precise**: Everything-style terms work too: `ext:pdf` by extension, `size:>10mb` by size, `dm:7d` by date modified, `folder:` / `file:` for only one kind, `-word` to exclude, `*` wildcards, and a term with `\` matches the path.
-- **Safe**: the service runs as `LocalSystem` from `%ProgramFiles%\Atrium\Indexer` and answers only on the local named pipe `\\.\pipe\AtriumIndexer`, refusing remote clients. Every query is filtered for the user asking, so other users' personal folders stay out of the results, and Atrium checks that it is really talking to the system service. Turning Enhanced search off in Settings, or uninstalling Atrium, removes the service.
+- **Safe**: the service runs as `LocalSystem` from `%ProgramFiles%\TO\Indexer` and answers only on the local named pipe `\\.\pipe\TOIndexer`, refusing remote clients. Every query is filtered for the user asking, so other users' personal folders stay out of the results, and TO checks that it is really talking to the system service. Turning Enhanced search off in Settings, or uninstalling TO, removes the service.
 
 ### Start menu
 
@@ -199,7 +199,7 @@ Three materials: the clear glass **like the taskbar**; **dusk**, the same glass 
   <img src="docs/images/readme/stage.jpg" alt="Stage Manager: Calendar in the middle, Mail, Photos and Terminal standing in a column at the left; Photos turns to face the pointer and grows a little" width="100%">
 </p>
 
-The app you are using stays in the middle of the screen; the others move to one side, their windows standing at an angle in a column, one card per window, even for several windows of one app. Hover one and it turns to face you; click to bring it to the front, or Shift-click to group apps together. When there are more windows than the column holds, scroll the strip and the cards glide on a spring. The side can always show (a window over it moves aside when it comes to the front; a maximized window sends it away until the pointer reaches the screen's edge), or slide out only when the pointer reaches the screen's edge. With “minimize windows to Stage Manager” on, minimizing the app in front sends its window's picture flying into the side instead of down to the taskbar. The Windows Snipping Tool is left out of Stage Manager by default, so its overlay and pause/stop controls stay on screen while recording; add other apps in Settings. Turning Stage Manager off or quitting Atrium puts every window back.
+The app you are using stays in the middle of the screen; the others move to one side, their windows standing at an angle in a column, one card per window, even for several windows of one app. Hover one and it turns to face you; click to bring it to the front, or Shift-click to group apps together. When there are more windows than the column holds, scroll the strip and the cards glide on a spring. The side can always show (a window over it moves aside when it comes to the front; a maximized window sends it away until the pointer reaches the screen's edge), or slide out only when the pointer reaches the screen's edge. With “minimize windows to Stage Manager” on, minimizing the app in front sends its window's picture flying into the side instead of down to the taskbar. The Windows Snipping Tool is left out of Stage Manager by default, so its overlay and pause/stop controls stay on screen while recording; add other apps in Settings. Turning Stage Manager off or quitting TO puts every window back.
 
 With several displays, each one can have a strip and windows of its own; displays side by side can keep their strips on the outer edges.
 
@@ -228,10 +228,10 @@ More strip controls:
 
 ## Getting started
 
-1. Download `Atrium-<version>-win-x64.zip` from [Releases](https://github.com/wynter-yaxley/atrium-desktop/releases/latest) and unzip it anywhere.
-2. Run `Atrium.exe`. The glass taskbar appears at the bottom of the screen; on first run it imports the apps pinned to the Windows taskbar.
-3. Double-click Atrium's tray icon, or right-click it and choose 外观设置… (Appearance settings…), to open the settings: material, size, pinned apps, notifications, widgets and the four modules' switches. Check for updates on the 关于 (About) page.
-4. Right-click the tray icon and choose 退出 Atrium (Quit Atrium) to exit completely. Settings are kept in `%LOCALAPPDATA%\Atrium`. If you turned on Enhanced search in Spotlight, the optional `AtriumIndexer` service runs as `LocalSystem` from `%ProgramFiles%\Atrium\Indexer` and answers local queries over `\\.\pipe\AtriumIndexer`; you can turn it off in Settings or remove it during uninstall.
+1. Download `TO-<version>-win-x64.zip` from [Releases](https://github.com/Xianfeng-free/TO-Desktop/releases/latest) and unzip it anywhere.
+2. Run `TO.exe`. The glass taskbar appears at the bottom of the screen; on first run it imports the apps pinned to the Windows taskbar.
+3. Double-click TO's tray icon, or right-click it and choose 外观设置… (Appearance settings…), to open the settings: material, size, pinned apps, notifications, widgets and the four modules' switches. Check for updates on the 关于 (About) page.
+4. Right-click the tray icon and choose 退出 TO (Quit TO) to exit completely. Settings are kept in `%LOCALAPPDATA%\TO`. If you turned on Enhanced search in Spotlight, the optional `TOIndexer` service runs as `LocalSystem` from `%ProgramFiles%\TO\Indexer` and answers local queries over `\\.\pipe\TOIndexer`; you can turn it off in Settings or remove it during uninstall.
 
 > Upgrading from `v2.7.0` or earlier with custom files inside the install folder? Extract the new release to a fresh empty folder first — see [docs/UPGRADE-MIGRATION.md](docs/UPGRADE-MIGRATION.md).
 
@@ -239,25 +239,25 @@ Requirements: Windows 10 19041 or later; Windows 11 recommended.
 
 ### If Windows blocks it
 
-Atrium's releases are not code-signed, so each new version's files have no reputation with Windows yet.
+TO's releases are not code-signed, so each new version's files have no reputation with Windows yet.
 
 - **SmartScreen says "Windows protected your PC"**: choose *More info* › *Run anyway*.
-- **"An Application Control policy has blocked this file"** (when starting Atrium, or as "更新未安装", update not installed): Smart App Control or an organisation's App Control policy refused the new files. An update puts the previous version back, and your settings are kept. Run `(Get-MpComputerStatus).SmartAppControlState` in PowerShell:
+- **"An Application Control policy has blocked this file"** (when starting TO, or as "更新未安装", update not installed): Smart App Control or an organisation's App Control policy refused the new files. An update puts the previous version back, and your settings are kept. Run `(Get-MpComputerStatus).SmartAppControlState` in PowerShell:
   - If it says `On`: you can turn it off under Windows Security › App & browser control › Smart App Control. On some Windows versions it cannot be turned back on without reinstalling Windows.
-  - If it says `Off` and Atrium is still blocked: an organisation's policy is the likely cause. Ask the administrator to allow Atrium's folder.
+  - If it says `Off` and TO is still blocked: an organisation's policy is the likely cause. Ask the administrator to allow TO's folder.
 
 ## Status
 
 - **Ready for daily use**: taskbar, menu bar, start menu, Launchpad, Spotlight, File Stacks, Now playing, control centre, calendar, tray, notifications, desktop widgets, Stage Manager, settings.
-- **Experimental**: Windows notifications shown as Atrium cards; WeChat and Feishu messages; reading WeChat 4.x's local database.
-- **Known limits**: recorders and remote-control apps that use DXGI desktop duplication (UU Remote, ToDesk, Sunlogin) may miss Atrium. Under System, Remote control compatibility defaults to Auto for RustDesk (requires tray hosting and a visible icon) and UU Remote (window indicators). Choose Always enabled for recording or if detection fails. The glass shows the wallpaper while compatibility is active. On laptops with two GPUs, Atrium needs one restart after its first run.
+- **Experimental**: Windows notifications shown as TO cards; WeChat and Feishu messages; reading WeChat 4.x's local database.
+- **Known limits**: recorders and remote-control apps that use DXGI desktop duplication (UU Remote, ToDesk, Sunlogin) may miss TO. Under System, Remote control compatibility defaults to Auto for RustDesk (requires tray hosting and a visible icon) and UU Remote (window indicators). Choose Always enabled for recording or if detection fails. The glass shows the wallpaper while compatibility is active. On laptops with two GPUs, TO needs one restart after its first run.
 
 ## Building
 
 Needs the .NET 10 SDK and Visual Studio or the Build Tools with the C++ workload and the Windows SDK (CMake 3.25+).
 
 ```powershell
-./tools/build.ps1          # writes dist/Atrium; add -Zip for a package too
+./tools/build.ps1          # writes dist/TO; add -Zip for a package too
 ```
 
 The core is C++20 (Win32, Direct3D 11, DirectComposition); the settings app is WinUI 3.
@@ -268,7 +268,7 @@ Every surface shares one design language, and every value has one source:
 
 - **Design guidelines**: [docs/DESIGN_EN.md](docs/DESIGN_EN.md). Grid, type, colour, material, layers, shape, icons, motion, states and the rules for each component.
 - **Control library**: [docs/CONTROLS_EN.md](docs/CONTROLS_EN.md). The structure, sizes and states of each control; the native interface and the settings app implement the same definitions.
-- **Icons**: [assets/icons](assets/icons). SVG masters maintained by Atrium, with no icon fonts; the grid, strokes and icon boxes are in [the guidelines, §7](docs/DESIGN_EN.md#7-icons).
+- **Icons**: [assets/icons](assets/icons). SVG masters maintained by TO, with no icon fonts; the grid, strokes and icon boxes are in [the guidelines, §7](docs/DESIGN_EN.md#7-icons).
 - **Design tokens**: [docs/design-tokens.json](docs/design-tokens.json). The constants of both the native core and the settings app are generated from it.
 
 The Design language page in the settings app shows these rules live.
@@ -281,4 +281,4 @@ Design feedback, and reports from other hardware and Windows versions, help the 
 
 [MIT](LICENSE). Visually inspired by Apple's Liquid Glass; this project is not affiliated with Apple or Microsoft.
 
-<sub>The pictures on this page are rendered offline at Atrium's real sizes and material settings; the app icons are original illustrations and the notifications are made up.</sub>
+<sub>The pictures on this page are rendered offline at TO's real sizes and material settings; the app icons are original illustrations and the notifications are made up.</sub>

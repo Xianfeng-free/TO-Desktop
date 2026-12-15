@@ -7,11 +7,11 @@
 // notification) changes the stage too.
 //
 // Waiting windows are minimized without activation: Windows' own state, so nothing is lost if
-// Atrium goes away. A minimized window has no picture, so one is taken just before
+// TO goes away. A minimized window has no picture, so one is taken just before
 // (ui/window_snapshot.h). The window then goes at once (its own minimize animation turned off) and
 // its picture flies from where it was into its place in the strip; picked there, the picture flies
-// back and the window comes up under it as it lands. Which windows Atrium put away is kept in %LOCALAPPDATA%\Atrium\stage.json,
-// so that a restart picks them up again; turning Stage Manager off or quitting Atrium brings them
+// back and the window comes up under it as it lands. Which windows TO put away is kept in %LOCALAPPDATA%\TO\stage.json,
+// so that a restart picks them up again; turning Stage Manager off or quitting TO brings them
 // all back.
 //
 // Only the selected desktop display is managed. Always shown, a window taking the stage over the
@@ -44,7 +44,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 template<class Writer> [[nodiscard]] bool SaveStageState(const std::wstring& text, std::wstring& saved, Writer&& write)
 {
@@ -409,4 +409,4 @@ private:
     StageMinIntercept minIntercept_;
 };
 
-} // namespace atrium
+} // namespace to

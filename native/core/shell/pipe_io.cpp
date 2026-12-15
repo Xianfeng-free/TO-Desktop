@@ -1,6 +1,6 @@
 #include "shell/pipe_io.h"
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -231,4 +231,4 @@ void DrainPipeClientOverlapped(HANDLE pipe, OVERLAPPED& ov, HANDLE quitEvent, DW
     }
 }
 
-} // namespace atrium
+} // namespace to

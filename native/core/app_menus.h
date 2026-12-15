@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class SettingsServer;
 class StageHost;
@@ -66,4 +66,4 @@ void ReorderBarTask(const AppMenuEnv& env, const std::wstring& key, int to);
 void HandleAppMenuJumpListReady(LPARAM l);
 void StopAppMenuJumpWorker();
 
-} // namespace atrium
+} // namespace to

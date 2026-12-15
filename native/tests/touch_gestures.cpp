@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace atrium;
+using namespace to;
 
 TEST(TouchGesturesTest, TapNeedsAFingerThatStaysPutAndRespectsSlop)
 {

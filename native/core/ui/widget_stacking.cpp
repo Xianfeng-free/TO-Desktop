@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -28,7 +28,7 @@ bool IsRealDesktopHost(const StackWindow& w, const RECT& monitorRect)
            RectsIntersect(w.rect, monitorRect, ow, oh);
 }
 
-bool IsWidgetHelperWindow(std::wstring_view cls) { return cls == L"AtriumWidgetsLayerHelper" || cls == L"AtriumWidgetEditHost"; }
+bool IsWidgetHelperWindow(std::wstring_view cls) { return cls == L"TOWidgetsLayerHelper" || cls == L"TOWidgetEditHost"; }
 
 bool IsShellSurface(std::wstring_view cls)
 {
@@ -402,4 +402,4 @@ void ApplyWidgetZOrder(const std::vector<HWND>& widgetHwnds, const WidgetStackPl
         *restoredVisibility = restored;
 }
 
-} // namespace atrium
+} // namespace to

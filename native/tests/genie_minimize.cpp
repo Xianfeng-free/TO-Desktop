@@ -11,7 +11,7 @@
 #include <memory>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct GenieMinimizeTestAccess {
     static size_t HardwareFlightCount(const GenieMinimize& g) { return g.hwFlights_.size(); }
@@ -28,9 +28,9 @@ struct GenieMinimizeTestAccess {
     static void Tick(GenieMinimize& g, double nowMs) { g.TickHardwareFlights(nowMs); }
 };
 
-} // namespace atrium
+} // namespace to
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

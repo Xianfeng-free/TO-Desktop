@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium::render_test {
+namespace to::render_test {
 
 namespace {
 
@@ -578,4 +578,4 @@ TEST_F(BarPainterRenderTest, DrawsSpotlightExtraMagnifier)
     EXPECT_EQ(CountDifferingPixels(baseImg, spImg, slot, false), 0);
 }
 
-} // namespace atrium::render_test
+} // namespace to::render_test

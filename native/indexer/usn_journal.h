@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 enum class UsnReadStatus {
     Ok,             // One or more USN records returned and nextUsn advanced
@@ -41,4 +41,4 @@ UsnReadStatus ReadUsnJournalBatch(HANDLE overlappedVolumeHandle, OVERLAPPED& ov,
 UsnReadStatus ReplayUsnJournalToPresent(HANDLE overlappedVolumeHandle, OVERLAPPED& ov, HANDLE stopEvent, VolumeStore& store, uint64_t journalId,
                                         int64_t& nextUsnInOut, DWORD* errorOut = nullptr);
 
-} // namespace atrium::index
+} // namespace to::index

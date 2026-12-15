@@ -28,7 +28,7 @@
 #include <optional>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -200,7 +200,7 @@ void PickAppsForSettings(uint64_t id, PickPurpose purpose)
     });
 }
 
-// The menu bar (ui/menu_bar.h) wired to the host: Atrium opens the settings, and the entries open the
+// The menu bar (ui/menu_bar.h) wired to the host: TO opens the settings, and the entries open the
 // same panels as the bar's, below the clicked bar.
 void ConfigureMenuBar(MenuBar& bar)
 {
@@ -221,7 +221,7 @@ void ConfigureMenuBar(MenuBar& bar)
         if (g_app.extras)
             g_app.extras->ToggleNowPlaying(anchor, strip);
     };
-    bar.onAtrium = [] {
+    bar.onTO = [] {
         if (g_app.widgets)
             g_app.widgets->ClearAddTarget();
         OpenSettings();
@@ -391,4 +391,4 @@ void SyncMenuBars(const Settings& settings, bool refresh)
     }
 }
 
-} // namespace atrium
+} // namespace to

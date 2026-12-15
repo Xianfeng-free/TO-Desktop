@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace atrium {
+namespace to {
 
 struct SystemUsage {
     int cpuPercent = 0;  // 0..100
@@ -33,4 +33,4 @@ private:
     int lastCpu_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

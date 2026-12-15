@@ -14,7 +14,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -989,4 +989,4 @@ void ControlCenter::RehoverAfterScroll()
         hover_ = std::move(h), surface_.Invalidate();
 }
 
-} // namespace atrium
+} // namespace to

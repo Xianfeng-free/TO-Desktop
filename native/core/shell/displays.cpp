@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <array>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -520,4 +520,4 @@ std::vector<TaskItem> TaskItemsForDisplay(const std::vector<TaskItem>& items, co
     return result;
 }
 
-} // namespace atrium
+} // namespace to

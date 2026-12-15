@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -201,4 +201,4 @@ void BarExtrasPainter::DrawStacks(ID2D1DeviceContext2* d2d, D2D1_RECT_F r, ID2D1
     d2d->DrawGeometry(behind.get(), brush, stroke, round.get());
 }
 
-} // namespace atrium
+} // namespace to

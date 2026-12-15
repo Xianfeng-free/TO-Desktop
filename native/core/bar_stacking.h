@@ -5,7 +5,7 @@
 
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 // True when a foreign topmost window overlapping the bar is a menu, tooltip,
 // shell surface, or click-through overlay that the bar must stay behind.
@@ -20,4 +20,4 @@ bool IsMeetingShareToolbarBounds(LONG_PTR exStyle, const RECT& bounds, const REC
 // True when an executable stem belongs to a meeting/screen-share app with a floating share toolbar.
 bool IsMeetingShareExeStem(std::wstring_view exeStem);
 
-} // namespace atrium
+} // namespace to

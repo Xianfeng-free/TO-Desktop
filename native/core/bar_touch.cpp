@@ -1,4 +1,4 @@
-// Touch and pen pointer input for the Atrium taskbar (WM_POINTER* primary with WM_TOUCH fallback).
+// Touch and pen pointer input for the TO taskbar (WM_POINTER* primary with WM_TOUCH fallback).
 #include "bar.h"
 #include "clock.h"
 #include "ui/surface.h"
@@ -9,7 +9,7 @@
 #include <cmath>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 void Bar::CaptureForegroundForKey(const std::wstring& key)
 {
@@ -265,4 +265,4 @@ void Bar::HandleTouchFallback(HWND h, WPARAM w, LPARAM l)
     CloseTouchInputHandle(touch);
 }
 
-} // namespace atrium
+} // namespace to

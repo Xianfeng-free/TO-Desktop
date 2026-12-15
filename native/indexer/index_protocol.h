@@ -1,4 +1,4 @@
-// Binary little-endian named-pipe protocol shared by AtriumIndexer service and Atrium core client.
+// Binary little-endian named-pipe protocol shared by TOIndexer service and TO core client.
 #pragma once
 
 #include <windows.h>
@@ -8,11 +8,11 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
-inline constexpr wchar_t kIndexerPipeName[] = L"\\\\.\\pipe\\AtriumIndexer";
-inline constexpr wchar_t kIndexerServiceName[] = L"AtriumIndexer";
-inline constexpr wchar_t kIndexerServiceDisplayName[] = L"Atrium 增强搜索";
+inline constexpr wchar_t kIndexerPipeName[] = L"\\\\.\\pipe\\TOIndexer";
+inline constexpr wchar_t kIndexerServiceName[] = L"TOIndexer";
+inline constexpr wchar_t kIndexerServiceDisplayName[] = L"TO 增强搜索";
 
 inline constexpr uint32_t kWireHeaderVersion = 1u;
 inline constexpr uint32_t kProtocolVersionV1 = 1u;
@@ -88,7 +88,7 @@ std::wstring BuildIndexerPipeSddl();
 // Client-side check: confirms the connected pipe server process runs as NT AUTHORITY\SYSTEM.
 bool VerifyPipeServerIsSystem(HANDLE pipeHandle);
 
-// Reads the indexer build number from an AtriumIndexer.exe VERSIONINFO resource (0 if absent/unreadable).
+// Reads the indexer build number from an TOIndexer.exe VERSIONINFO resource (0 if absent/unreadable).
 uint32_t ReadIndexerBuildFromExecutable(std::wstring_view exePath);
 
 // Little-endian binary serialization with strict bounds checking.
@@ -111,4 +111,4 @@ bool DecodeStatusReply(const uint8_t* data, size_t size, StatusReplyMsg& out);
 bool SendPipeMessage(HANDLE pipe, OVERLAPPED& ov, HANDLE stopEvent, DWORD timeoutMs, const std::vector<uint8_t>& msg, DWORD* errorOut = nullptr);
 bool ReceivePipeMessage(HANDLE pipe, OVERLAPPED& ov, HANDLE stopEvent, DWORD timeoutMs, std::vector<uint8_t>& msgOut, DWORD* errorOut = nullptr);
 
-} // namespace atrium::index
+} // namespace to::index

@@ -18,7 +18,7 @@
 #include <map>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
@@ -282,7 +282,7 @@ TEST(MessengersTest, WeChatThrottle)
         const auto out = EvaluateWeChatThrottle(in);
         EXPECT_EQ(out.waitMs, 1000u) << "foreground with zero unread does not poll UIA";
     }
-    // ForegroundShown with unread > 0 debounces at 2s so reading inside WeChat clears Atrium's badge.
+    // ForegroundShown with unread > 0 debounces at 2s so reading inside WeChat clears TO's badge.
     {
         WeChatThrottleInput soon{WeChatBusyState::ForegroundShown, true, 3, 2500, 1000, 0, true, false, 0};
         const auto waitSoon = EvaluateWeChatThrottle(soon);
@@ -451,7 +451,7 @@ TEST(MessengersTest, WpnToastSignaturePrecheck)
 {
     wchar_t tempDir[MAX_PATH] = {};
     ASSERT_GT(GetTempPathW(MAX_PATH, tempDir), 0u);
-    const std::wstring dbPath = std::wstring(tempDir) + L"atrium_wpn_sig_" + std::to_wstring(GetCurrentProcessId()) + L".db";
+    const std::wstring dbPath = std::wstring(tempDir) + L"to_wpn_sig_" + std::to_wstring(GetCurrentProcessId()) + L".db";
     struct Cleanup {
         std::wstring path;
         explicit Cleanup(std::wstring p) : path(std::move(p)) {}
@@ -547,7 +547,7 @@ TEST(MessengersTest, WpnShmStampDetectsWalCommits)
 {
     wchar_t tempDir[MAX_PATH] = {};
     ASSERT_GT(GetTempPathW(MAX_PATH, tempDir), 0u);
-    const std::wstring dbPath = std::wstring(tempDir) + L"atrium_wpn_shm_" + std::to_wstring(GetCurrentProcessId()) + L".db";
+    const std::wstring dbPath = std::wstring(tempDir) + L"to_wpn_shm_" + std::to_wstring(GetCurrentProcessId()) + L".db";
     const std::wstring shmPath = dbPath + L"-shm";
     struct Cleanup {
         std::wstring path;
@@ -645,8 +645,8 @@ TEST(MessengersTest, NoticeSourceGate)
         << "Other apps enables generic Windows toasts without bypassing per-messenger toggles";
 
     const NoticeSourceSettings barOff{.bar = false, .notifyListener = true, .notifyQQ = true};
-    EXPECT_TRUE(NoticeSourceEnabled(L"atrium", Messenger::None, dingOnly) && !NoticeSourceEnabled(L"atrium", Messenger::None, barOff))
-        << "atrium notices follow bar visibility";
+    EXPECT_TRUE(NoticeSourceEnabled(L"to", Messenger::None, dingOnly) && !NoticeSourceEnabled(L"to", Messenger::None, barOff))
+        << "to notices follow bar visibility";
 }
 
 TEST(MessengersTest, WeChatDbHelpers)

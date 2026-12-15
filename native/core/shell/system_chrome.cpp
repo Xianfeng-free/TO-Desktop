@@ -22,7 +22,7 @@
 
 namespace json = winrt::Windows::Data::Json;
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -169,7 +169,7 @@ void WaitTaskbarsVisible(bool visible)
 // AutoPlay's "a drive was inserted" toast is one of the system notifications
 // Windows still shows in "alarms only" (that is why the USB banner survived Do
 // Not Disturb). Its per-app "show banners" switch still applies: with the banner
-// off the toast stays in the notification centre, where Atrium's listener reads
+// off the toast stays in the notification centre, where TO's listener reads
 // it for a card, but Windows shows no banner.
 constexpr wchar_t kAutoPlayKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings\\Windows.SystemToast.AutoPlay";
 constexpr wchar_t kShowBanner[] = L"ShowBanner";
@@ -273,7 +273,7 @@ void ApplyBannersDisable(BannerChromeState& state, const ChromeRecord& taskbarRe
                 Log(L"chrome: Do Not Disturb could not be restored (%s)", plan.profile.c_str());
             }
         } else if (!now.empty()) {
-            // The user chose another profile while it was Atrium's: leave theirs.
+            // The user chose another profile while it was TO's: leave theirs.
             Log(L"chrome: Do Not Disturb changed by the user (%s); left as it is", now.c_str());
             state.quietOurs = false;
             state.quietBefore.clear();
@@ -671,7 +671,7 @@ void SystemChrome::Enforce()
         const std::wstring now = QuietProfile();
         if (!now.empty() && now != kQuietProfile) {
             // The user turned it off (or chose another mode): theirs from now on.
-            Log(L"chrome: Do Not Disturb changed by the user (%s); no longer hidden by Atrium", now.c_str());
+            Log(L"chrome: Do Not Disturb changed by the user (%s); no longer hidden by TO", now.c_str());
             quietReady_ = false;
             quietOurs_ = false;
             quietBefore_.clear();
@@ -681,7 +681,7 @@ void SystemChrome::Enforce()
     }
     if (autoPlayBannerOurs_ && AutoPlayBannerShown()) {
         // The user turned AutoPlay banners back on: theirs from now on.
-        Log(L"chrome: AutoPlay banners changed by the user; no longer hidden by Atrium");
+        Log(L"chrome: AutoPlay banners changed by the user; no longer hidden by TO");
         autoPlayBannerOurs_ = false;
         autoPlayBannerReady_ = false;
         if (!SaveRecord(CurrentRecord()))
@@ -831,4 +831,4 @@ ChromeRecord SystemChrome::CurrentRecord() const
 
 bool SystemChrome::SaveRecord(const ChromeRecord& record) const { return SaveChromeRecord(StatePath(), record); }
 
-} // namespace atrium
+} // namespace to

@@ -6,12 +6,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $ProjectRoot
 $errors = [System.Collections.Generic.List[string]]::new()
-if (-not ('Atrium.Settings.LocalizationValidation' -as [type])) {
+if (-not ('TO.Settings.LocalizationValidation' -as [type])) {
     # The project's implicit usings and nullable context, which Add-Type does not have.
     $prelude = "#nullable enable`nglobal using System;`nglobal using System.Collections.Generic;`nglobal using System.Linq;`n"
-    $validationPath = Join-Path $(if ($RulesRoot) { $RulesRoot } else { $ProjectRoot }) 'settings/Atrium.Settings/LocalizationValidation.cs'
+    $validationPath = Join-Path $(if ($RulesRoot) { $RulesRoot } else { $ProjectRoot }) 'settings/TO.Settings/LocalizationValidation.cs'
     if (-not (Test-Path -LiteralPath $validationPath)) {
-        $validationPath = Join-Path $PSScriptRoot '../settings/Atrium.Settings/LocalizationValidation.cs'
+        $validationPath = Join-Path $PSScriptRoot '../settings/TO.Settings/LocalizationValidation.cs'
     }
     $source = Get-Content -LiteralPath $validationPath -Raw -Encoding utf8
     Add-Type -TypeDefinition ($prelude + $source)
@@ -20,7 +20,7 @@ if (-not ('Atrium.Settings.LocalizationValidation' -as [type])) {
 function Read-Json([string]$path) {
     try {
         $text = Get-Content -LiteralPath $path -Raw -Encoding utf8
-        $duplicates = [Atrium.Settings.LocalizationValidation]::DuplicateKeys($text)
+        $duplicates = [TO.Settings.LocalizationValidation]::DuplicateKeys($text)
         foreach ($duplicate in $duplicates) { $errors.Add("${path}: duplicate key $duplicate") }
         if ($duplicates.Count) { return $null }
         return ($text | ConvertFrom-Json -AsHashtable)
@@ -36,7 +36,7 @@ if (-not $manifest -or $manifest['source'] -ne 'en' -or -not $manifest['language
 } else {
     foreach ($language in $manifest['languages']) {
         $tag = [string]$language['tag']
-        if (-not [Atrium.Settings.LocalizationValidation]::ValidTag($tag) -or -not $tags.Add($tag)) {
+        if (-not [TO.Settings.LocalizationValidation]::ValidTag($tag) -or -not $tags.Add($tag)) {
             $errors.Add("manifest: invalid or duplicate language tag '$tag'")
             continue
         }
@@ -66,7 +66,7 @@ foreach ($file in $nativeFiles) {
         Add-Key (Unescaped $match.Groups[2].Value) $kind
     }
 }
-$settingsFiles = Get-ChildItem (Join-Path $root 'settings/Atrium.Settings') -Recurse -File -Filter *.cs |
+$settingsFiles = Get-ChildItem (Join-Path $root 'settings/TO.Settings') -Recurse -File -Filter *.cs |
     Where-Object { $_.Name -ne 'Loc.cs' -and $_.FullName -notmatch '[\\/](bin|obj)[\\/]' }
 foreach ($file in $settingsFiles) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
@@ -75,7 +75,7 @@ foreach ($file in $settingsFiles) {
         Add-Key (Unescaped $match.Groups[2].Value) $kind
     }
 }
-foreach ($file in (Get-ChildItem (Join-Path $root 'settings/Atrium.Settings') -Recurse -File -Filter *.xaml |
+foreach ($file in (Get-ChildItem (Join-Path $root 'settings/TO.Settings') -Recurse -File -Filter *.xaml |
         Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
     $attributes = 'Text|Title|Note|Content|SwitchName|Header|PlaceholderText|AutomationProperties\.Name|ToolTipService\.ToolTip'
@@ -112,13 +112,13 @@ foreach ($locale in $localeFiles.GetEnumerator()) {
                 $errors.Add("locale ${tag}: '$key' ($form) must be a nonempty string")
                 continue
             }
-            if ($kinds -contains 'native' -and -not [Atrium.Settings.LocalizationValidation]::NativeMatches($baseKey, $value)) {
+            if ($kinds -contains 'native' -and -not [TO.Settings.LocalizationValidation]::NativeMatches($baseKey, $value)) {
                 $errors.Add("locale ${tag}: native placeholder mismatch for '$key' ($form)")
             }
-            if ($plural -and -not [Atrium.Settings.LocalizationValidation]::CountMatches($baseKey, $value)) {
+            if ($plural -and -not [TO.Settings.LocalizationValidation]::CountMatches($baseKey, $value)) {
                 $errors.Add("locale ${tag}: count placeholder mismatch for '$key' ($form)")
             }
-            if ($kinds -contains 'managed' -and -not [Atrium.Settings.LocalizationValidation]::ManagedMatches($baseKey, $value)) {
+            if ($kinds -contains 'managed' -and -not [TO.Settings.LocalizationValidation]::ManagedMatches($baseKey, $value)) {
                 $errors.Add("locale ${tag}: managed placeholder mismatch for '$key' ($form)")
             }
         }

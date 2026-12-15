@@ -1,4 +1,4 @@
-// Command-line token parsing for Atrium.exe and launch argument formatting for Atrium.Settings.exe.
+// Command-line token parsing for TO.exe and launch argument formatting for TO.Settings.exe.
 #pragma once
 
 #include <windows.h>
@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct CoreLaunchOptions {
     std::wstring readyEvent;
@@ -71,7 +71,7 @@ inline bool TryParseValueOption(const std::vector<std::wstring>& args, size_t& i
     if (arg == L"--ready-event") {
         if (i + 1 < args.size()) {
             const std::wstring& value = args[++i];
-            if (std::wstring_view(value).starts_with(L"Local\\Atrium.Update.Core."))
+            if (std::wstring_view(value).starts_with(L"Local\\TO.Update.Core."))
                 options.readyEvent = value;
         }
         return true;
@@ -144,4 +144,4 @@ inline std::wstring FormatSettingsLaunchArgs(const wchar_t* page, const std::wst
     return result;
 }
 
-} // namespace atrium
+} // namespace to

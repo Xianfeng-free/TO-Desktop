@@ -1,4 +1,4 @@
-// Launchpad's persisted layout, %LOCALAPPDATA%\Atrium\launchpad.json:
+// Launchpad's persisted layout, %LOCALAPPDATA%\TO\launchpad.json:
 // root order (apps, "#microsoft", "#system", "folder:<n>"), user folders,
 // hidden apps, and optional per-category ordering/folders/pins/exclusions.
 #pragma once
@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline std::wstring NormalizeLaunchpadId(std::wstring_view id)
 {
@@ -79,4 +79,4 @@ bool SaveLaunchpadLayout(const LaunchpadLayout& layout);
 bool ParseLaunchpadLayoutJson(std::wstring_view text, LaunchpadLayout& layout);
 std::wstring SerializeLaunchpadLayoutJson(const LaunchpadLayout& layout);
 
-} // namespace atrium
+} // namespace to

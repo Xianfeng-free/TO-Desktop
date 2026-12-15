@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 inline std::wstring Utf8ToWide(std::string_view s)
 {
@@ -32,4 +32,4 @@ inline std::string WideToUtf8(std::wstring_view w)
     return s;
 }
 
-} // namespace atrium
+} // namespace to

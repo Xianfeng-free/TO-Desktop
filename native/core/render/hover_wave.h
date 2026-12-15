@@ -1,7 +1,7 @@
 // CPU state and geometry shared by the bar's glass and icon drawing.
 #pragma once
 
-namespace atrium {
+namespace to {
 
 struct BarScene;
 
@@ -18,4 +18,4 @@ private:
     float amount_ = 0, centre_ = 0, mag_ = 1, range_ = 1, rise_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

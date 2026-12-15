@@ -5,6 +5,6 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "nuget"
-    directory: "/settings/Atrium.Settings"
+    directory: "/settings/TO.Settings"
     schedule:
       interval: "weekly"

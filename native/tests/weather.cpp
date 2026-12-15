@@ -26,7 +26,7 @@ void EnsureNotifyClassRegistered()
 {
     static bool registered = false;
     if (!registered) {
-        WNDCLASSW wc{.lpfnWndProc = NotifyProc, .lpszClassName = L"AtriumWeatherTestNotify"};
+        WNDCLASSW wc{.lpfnWndProc = NotifyProc, .lpszClassName = L"TOWeatherTestNotify"};
         RegisterClassW(&wc);
         registered = true;
     }
@@ -36,7 +36,7 @@ HWND CreateNotifyWindow()
 {
     EnsureNotifyClassRegistered();
     g_notified = false;
-    return CreateWindowExW(0, L"AtriumWeatherTestNotify", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
+    return CreateWindowExW(0, L"TOWeatherTestNotify", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
 }
 
 struct NotifyWindowGuard {
@@ -105,7 +105,7 @@ TEST(WeatherTest, TeardownCancelsBlockedFetcherWithoutPosting)
     NotifyWindowGuard n1{CreateNotifyWindow()};
     ASSERT_NE(n1.hwnd, nullptr);
     auto entered = MakeEvent(), release = MakeEvent(), finished = MakeEvent();
-    auto s1 = std::make_unique<atrium::WeatherSource>(n1.hwnd, kWeatherMsg, [entered, release, finished](const std::atomic_bool& quit, atrium::Weather& out) {
+    auto s1 = std::make_unique<to::WeatherSource>(n1.hwnd, kWeatherMsg, [entered, release, finished](const std::atomic_bool& quit, to::Weather& out) {
         SetEvent(entered.get());
         while (!quit && WaitForSingleObject(release.get(), 10) == WAIT_TIMEOUT) {}
         out = {.ok = true, .city = L"CancelledCity", .temp = 10.0f};
@@ -133,7 +133,7 @@ TEST(WeatherTest, CooperativeCancelJoinsBelowDetachThreshold)
     // 2. Cooperative cancel joins well below the 250 ms detach threshold.
     std::atomic_bool step2{false};
     auto step1 = MakeEvent(), idle = MakeEvent();
-    auto s2 = std::make_unique<atrium::WeatherSource>(nullptr, kWeatherMsg, [step1, idle, &step2](const std::atomic_bool& quit, atrium::Weather&) {
+    auto s2 = std::make_unique<to::WeatherSource>(nullptr, kWeatherMsg, [step1, idle, &step2](const std::atomic_bool& quit, to::Weather&) {
         SetEvent(step1.get());
         for (int i = 0; i < 500 && !quit; ++i)
             WaitForSingleObject(idle.get(), 10);
@@ -156,7 +156,7 @@ TEST(WeatherTest, NormalFetchNotifiesAndUpdatesLatest)
     // 3. Normal fetch notifies and updates Latest().
     NotifyWindowGuard n3{CreateNotifyWindow()};
     ASSERT_NE(n3.hwnd, nullptr);
-    atrium::WeatherSource s3(n3.hwnd, kWeatherMsg, [](const std::atomic_bool&, atrium::Weather& out) {
+    to::WeatherSource s3(n3.hwnd, kWeatherMsg, [](const std::atomic_bool&, to::Weather& out) {
         out = {.ok = true, .city = L"TestCity", .temp = 23.5f};
         return true;
     });
@@ -167,7 +167,7 @@ TEST(WeatherTest, NormalFetchNotifiesAndUpdatesLatest)
             MsgWaitForMultipleObjects(0, nullptr, FALSE, 20, QS_ALLINPUT);
     }
     EXPECT_TRUE(g_notified) << "notification and Latest() match";
-    const atrium::Weather latest = s3.Latest();
+    const to::Weather latest = s3.Latest();
     EXPECT_TRUE(latest.ok) << "notification and Latest() match";
     EXPECT_EQ(latest.city, L"TestCity") << "notification and Latest() match";
     EXPECT_EQ(latest.temp, 23.5f) << "notification and Latest() match";
@@ -186,13 +186,13 @@ TEST(WeatherTest, WaitWeatherAsyncCompletionTimeoutAndQuit)
     auto fs = std::make_shared<FakeState>();
     FakeAsync okOp;
     std::thread tOk([&] { okOp.Complete(); });
-    EXPECT_TRUE(atrium::WaitWeatherAsync(okOp, fs, fs->lock, fs->wake, fs->quit, std::chrono::seconds(1))) << "WaitWeatherAsync returns true on completion";
+    EXPECT_TRUE(to::WaitWeatherAsync(okOp, fs, fs->lock, fs->wake, fs->quit, std::chrono::seconds(1))) << "WaitWeatherAsync returns true on completion";
     EXPECT_FALSE(okOp.canceled) << "WaitWeatherAsync returns true on completion";
     tOk.join();
 
     FakeAsync timeoutOp;
     bool timedOut = false;
-    EXPECT_FALSE(atrium::WaitWeatherAsync(timeoutOp, fs, fs->lock, fs->wake, fs->quit, std::chrono::milliseconds(10), &timedOut))
+    EXPECT_FALSE(to::WaitWeatherAsync(timeoutOp, fs, fs->lock, fs->wake, fs->quit, std::chrono::milliseconds(10), &timedOut))
         << "WaitWeatherAsync cancels and reports timeout";
     EXPECT_TRUE(timedOut) << "WaitWeatherAsync cancels and reports timeout";
     EXPECT_TRUE(timeoutOp.canceled) << "WaitWeatherAsync cancels and reports timeout";
@@ -204,7 +204,7 @@ TEST(WeatherTest, WaitWeatherAsyncCompletionTimeoutAndQuit)
         fs->quit.store(true);
         fs->wake.notify_all();
     });
-    EXPECT_FALSE(atrium::WaitWeatherAsync(quitOp, fs, fs->lock, fs->wake, fs->quit, std::chrono::seconds(1)))
+    EXPECT_FALSE(to::WaitWeatherAsync(quitOp, fs, fs->lock, fs->wake, fs->quit, std::chrono::seconds(1)))
         << "WaitWeatherAsync cancels and returns false on quit without deadlock";
     EXPECT_TRUE(quitOp.canceled) << "WaitWeatherAsync cancels and returns false on quit without deadlock";
     tQuit.join();
@@ -213,15 +213,15 @@ TEST(WeatherTest, WaitWeatherAsyncCompletionTimeoutAndQuit)
 TEST(WeatherTest, ManualLocationCoordsGeocodingAndTimezone)
 {
     double lat = 0, lon = 0;
-    EXPECT_TRUE(atrium::ParseWeatherCoords(L"35.6762, 139.6503", lat, lon)) << "valid coords parse";
+    EXPECT_TRUE(to::ParseWeatherCoords(L"35.6762, 139.6503", lat, lon)) << "valid coords parse";
     EXPECT_NEAR(lat, 35.6762, 1e-4) << "latitude matches";
     EXPECT_NEAR(lon, 139.6503, 1e-4) << "longitude matches";
-    EXPECT_FALSE(atrium::ParseWeatherCoords(L"95.0,10.0", lat, lon)) << "out-of-range latitude rejected";
-    EXPECT_FALSE(atrium::ParseWeatherCoords(L"abc,10.0", lat, lon)) << "non-numeric coords rejected";
+    EXPECT_FALSE(to::ParseWeatherCoords(L"95.0,10.0", lat, lon)) << "out-of-range latitude rejected";
+    EXPECT_FALSE(to::ParseWeatherCoords(L"abc,10.0", lat, lon)) << "non-numeric coords rejected";
 
     std::wstring resolvedCity;
     const std::string geoBody = R"({"results":[{"name":"Kyoto","latitude":35.0116,"longitude":135.7681}]})";
-    EXPECT_TRUE(atrium::ParseWeatherGeocodingJson(geoBody, lat, lon, resolvedCity)) << "Open-Meteo geocoding JSON parses";
+    EXPECT_TRUE(to::ParseWeatherGeocodingJson(geoBody, lat, lon, resolvedCity)) << "Open-Meteo geocoding JSON parses";
     EXPECT_NEAR(lat, 35.0116, 1e-4) << "geocoded latitude matches";
     EXPECT_NEAR(lon, 135.7681, 1e-4) << "geocoded longitude matches";
     EXPECT_EQ(resolvedCity, L"Kyoto") << "geocoded name matches";
@@ -229,7 +229,7 @@ TEST(WeatherTest, ManualLocationCoordsGeocodingAndTimezone)
     const std::string multiGeo = R"({"results":[)"
                                  R"({"name":"Springfield","country":"United States","admin1":"Missouri","latitude":37.2153,"longitude":-93.2982},)"
                                  R"({"name":"Springfield","country":"United States","admin1":"Illinois","latitude":39.7817,"longitude":-89.6501}]})";
-    EXPECT_TRUE(atrium::ParseWeatherGeocodingJson(multiGeo, lat, lon, resolvedCity, L"United States", L"Illinois"))
+    EXPECT_TRUE(to::ParseWeatherGeocodingJson(multiGeo, lat, lon, resolvedCity, L"United States", L"Illinois"))
         << "Open-Meteo geocoding prefers matching country/region";
     EXPECT_NEAR(lat, 39.7817, 1e-4);
     EXPECT_NEAR(lon, -89.6501, 1e-4);
@@ -237,8 +237,8 @@ TEST(WeatherTest, ManualLocationCoordsGeocodingAndTimezone)
     const std::string forecastBody = R"({"utc_offset_seconds":32400,"current":{"time":"2026-12-04T09:00","temperature_2m":14.2,"weather_code":1,"is_day":1},)"
                                      R"("hourly":{"time":["2026-12-04T09:00"],"temperature_2m":[14.2],"weather_code":[1],"is_day":[1]},)"
                                      R"("daily":{"time":["2026-12-04"],"weather_code":[1],"temperature_2m_max":[16.0],"temperature_2m_min":[7.0]}})";
-    atrium::Weather parsed;
-    ASSERT_TRUE(atrium::ParseWeatherForecastJson(forecastBody, 35.6762, 139.6503, L"Tokyo", true, parsed)) << "forecast JSON parses utc_offset_seconds";
+    to::Weather parsed;
+    ASSERT_TRUE(to::ParseWeatherForecastJson(forecastBody, 35.6762, 139.6503, L"Tokyo", true, parsed)) << "forecast JSON parses utc_offset_seconds";
     EXPECT_TRUE(parsed.hasUtcOffset && parsed.utcOffsetSeconds == 32400) << "utc_offset_seconds preserved";
     parsed.cacheManual = true;
     parsed.cacheCountry = L"Japan";
@@ -247,20 +247,20 @@ TEST(WeatherTest, ManualLocationCoordsGeocodingAndTimezone)
     parsed.cacheCoords = L"35.6762,139.6503";
     parsed.cacheLang = L"en";
 
-    atrium::Weather roundTrip;
-    ASSERT_TRUE(atrium::WeatherFromJsonString(atrium::WeatherToJsonString(parsed), roundTrip)) << "weather cache round trips utcOffsetSeconds";
+    to::Weather roundTrip;
+    ASSERT_TRUE(to::WeatherFromJsonString(to::WeatherToJsonString(parsed), roundTrip)) << "weather cache round trips utcOffsetSeconds";
     EXPECT_TRUE(roundTrip.hasUtcOffset && roundTrip.utcOffsetSeconds == 32400) << "utcOffsetSeconds survives cache serialization";
-    atrium::WeatherLocationOverride tokyoOv{true, L"Japan", L"Tokyo", L"Tokyo", 35.6762, 139.6503};
-    EXPECT_TRUE(atrium::WeatherCacheMatches(roundTrip, tokyoOv, true));
-    EXPECT_FALSE(atrium::WeatherCacheMatches(roundTrip, tokyoOv, false)) << "language mismatch invalidates weather cache";
-    EXPECT_FALSE(atrium::WeatherCacheMatches(roundTrip, atrium::WeatherLocationOverride{}, true)) << "manual-vs-auto mismatch invalidates weather cache";
+    to::WeatherLocationOverride tokyoOv{true, L"Japan", L"Tokyo", L"Tokyo", 35.6762, 139.6503};
+    EXPECT_TRUE(to::WeatherCacheMatches(roundTrip, tokyoOv, true));
+    EXPECT_FALSE(to::WeatherCacheMatches(roundTrip, tokyoOv, false)) << "language mismatch invalidates weather cache";
+    EXPECT_FALSE(to::WeatherCacheMatches(roundTrip, to::WeatherLocationOverride{}, true)) << "manual-vs-auto mismatch invalidates weather cache";
 
     SYSTEMTIME tzNow{};
-    EXPECT_TRUE(atrium::ResolveWidgetTimeZone(L"Tokyo Standard Time", tzNow)) << "known Windows timezone key resolves";
-    EXPECT_FALSE(atrium::ResolveWidgetTimeZone(L"NonExistent_Zone", tzNow)) << "unknown timezone key returns false";
+    EXPECT_TRUE(to::ResolveWidgetTimeZone(L"Tokyo Standard Time", tzNow)) << "known Windows timezone key resolves";
+    EXPECT_FALSE(to::ResolveWidgetTimeZone(L"NonExistent_Zone", tzNow)) << "unknown timezone key returns false";
 
     const SYSTEMTIME utcSample{2026, 12, 5, 4, 0, 30, 0, 0};
-    const SYSTEMTIME shifted = atrium::ApplyUtcOffsetSeconds(utcSample, 9 * 3600 + 1800); // +09:30
+    const SYSTEMTIME shifted = to::ApplyUtcOffsetSeconds(utcSample, 9 * 3600 + 1800); // +09:30
     EXPECT_TRUE(shifted.wDay == 4 && shifted.wHour == 10 && shifted.wMinute == 0) << "UTC offset shifts calendar hour and minute cleanly";
 }
 

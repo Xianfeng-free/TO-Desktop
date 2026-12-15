@@ -18,7 +18,7 @@
 #include <numbers>
 #include <set>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -1054,4 +1054,4 @@ void BarPainter::DrawStatusIcons(ID2D1DeviceContext2* d2d, const SystemStatus& s
     }
 }
 
-} // namespace atrium
+} // namespace to

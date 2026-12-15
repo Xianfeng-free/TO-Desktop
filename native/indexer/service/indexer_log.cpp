@@ -7,7 +7,7 @@
 #include <mutex>
 #include <string>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -124,4 +124,4 @@ void CloseIndexerLog()
     }
 }
 
-} // namespace atrium::index
+} // namespace to::index

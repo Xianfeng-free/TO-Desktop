@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

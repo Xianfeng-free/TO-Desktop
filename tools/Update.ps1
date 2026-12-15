@@ -216,7 +216,7 @@ function Move-SingleFile(
 
 # What settings wrote to its crash log since $Since (its exception's first line), for the message.
 function Get-CrashCause([datetime]$Since) {
-    $log = Join-Path $env:LOCALAPPDATA 'Atrium\logs\settings.log'
+    $log = Join-Path $env:LOCALAPPDATA 'TO\logs\settings.log'
     try {
         if (!(Test-Path -LiteralPath $log) -or (Get-Item -LiteralPath $log).LastWriteTime -lt $Since) { return '' }
         $last = Get-Content -LiteralPath $log -Tail 60 -Encoding UTF8 |
@@ -239,7 +239,7 @@ function Test-AppControlBlock([string]$Message) {
 }
 
 function Start-Verified([string]$Executable, [string]$Kind, [string]$Arguments) {
-    $eventName = "Local\Atrium.Update.$Kind.$suffix"
+    $eventName = "Local\TO.Update.$Kind.$suffix"
     $ready = New-Object System.Threading.EventWaitHandle($false, [Threading.EventResetMode]::ManualReset, $eventName)
     try {
         $startedAt = (Get-Date).AddSeconds(-1)
@@ -250,7 +250,7 @@ function Start-Verified([string]$Executable, [string]$Kind, [string]$Arguments) 
             if (!(Test-AppControlBlock $_.Exception.Message)) { throw }
             # The release is not code-signed; each version's new files have no reputation yet.
             throw ("Windows 应用程序控制阻止了新版 $Kind 运行，已保留旧版本。新版文件没有代码签名，可能被智能应用控制或单位的应用控制策略拦截：" +
-                   "可在 Windows 安全中心 › 应用和浏览器控制 › 智能应用控制中查看；单位电脑请联系管理员放行 Atrium 所在目录。（$($_.Exception.Message.Trim())）")
+                   "可在 Windows 安全中心 › 应用和浏览器控制 › 智能应用控制中查看；单位电脑请联系管理员放行 TO 所在目录。（$($_.Exception.Message.Trim())）")
         }
         $started.Add($process)
         $until = [DateTime]::UtcNow.AddSeconds($StartupTimeoutSeconds)
@@ -316,16 +316,16 @@ function Stop-InstallProcesses([int]$WaitMilliseconds, [System.Diagnostics.Proce
 }
 
 # 增强搜索: the service runs its own copy in Program Files, so a newer one in the package is put there
-# (AtriumIndexer --install upgrades in place, one administrator prompt). Declined or failed, the update
+# (TOIndexer --install upgrades in place, one administrator prompt). Declined or failed, the update
 # stands: the old service keeps answering, and the settings offer the update again.
 function Update-SearchService {
     param(
         [string]$Root,
-        [string]$InstalledPath = (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Atrium\Indexer\AtriumIndexer.exe')
+        [string]$InstalledPath = (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'TO\Indexer\TOIndexer.exe')
     )
     try {
-        if (-not (Get-Service -Name 'AtriumIndexer' -ErrorAction SilentlyContinue)) { return }
-        $bundled = Join-Path $Root 'AtriumIndexer.exe'
+        if (-not (Get-Service -Name 'TOIndexer' -ErrorAction SilentlyContinue)) { return }
+        $bundled = Join-Path $Root 'TOIndexer.exe'
         if (!(Test-Path -LiteralPath $bundled)) { return }
         $new = [Diagnostics.FileVersionInfo]::GetVersionInfo($bundled).FilePrivatePart
         $old = if (Test-Path -LiteralPath $InstalledPath) { [Diagnostics.FileVersionInfo]::GetVersionInfo($InstalledPath).FilePrivatePart } else { 0 }
@@ -397,7 +397,7 @@ try {
     Assert-TemporaryPath $incoming
     Assert-TemporaryPath $backup
     $cacheHash = Get-StringSha256Prefix ($cache.ToUpperInvariant())
-    $cacheResultMutex = New-Object System.Threading.Mutex($false, "Local\Atrium.Update.Result.$cacheHash")
+    $cacheResultMutex = New-Object System.Threading.Mutex($false, "Local\TO.Update.Result.$cacheHash")
     try {
         $cacheResultMutexAcquired = $cacheResultMutex.WaitOne(0)
     } catch [System.Threading.AbandonedMutexException] {
@@ -405,7 +405,7 @@ try {
     }
     if (!$cacheResultMutexAcquired) { throw '当前安装目录正在执行另一项更新或卸载，请等待其完成后重试。' }
     $installHash = Get-StringSha256Prefix ($install.ToUpperInvariant())
-    $installMutex = New-Object System.Threading.Mutex($false, "Local\Atrium.Update.Install.$installHash")
+    $installMutex = New-Object System.Threading.Mutex($false, "Local\TO.Update.Install.$installHash")
     try {
         $installMutexAcquired = $installMutex.WaitOne(0)
     } catch [System.Threading.AbandonedMutexException] {
@@ -413,8 +413,8 @@ try {
     }
     if (!$installMutexAcquired) { throw '当前安装目录正在执行另一项更新或卸载，请等待其完成后重试。' }
     foreach ($root in @($install, $package)) {
-        if (!(Test-Path -LiteralPath (Join-Path $root 'Atrium.exe')) -or
-            !(Test-Path -LiteralPath (Join-Path $root 'Settings\Atrium.Settings.exe'))) { throw '找不到完整的 Atrium 程序文件。' }
+        if (!(Test-Path -LiteralPath (Join-Path $root 'TO.exe')) -or
+            !(Test-Path -LiteralPath (Join-Path $root 'Settings\TO.Settings.exe'))) { throw '找不到完整的 TO 程序文件。' }
     }
     $newFiles = Read-PackageManifest $package '新安装包' -VerifyHashes
     $oldManifestPath = Join-Path $install 'package-manifest.json'
@@ -484,12 +484,12 @@ try {
     }
     $settingsProcess = Get-Process -Id $WaitForProcessId -ErrorAction SilentlyContinue
     if ($settingsProcess -and !$settingsProcess.WaitForExit(30000)) { throw '设置中心尚未退出，更新未安装。' }
-    $coreExe = Join-Path $install 'Atrium.exe'
+    $coreExe = Join-Path $install 'TO.exe'
     $coreRunning = @(Get-InstallProcesses | Where-Object { $_.Path -and [string]::Equals($_.Path, $coreExe, [StringComparison]::OrdinalIgnoreCase) })
     if ($StartCore -eq '1' -or $coreRunning.Count -gt 0) {
         $quit = Start-Process -FilePath $coreExe -ArgumentList '--exit' -WorkingDirectory $workingDirectory -WindowStyle Hidden -PassThru
         try {
-            if (!$quit.WaitForExit(15000) -or $quit.ExitCode -ne 0) { throw 'Atrium 尚未正常退出，更新未安装。' }
+            if (!$quit.WaitForExit(15000) -or $quit.ExitCode -ne 0) { throw 'TO 尚未正常退出，更新未安装。' }
         } finally { $quit.Dispose() }
         $coreStopped = $true
     }
@@ -529,9 +529,9 @@ try {
         Move-SingleFile (Join-Path $incoming $rel) $target
         $placed.Add($rel)
     }
-    if ($StartCore -eq '1') { Start-Verified (Join-Path $install 'Atrium.exe') 'Core' '' }
+    if ($StartCore -eq '1') { Start-Verified (Join-Path $install 'TO.exe') 'Core' '' }
     $settingsArguments = if ($StartCore -eq '1') { '--page about --require-core-ready' } else { '--page about' }
-    Start-Verified (Join-Path $install 'Settings\Atrium.Settings.exe') 'Settings' $settingsArguments
+    Start-Verified (Join-Path $install 'Settings\TO.Settings.exe') 'Settings' $settingsArguments
     foreach ($process in $started) {
         if ($process.HasExited) { throw '新版程序在启动确认期间退出。' }
     }
@@ -556,7 +556,7 @@ try {
         $rollbackErrors = New-Object 'System.Collections.Generic.List[string]'
         if ($incomingStarted) {
             try {
-                $newCore = Join-Path $install 'Atrium.exe'
+                $newCore = Join-Path $install 'TO.exe'
                 if ($StartCore -eq '1' -and (Test-Path -LiteralPath $newCore)) {
                     $quit = Start-Process -FilePath $newCore -ArgumentList '--exit' -WorkingDirectory $workingDirectory -WindowStyle Hidden -PassThru
                     try { [void]$quit.WaitForExit(8000) } finally { $quit.Dispose() }
@@ -602,13 +602,13 @@ try {
         Remove-ConfirmedTempDirectories
     }
     if ($installMutexAcquired -and !$confirmed -and (!$backupStarted -or $restored)) {
-        $restoredCore = Join-Path $install 'Atrium.exe'; $backupCore = Join-Path $backup 'Atrium.exe'
+        $restoredCore = Join-Path $install 'TO.exe'; $backupCore = Join-Path $backup 'TO.exe'
         if ($coreStopped -and $StartCore -eq '1' -and (Test-Path -LiteralPath $restoredCore) -and !(Test-Path -LiteralPath $backupCore)) {
             try { Start-Process -FilePath $restoredCore -WorkingDirectory $workingDirectory -WindowStyle Hidden } catch { Write-Warning $_.Exception.Message }
         }
-        $restoredSettings = Join-Path $install 'Settings\Atrium.Settings.exe'
-        $backupSettings = Join-Path $backup 'Settings\Atrium.Settings.exe'
-        $backupSettingsDll = Join-Path $backup 'Settings\Atrium.Settings.dll'
+        $restoredSettings = Join-Path $install 'Settings\TO.Settings.exe'
+        $backupSettings = Join-Path $backup 'Settings\TO.Settings.exe'
+        $backupSettingsDll = Join-Path $backup 'Settings\TO.Settings.dll'
         if ((Test-Path -LiteralPath $restoredSettings) -and !(Test-Path -LiteralPath $backupSettings) -and !(Test-Path -LiteralPath $backupSettingsDll)) {
             try { Start-Process -FilePath $restoredSettings -ArgumentList '--page about' -WorkingDirectory $workingDirectory -WindowStyle Hidden }
             catch { Write-Warning $_.Exception.Message }

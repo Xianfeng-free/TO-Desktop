@@ -13,7 +13,7 @@ namespace ABI::Windows::Graphics::Capture { // NOLINT(readability-identifier-nam
 struct IDirect3D11CaptureFrame;
 }
 
-namespace atrium {
+namespace to {
 
 struct CapturedWindowFrame {
     int width = 0;
@@ -43,4 +43,4 @@ private:
     Microsoft::WRL::ComPtr<ABI::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice> wgdDevice_;
 };
 
-} // namespace atrium
+} // namespace to

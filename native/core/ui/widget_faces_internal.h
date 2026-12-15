@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 // What the weather's symbols are drawn over: light ink (clear glass, a sky), dark ink (bright
 // glass: grey clouds, a gold moon), or the dimmed glass, where everything is white.
@@ -41,4 +41,4 @@ void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& 
                     std::vector<WidgetHit>& hits);
 std::pair<uint32_t, uint32_t> WeatherSkyFace(const Weather& w);
 
-} // namespace atrium
+} // namespace to

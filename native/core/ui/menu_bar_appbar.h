@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 inline bool ConfirmAppBarRemoval(bool delivered, UINT_PTR out, HWND currentTray, DWORD currentPid, HWND regTray, DWORD regPid)
 {
@@ -228,4 +228,4 @@ private:
     RECT want_{};
 };
 
-} // namespace atrium
+} // namespace to

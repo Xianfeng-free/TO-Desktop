@@ -42,7 +42,7 @@
 #include <cmath>
 #include <tuple>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -172,7 +172,7 @@ void HandleWinKeyMessage(WPARAM w)
     } else {
         HWND fg = GetForegroundWindow();
         if (IsSystemStartMenuWindow(fg)) {
-            Log(L"winkey: system start menu is foreground; not opening Atrium start");
+            Log(L"winkey: system start menu is foreground; not opening TO start");
             return;
         }
         g_app.activeBar = bar;
@@ -513,8 +513,8 @@ void HandleTrayIconsMessage(HWND h, WPARAM w)
         if (g_app.notes && (!lastTrayNotice || now - lastTrayNotice >= 30000)) {
             lastTrayNotice = now;
             Notice notice;
-            notice.source = L"atrium";
-            notice.app = L"Atrium";
+            notice.source = L"to";
+            notice.app = L"TO";
             notice.countUnread = false;
             notice.title = Tr(w == 2 ? L"Use the Windows notification area" : L"Windows notification area is unavailable");
             notice.body = Tr(w == 2 ? L"Select the icon in the Windows hidden icons panel." :
@@ -608,7 +608,7 @@ void HandleUsbMessage()
     }
     Notice notice;
     notice.source = L"usb";
-    notice.app = L"Atrium";
+    notice.app = L"TO";
     const std::wstring list = JoinNames(names);
     if (ejected) {
         notice.title = Tr(L"Safe to remove hardware");
@@ -749,7 +749,7 @@ void HandleSettingChangeMessage(WPARAM w)
 
 void HandleCloseMessage(HWND h)
 {
-    // Stop display-change re-registration and release Atrium's AppBars before restoring the
+    // Stop display-change re-registration and release TO's AppBars before restoring the
     // Windows taskbar so Explorer never sees both reservations stacked (#449).
     g_app.displaysReady = false;
     ReleaseAllAppBars();
@@ -925,13 +925,13 @@ bool HandleUiAndStatusMessage(HWND h, UINT m, WPARAM w, LPARAM l, LRESULT& resul
         return true;
     case WM_STATUS: HandleStatusMessage(l); return true;
     case WM_TRAY_ICONS: HandleTrayIconsMessage(h, w); return true;
-    case WM_ATRIUM_ADD_WIDGET: result = HandleAddWidgetMessage(w, l); return true;
-    case WM_ATRIUM_PICK_APPS: PickAppsForSettings(uint64_t(w), PickPurpose(l)); return true;
-    case WM_ATRIUM_SETTINGS: ApplySettings(g_app.server->Current()); return true;
-    case WM_ATRIUM_SERVER_READY: TrySignalReadyEvent(h); return true;
-    case WM_ATRIUM_AGENT_DRAG_OVER: HandleAgentDragOverMessage(w); return true;
-    case WM_ATRIUM_AGENT_DRAG_LEAVE: HandleAgentDragLeaveMessage(); return true;
-    case WM_ATRIUM_AGENT_DROP_FILES: HandleAgentDropFilesMessage(l); return true;
+    case WM_TO_ADD_WIDGET: result = HandleAddWidgetMessage(w, l); return true;
+    case WM_TO_PICK_APPS: PickAppsForSettings(uint64_t(w), PickPurpose(l)); return true;
+    case WM_TO_SETTINGS: ApplySettings(g_app.server->Current()); return true;
+    case WM_TO_SERVER_READY: TrySignalReadyEvent(h); return true;
+    case WM_TO_AGENT_DRAG_OVER: HandleAgentDragOverMessage(w); return true;
+    case WM_TO_AGENT_DRAG_LEAVE: HandleAgentDragLeaveMessage(); return true;
+    case WM_TO_AGENT_DROP_FILES: HandleAgentDropFilesMessage(l); return true;
     case WM_LISTENER_ACCESS: ApplyShellSettings(g_app.displaySettings); return true;
     case WM_GAME_WATCH: SyncGamePause(); return true;
     case WM_JUMP_LIST_READY: HandleAppMenuJumpListReady(l); return true;
@@ -972,4 +972,4 @@ bool HandleSystemAndLifecycleMessage(HWND h, UINT m, WPARAM w, LPARAM l, LRESULT
     }
 }
 
-} // namespace atrium
+} // namespace to

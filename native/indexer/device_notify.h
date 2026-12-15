@@ -7,7 +7,7 @@
 #include <functional>
 #include <memory>
 
-namespace atrium::index {
+namespace to::index {
 
 // Watches GUID_DEVINTERFACE_VOLUME arrival and removal events without requiring a window or service handle.
 class VolumeInterfaceWatch {
@@ -59,4 +59,4 @@ private:
     void* regHandle_ = nullptr;
 };
 
-} // namespace atrium::index
+} // namespace to::index

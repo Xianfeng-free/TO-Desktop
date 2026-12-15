@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -470,4 +470,4 @@ void Bar::GuardStacking(const wchar_t* why)
     }
 }
 
-} // namespace atrium
+} // namespace to

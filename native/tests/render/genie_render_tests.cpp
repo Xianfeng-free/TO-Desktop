@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium::render_test {
+namespace to::render_test {
 
 namespace {
 
@@ -385,4 +385,4 @@ TEST(GenieRenderTest, MidLayerIntegrationWithOffscreenGlass)
     EXPECT_TRUE(overlayPx.a == 255 && overlayPx.b > 200 && overlayPx.g > 200 && overlayPx.r < 30);
 }
 
-} // namespace atrium::render_test
+} // namespace to::render_test

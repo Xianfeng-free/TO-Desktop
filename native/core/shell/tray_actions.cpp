@@ -24,11 +24,11 @@
 #include <map>
 #include <set>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
-std::atomic<DWORD> g_syntheticInput{0}; // GetLastInputInfo time of the last pointer click Atrium sent
+std::atomic<DWORD> g_syntheticInput{0}; // GetLastInputInfo time of the last pointer click TO sent
 static_assert(tray::kProviderTimeout == int32_t(UIA_E_TIMEOUT));
 
 std::vector<int> RuntimeId(IUIAutomationElement* element)
@@ -488,13 +488,13 @@ struct TrayPointerDesktop {
         if (!tray::RightClickInputs(p, desktop, input))
             return false;
         for (INPUT& item : input)
-            item.mi.dwExtraInfo = kAtriumSyntheticKey;
+            item.mi.dwExtraInfo = kTOSyntheticKey;
         const UINT sent = SendInput(UINT(input.size()), input.data(), sizeof(INPUT));
         if (sent == 2) {
             INPUT release{};
             release.type = INPUT_MOUSE;
             release.mi.dwFlags = MOUSEEVENTF_RIGHTUP;
-            release.mi.dwExtraInfo = kAtriumSyntheticKey;
+            release.mi.dwExtraInfo = kTOSyntheticKey;
             SendInput(1, &release, sizeof(INPUT));
         }
         LASTINPUTINFO last{sizeof(last)};
@@ -935,4 +935,4 @@ void TrayModel::RunClickJob(IUIAutomation* uia, const Job& job, const tray::Shel
     PostMessageW(notify_, msg_, observed ? 1 : shown ? 2 : 3, 0);
 }
 
-} // namespace atrium
+} // namespace to

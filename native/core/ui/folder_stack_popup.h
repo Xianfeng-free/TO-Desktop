@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class FolderStackPopup {
 public:
@@ -79,4 +79,4 @@ private:
     D2D1_RECT_F emptyButton_{};
 };
 
-} // namespace atrium
+} // namespace to

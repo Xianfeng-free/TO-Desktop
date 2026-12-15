@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 struct DirWalkOptions {
     bool backgroundIoPriority = true;
@@ -73,4 +73,4 @@ void RunDirectoryWatchLoop(std::wstring_view rootPath, DirectoryIndex& index, st
                            const std::function<void()>& onMutated = {}, const std::function<void(bool queryRemove, bool failed)>& onDeviceEvent = {},
                            HANDLE watchReadyEvent = nullptr);
 
-} // namespace atrium::index
+} // namespace to::index

@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -471,4 +471,4 @@ void StartMenu::PaintPower(Canvas& c, const Theme& t)
     c.EndGroup();
 }
 
-} // namespace atrium
+} // namespace to

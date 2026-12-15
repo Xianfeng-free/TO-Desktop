@@ -9,7 +9,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 class QueryWorkerPool {
 public:
@@ -167,4 +167,4 @@ private:
     bool stop_ = false;
 };
 
-} // namespace atrium::index
+} // namespace to::index

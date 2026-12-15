@@ -17,7 +17,7 @@
 namespace wgc = winrt::Windows::Graphics::Capture;
 namespace wgd = winrt::Windows::Graphics::DirectX;
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -558,4 +558,4 @@ void DesktopBackdrop::ReclaimRetired()
     });
 }
 
-} // namespace atrium
+} // namespace to

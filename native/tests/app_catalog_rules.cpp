@@ -11,59 +11,59 @@ namespace {
 
 TEST(AppCatalogRulesTest, WordBoundaryFilters)
 {
-    const atrium::CatalogApp goodHelper{L"Quick Helper", L"C:\\Programs\\QuickHelper.lnk", L"", L"C:\\Program Files\\QuickHelper\\helper.exe", L"", 0, false};
-    EXPECT_TRUE(atrium::AppCatalog::IsLaunchable(goodHelper)) << "English app containing 'Helper' must stay launchable";
+    const to::CatalogApp goodHelper{L"Quick Helper", L"C:\\Programs\\QuickHelper.lnk", L"", L"C:\\Program Files\\QuickHelper\\helper.exe", L"", 0, false};
+    EXPECT_TRUE(to::AppCatalog::IsLaunchable(goodHelper)) << "English app containing 'Helper' must stay launchable";
 
-    const atrium::CatalogApp genuineHelp{L"Foo Help", L"C:\\Programs\\FooHelp.lnk", L"", L"C:\\Program Files\\Foo\\foo.exe", L"", 0, false};
-    EXPECT_FALSE(atrium::AppCatalog::IsLaunchable(genuineHelp)) << "genuine Help shortcut must still be excluded";
+    const to::CatalogApp genuineHelp{L"Foo Help", L"C:\\Programs\\FooHelp.lnk", L"", L"C:\\Program Files\\Foo\\foo.exe", L"", 0, false};
+    EXPECT_FALSE(to::AppCatalog::IsLaunchable(genuineHelp)) << "genuine Help shortcut must still be excluded";
 
-    const atrium::CatalogApp readMe{L"Read Me", L"C:\\Programs\\ReadMe.lnk", L"", L"C:\\Program Files\\Foo\\foo.exe", L"", 0, false};
-    EXPECT_FALSE(atrium::AppCatalog::IsLaunchable(readMe)) << "'Read Me' shortcut must still be excluded";
+    const to::CatalogApp readMe{L"Read Me", L"C:\\Programs\\ReadMe.lnk", L"", L"C:\\Program Files\\Foo\\foo.exe", L"", 0, false};
+    EXPECT_FALSE(to::AppCatalog::IsLaunchable(readMe)) << "'Read Me' shortcut must still be excluded";
 
-    EXPECT_FALSE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"C:\\Program Files\\JetBrains\\IntelliJ IDEA")))
+    EXPECT_FALSE(to::CatalogByMaker(to::FoldCatalogText(L"C:\\Program Files\\JetBrains\\IntelliJ IDEA")))
         << "maker word boundary must not match 'intel' inside 'IntelliJ'";
-    EXPECT_FALSE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"3D Modeller Studio"))) << "maker word boundary must not match 'dell' inside 'Modeller'";
-    EXPECT_TRUE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"Intel Graphics Command Center"))) << "maker word boundary must match standalone 'Intel'";
-    EXPECT_TRUE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"Dell SupportAssist"))) << "maker word boundary must match standalone 'Dell'";
-    EXPECT_TRUE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"ASUSTeK Computer Inc."))) << "maker word boundary must match ASUSTeK";
-    EXPECT_TRUE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"Advanced Micro Devices, Inc."))) << "maker word boundary must match AMD";
-    EXPECT_FALSE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"PHPStorm"))) << "maker 'hp' must not match inside 'PHPStorm'";
-    EXPECT_FALSE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"MSIX Packaging Tool"))) << "maker 'msi' must not match inside 'MSIX'";
-    EXPECT_FALSE(atrium::CatalogByMaker(atrium::FoldCatalogText(L"Lambda Studio"))) << "maker 'amd' must not match inside 'Lambda'";
+    EXPECT_FALSE(to::CatalogByMaker(to::FoldCatalogText(L"3D Modeller Studio"))) << "maker word boundary must not match 'dell' inside 'Modeller'";
+    EXPECT_TRUE(to::CatalogByMaker(to::FoldCatalogText(L"Intel Graphics Command Center"))) << "maker word boundary must match standalone 'Intel'";
+    EXPECT_TRUE(to::CatalogByMaker(to::FoldCatalogText(L"Dell SupportAssist"))) << "maker word boundary must match standalone 'Dell'";
+    EXPECT_TRUE(to::CatalogByMaker(to::FoldCatalogText(L"ASUSTeK Computer Inc."))) << "maker word boundary must match ASUSTeK";
+    EXPECT_TRUE(to::CatalogByMaker(to::FoldCatalogText(L"Advanced Micro Devices, Inc."))) << "maker word boundary must match AMD";
+    EXPECT_FALSE(to::CatalogByMaker(to::FoldCatalogText(L"PHPStorm"))) << "maker 'hp' must not match inside 'PHPStorm'";
+    EXPECT_FALSE(to::CatalogByMaker(to::FoldCatalogText(L"MSIX Packaging Tool"))) << "maker 'msi' must not match inside 'MSIX'";
+    EXPECT_FALSE(to::CatalogByMaker(to::FoldCatalogText(L"Lambda Studio"))) << "maker 'amd' must not match inside 'Lambda'";
 
-    const atrium::CatalogApp batApp{L"WNG Script", L"C:\\Start\\WNG.lnk", L"", L"C:\\Program Files\\ZTE\\WNG\\start.bat", L"", 0, false};
-    const atrium::CatalogApp jarApp{L"Java Tool", L"C:\\Start\\JavaTool.lnk", L"", L"C:\\Tools\\tool.jar", L"", 0, false};
-    const atrium::CatalogApp clickOnce{L"ClickOnce App", L"C:\\Start\\App.appref-ms", L"", L"C:\\Start\\App.appref-ms", L"", 0, false};
-    EXPECT_TRUE(atrium::AppCatalog::IsLaunchable(batApp) && atrium::AppCatalog::IsLaunchable(jarApp) && atrium::AppCatalog::IsLaunchable(clickOnce))
+    const to::CatalogApp batApp{L"WNG Script", L"C:\\Start\\WNG.lnk", L"", L"C:\\Program Files\\ZTE\\WNG\\start.bat", L"", 0, false};
+    const to::CatalogApp jarApp{L"Java Tool", L"C:\\Start\\JavaTool.lnk", L"", L"C:\\Tools\\tool.jar", L"", 0, false};
+    const to::CatalogApp clickOnce{L"ClickOnce App", L"C:\\Start\\App.appref-ms", L"", L"C:\\Start\\App.appref-ms", L"", 0, false};
+    EXPECT_TRUE(to::AppCatalog::IsLaunchable(batApp) && to::AppCatalog::IsLaunchable(jarApp) && to::AppCatalog::IsLaunchable(clickOnce))
         << "script, jar, and ClickOnce app shortcuts stay launchable";
 
-    EXPECT_TRUE(atrium::IsStartupStartFolder(L"startup") && atrium::IsStartupStartFolder(L"启动")) << "Startup folder detected separately";
-    EXPECT_FALSE(atrium::IsSystemStartFolder(L"startup")) << "Startup folder must not mark user apps as system apps";
-    EXPECT_TRUE(atrium::IsSystemStartFolder(L"windows accessories") && atrium::IsSystemStartFolder(L"windows 管理工具") &&
-                atrium::IsToolStartFolder(L"microsoft office 工具"))
+    EXPECT_TRUE(to::IsStartupStartFolder(L"startup") && to::IsStartupStartFolder(L"启动")) << "Startup folder detected separately";
+    EXPECT_FALSE(to::IsSystemStartFolder(L"startup")) << "Startup folder must not mark user apps as system apps";
+    EXPECT_TRUE(to::IsSystemStartFolder(L"windows accessories") && to::IsSystemStartFolder(L"windows 管理工具") &&
+                to::IsToolStartFolder(L"microsoft office 工具"))
         << "Windows and Office localized utility folders stay in system folder sets";
 
-    EXPECT_TRUE(atrium::IsVisualStudioInstallerApp(L"microsoft.visualstudio.installer", L"") &&
-                atrium::IsVisualStudioInstallerApp(L"custom.id", L"c:\\program files (x86)\\microsoft visual studio\\installer\\setup.exe") &&
-                !atrium::IsVisualStudioInstallerApp(L"devenv", L"c:\\program files\\microsoft visual studio\\2022\\common7\\ide\\devenv.exe"))
+    EXPECT_TRUE(to::IsVisualStudioInstallerApp(L"microsoft.visualstudio.installer", L"") &&
+                to::IsVisualStudioInstallerApp(L"custom.id", L"c:\\program files (x86)\\microsoft visual studio\\installer\\setup.exe") &&
+                !to::IsVisualStudioInstallerApp(L"devenv", L"c:\\program files\\microsoft visual studio\\2022\\common7\\ide\\devenv.exe"))
         << "Visual Studio Installer routes to system apps without catching Visual Studio IDE";
 
-    EXPECT_TRUE(atrium::IsBuiltInMicrosoftApp(L"microsoft.windowsnotepad_8wekyb3d8bbwe!app", L"") &&
-                atrium::IsBuiltInMicrosoftApp(L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", L"") &&
-                atrium::IsBuiltInMicrosoftApp(L"msedge", L"") && atrium::IsBuiltInMicrosoftApp(L"custom", L"microsoft.skydrive.desktop") &&
-                !atrium::IsBuiltInMicrosoftApp(L"microsoft.office.winword.exe.15", L"") && !atrium::IsBuiltInMicrosoftApp(L"chrome", L""))
+    EXPECT_TRUE(to::IsBuiltInMicrosoftApp(L"microsoft.windowsnotepad_8wekyb3d8bbwe!app", L"") &&
+                to::IsBuiltInMicrosoftApp(L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", L"") &&
+                to::IsBuiltInMicrosoftApp(L"msedge", L"") && to::IsBuiltInMicrosoftApp(L"custom", L"microsoft.skydrive.desktop") &&
+                !to::IsBuiltInMicrosoftApp(L"microsoft.office.winword.exe.15", L"") && !to::IsBuiltInMicrosoftApp(L"chrome", L""))
         << "built-in Microsoft utility/inbox apps group separately from third-party and Office desktop apps";
 }
 
 TEST(AppCatalogRulesTest, StartMenuShortcutMergeAndDedup)
 {
-    std::vector<atrium::CatalogApp> apps{
+    std::vector<to::CatalogApp> apps{
         {L"Browser App A", L"MSEdge", L"MSEdge", L"C:\\Program Files\\Edge\\msedge.exe", L"--app-id=aaa", 0, false},
         {L"Existing Tool", L"C:\\Existing\\Tool.lnk", L"", L"C:\\Program Files\\Tool\\tool.exe", L"", 0, false},
         {L"Chat WebApp", L"C:\\Start\\ChatWeb.lnk", L"", L"C:\\Program Files\\Chrome\\chrome.exe", L"--app-id=chat --source-shortcut-location=start-menu", 0,
          false},
     };
-    const std::vector<atrium::CatalogApp> shortcuts{
+    const std::vector<to::CatalogApp> shortcuts{
         // Missing electron app from Start Menu Programs -> should be merged.
         {L"lx-music-desktop", L"C:\\Start\\lx-music-desktop.lnk", L"org.lxmusic.desktop", L"C:\\Users\\u\\AppData\\Local\\Programs\\lx-music\\lx-music.exe",
          L"", 100, false},
@@ -80,7 +80,7 @@ TEST(AppCatalogRulesTest, StartMenuShortcutMergeAndDedup)
         {L"Product Help", L"C:\\Start\\Help.lnk", L"", L"C:\\Program Files\\Tool\\help.exe", L"", 100, false},
     };
 
-    const bool added = atrium::MergeStartMenuShortcuts(apps, shortcuts, &atrium::AppCatalog::IsLaunchable);
+    const bool added = to::MergeStartMenuShortcuts(apps, shortcuts, &to::AppCatalog::IsLaunchable);
     EXPECT_TRUE(added) << "MergeStartMenuShortcuts must report added shortcuts";
     ASSERT_EQ(apps.size(), 5u) << "expected 2 merged entries (lx-music-desktop + Browser App B), total 5";
     EXPECT_EQ(apps[3].name, L"lx-music-desktop") << "merged entries must preserve display names and distinct args";
@@ -90,98 +90,98 @@ TEST(AppCatalogRulesTest, StartMenuShortcutMergeAndDedup)
 TEST(AppCatalogRulesTest, PinIdentityAndEmbeddedIcons)
 {
     // #156: AppCatalog::PinFor preserves aumid alongside desktop exe target/args.
-    const atrium::CatalogApp hybridApp{L"Hybrid App", L"Contoso.Hybrid_8wekyb3d8bbwe!App", L"Contoso.Hybrid_8wekyb3d8bbwe!App",
+    const to::CatalogApp hybridApp{L"Hybrid App", L"Contoso.Hybrid_8wekyb3d8bbwe!App", L"Contoso.Hybrid_8wekyb3d8bbwe!App",
                                        L"C:\\Program Files\\Contoso\\hybrid.exe", L"--mode=dock"};
-    const atrium::PinnedApp hybridPin = atrium::AppCatalog::PinFor(hybridApp);
+    const to::PinnedApp hybridPin = to::AppCatalog::PinFor(hybridApp);
     EXPECT_TRUE(hybridPin.name == L"Hybrid App" && hybridPin.path == L"C:\\Program Files\\Contoso\\hybrid.exe" && hybridPin.args == L"--mode=dock" &&
                 hybridPin.aumid == L"Contoso.Hybrid_8wekyb3d8bbwe!App")
         << "#156: AppCatalog::PinFor preserves aumid with exe target";
 
-    const atrium::CatalogApp inferredAumid{L"Store Hybrid", L"Vendor.Pkg_1234!App", L"", L"C:\\Program Files\\Vendor\\app.exe", L""};
-    const atrium::PinnedApp inferredPin = atrium::AppCatalog::PinFor(inferredAumid);
+    const to::CatalogApp inferredAumid{L"Store Hybrid", L"Vendor.Pkg_1234!App", L"", L"C:\\Program Files\\Vendor\\app.exe", L""};
+    const to::PinnedApp inferredPin = to::AppCatalog::PinFor(inferredAumid);
     EXPECT_TRUE(inferredPin.path == L"C:\\Program Files\\Vendor\\app.exe" && inferredPin.aumid == L"Vendor.Pkg_1234!App")
         << "#156: AppCatalog::PinFor keeps AppsFolder AUMID when app.aumid is empty";
 
-    const atrium::CatalogApp desktopOnly{L"Tool", L"C:\\Start\\Tool.lnk", L"", L"C:\\Tools\\tool.exe", L""};
-    const atrium::PinnedApp desktopPin = atrium::AppCatalog::PinFor(desktopOnly);
+    const to::CatalogApp desktopOnly{L"Tool", L"C:\\Start\\Tool.lnk", L"", L"C:\\Tools\\tool.exe", L""};
+    const to::PinnedApp desktopPin = to::AppCatalog::PinFor(desktopOnly);
     EXPECT_TRUE(desktopPin.path == L"C:\\Tools\\tool.exe" && desktopPin.aumid.empty())
         << "#156: AppCatalog::PinFor leaves aumid empty for plain desktop shortcut";
 
-    const atrium::CatalogApp packagedOnly{L"Settings", L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", L"", L"", L""};
-    const atrium::PinnedApp packagedPin = atrium::AppCatalog::PinFor(packagedOnly);
+    const to::CatalogApp packagedOnly{L"Settings", L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", L"", L"", L""};
+    const to::PinnedApp packagedPin = to::AppCatalog::PinFor(packagedOnly);
     EXPECT_TRUE(packagedPin.path.empty() && packagedPin.aumid == L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel")
         << "#156: AppCatalog::PinFor pins packaged app by AUMID";
 
     // ResolveTaskPin preserves AUMID-first key and path target.
-    const atrium::detail::TaskPin resolvedHybrid = atrium::detail::ResolveTaskPin(hybridPin);
+    const to::detail::TaskPin resolvedHybrid = to::detail::ResolveTaskPin(hybridPin);
     EXPECT_TRUE(resolvedHybrid.aumid == L"Contoso.Hybrid_8wekyb3d8bbwe!App" && resolvedHybrid.key == L"contoso.hybrid_8wekyb3d8bbwe!app" &&
                 resolvedHybrid.target == L"c:\\program files\\contoso\\hybrid.exe")
         << "#156: ResolveTaskPin resolves hybrid pin key from preserved aumid";
 
-    const atrium::detail::TaskPin resolvedWeb = atrium::detail::ResolveTaskPin(atrium::PinnedApp{L"Web", L"C:\\Edge\\msedge.exe", L"--app-id=abc", L""});
+    const to::detail::TaskPin resolvedWeb = to::detail::ResolveTaskPin(to::PinnedApp{L"Web", L"C:\\Edge\\msedge.exe", L"--app-id=abc", L""});
     EXPECT_TRUE(resolvedWeb.specific && resolvedWeb.key == L"c:\\edge\\msedge.exe") << "#156: ResolveTaskPin marks --app-id pin as specific";
 
     // HasEmbeddedExeIcon handles empty/missing paths and expands %SystemRoot%.
-    EXPECT_FALSE(atrium::HasEmbeddedExeIcon(L"")) << "HasEmbeddedExeIcon rejects empty path";
-    EXPECT_FALSE(atrium::HasEmbeddedExeIcon(L"C:\\NonExistent\\missing_binary_12345.exe")) << "HasEmbeddedExeIcon rejects missing path";
-    EXPECT_TRUE(atrium::HasEmbeddedExeIcon(L"%SystemRoot%\\explorer.exe")) << "HasEmbeddedExeIcon finds embedded icons in explorer.exe";
+    EXPECT_FALSE(to::HasEmbeddedExeIcon(L"")) << "HasEmbeddedExeIcon rejects empty path";
+    EXPECT_FALSE(to::HasEmbeddedExeIcon(L"C:\\NonExistent\\missing_binary_12345.exe")) << "HasEmbeddedExeIcon rejects missing path";
+    EXPECT_TRUE(to::HasEmbeddedExeIcon(L"%SystemRoot%\\explorer.exe")) << "HasEmbeddedExeIcon finds embedded icons in explorer.exe";
 }
 
 TEST(AppCatalogRulesTest, LaunchWorkingDirectorySpec)
 {
-    EXPECT_EQ(atrium::CatalogParentDir(L"E:\\ComfyUI-aki-v3\\launcher.exe"), L"E:\\ComfyUI-aki-v3")
+    EXPECT_EQ(to::CatalogParentDir(L"E:\\ComfyUI-aki-v3\\launcher.exe"), L"E:\\ComfyUI-aki-v3")
         << "#247: CatalogParentDir extracts folder from drive exe path";
-    EXPECT_EQ(atrium::CatalogParentDir(L"C:\\launcher.exe"), L"C:\\") << "#247: CatalogParentDir preserves drive root trailing backslash";
+    EXPECT_EQ(to::CatalogParentDir(L"C:\\launcher.exe"), L"C:\\") << "#247: CatalogParentDir preserves drive root trailing backslash";
 
-    const atrium::CatalogApp portableExe{L"Launcher", L"E:\\ComfyUI-aki-v3\\launcher.exe", L"", L"E:\\ComfyUI-aki-v3\\launcher.exe", L"--fast"};
-    const atrium::CatalogLaunchSpec exeSpec = atrium::BuildCatalogLaunchSpec(portableExe);
+    const to::CatalogApp portableExe{L"Launcher", L"E:\\ComfyUI-aki-v3\\launcher.exe", L"", L"E:\\ComfyUI-aki-v3\\launcher.exe", L"--fast"};
+    const to::CatalogLaunchSpec exeSpec = to::BuildCatalogLaunchSpec(portableExe);
     EXPECT_TRUE(exeSpec.isExecutable && exeSpec.target == L"E:\\ComfyUI-aki-v3\\launcher.exe" && exeSpec.parameters == L"--fast" &&
                 exeSpec.workingDirectory == L"E:\\ComfyUI-aki-v3")
         << "#247: AppsFolder portable exe defaults workingDirectory to its containing folder";
 
-    atrium::CatalogApp customDirExe = portableExe;
+    to::CatalogApp customDirExe = portableExe;
     customDirExe.workDir = L"E:\\ComfyUI-aki-v3\\runtime";
-    const atrium::CatalogLaunchSpec customSpec = atrium::BuildCatalogLaunchSpec(customDirExe);
+    const to::CatalogLaunchSpec customSpec = to::BuildCatalogLaunchSpec(customDirExe);
     EXPECT_EQ(customSpec.workingDirectory, L"E:\\ComfyUI-aki-v3\\runtime") << "#247: shortcut workDir overrides exe parent directory";
 
-    const atrium::CatalogApp lnkWithWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"", 0, false, false, L"D:\\Apps\\Data"};
-    const atrium::CatalogLaunchSpec lnkSpec = atrium::BuildCatalogLaunchSpec(lnkWithWorkDir);
+    const to::CatalogApp lnkWithWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"", 0, false, false, L"D:\\Apps\\Data"};
+    const to::CatalogLaunchSpec lnkSpec = to::BuildCatalogLaunchSpec(lnkWithWorkDir);
     EXPECT_TRUE(lnkSpec.isShortcut && lnkSpec.workingDirectory == L"D:\\Apps\\Data") << "#247: shortcut keeps explicit workDir";
 
-    const atrium::CatalogApp lnkNoWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L""};
-    const atrium::CatalogLaunchSpec lnkFallback = atrium::BuildCatalogLaunchSpec(lnkNoWorkDir);
+    const to::CatalogApp lnkNoWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L""};
+    const to::CatalogLaunchSpec lnkFallback = to::BuildCatalogLaunchSpec(lnkNoWorkDir);
     EXPECT_TRUE(lnkFallback.isShortcut && lnkFallback.workingDirectory == L"D:\\Apps\\Tool")
         << "#247: shortcut without explicit workDir falls back to target folder";
 
-    const atrium::CatalogApp packaged{L"Settings", L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", L"", L"", L""};
-    const atrium::CatalogLaunchSpec pkgSpec = atrium::BuildCatalogLaunchSpec(packaged);
+    const to::CatalogApp packaged{L"Settings", L"windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", L"", L"", L""};
+    const to::CatalogLaunchSpec pkgSpec = to::BuildCatalogLaunchSpec(packaged);
     EXPECT_TRUE(!pkgSpec.isShortcut && !pkgSpec.isExecutable && !pkgSpec.isUri && pkgSpec.workingDirectory.empty())
         << "#247: packaged AUMID app stays AppUserModelId with empty workingDirectory";
 
-    const atrium::CatalogApp lnkCustomWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"--admin", 0, false,
+    const to::CatalogApp lnkCustomWorkDir{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"--admin", 0, false,
                                               false,       L"D:\\Apps\\Data"};
-    const atrium::CatalogLaunchSpec adminExistingWorkDir = atrium::BuildCatalogAdminLaunchSpec(lnkCustomWorkDir, true);
+    const to::CatalogLaunchSpec adminExistingWorkDir = to::BuildCatalogAdminLaunchSpec(lnkCustomWorkDir, true);
     EXPECT_TRUE(adminExistingWorkDir.isShortcut && !adminExistingWorkDir.isExecutable && adminExistingWorkDir.target == L"C:\\Start\\Portable.lnk" &&
                 adminExistingWorkDir.parameters.empty() && adminExistingWorkDir.workingDirectory == L"D:\\Apps\\Data")
         << "BuildCatalogAdminLaunchSpec keeps existing .lnk and explicit workDir";
 
-    const atrium::CatalogApp lnkTargetFallback{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"--admin"};
-    const atrium::CatalogLaunchSpec adminExistingTargetDir = atrium::BuildCatalogAdminLaunchSpec(lnkTargetFallback, true);
+    const to::CatalogApp lnkTargetFallback{L"Portable", L"C:\\Start\\Portable.lnk", L"", L"D:\\Apps\\Tool\\tool.exe", L"--admin"};
+    const to::CatalogLaunchSpec adminExistingTargetDir = to::BuildCatalogAdminLaunchSpec(lnkTargetFallback, true);
     EXPECT_TRUE(adminExistingTargetDir.isShortcut && adminExistingTargetDir.target == L"C:\\Start\\Portable.lnk" && adminExistingTargetDir.parameters.empty() &&
                 adminExistingTargetDir.workingDirectory == L"D:\\Apps\\Tool")
         << "BuildCatalogAdminLaunchSpec falls back to target parent dir for existing .lnk without workDir";
 
-    const atrium::CatalogLaunchSpec adminMissingLink = atrium::BuildCatalogAdminLaunchSpec(lnkTargetFallback, false);
+    const to::CatalogLaunchSpec adminMissingLink = to::BuildCatalogAdminLaunchSpec(lnkTargetFallback, false);
     EXPECT_TRUE(!adminMissingLink.isShortcut && adminMissingLink.isExecutable && adminMissingLink.target == L"D:\\Apps\\Tool\\tool.exe" &&
                 adminMissingLink.parameters == L"--admin" && adminMissingLink.workingDirectory == L"D:\\Apps\\Tool")
         << "BuildCatalogAdminLaunchSpec falls back to app.target + app.args + ParentDirectoryPath(app.target) when .lnk is missing";
 
-    const atrium::CatalogLaunchSpec adminMissingLinkWorkDir = atrium::BuildCatalogAdminLaunchSpec(lnkCustomWorkDir, false);
+    const to::CatalogLaunchSpec adminMissingLinkWorkDir = to::BuildCatalogAdminLaunchSpec(lnkCustomWorkDir, false);
     EXPECT_TRUE(adminMissingLinkWorkDir.isExecutable && adminMissingLinkWorkDir.target == L"D:\\Apps\\Tool\\tool.exe" &&
                 adminMissingLinkWorkDir.parameters == L"--admin" && adminMissingLinkWorkDir.workingDirectory == L"D:\\Apps\\Data")
         << "BuildCatalogAdminLaunchSpec preserves workDir when .lnk is missing";
 
-    const atrium::CatalogLaunchSpec adminPackagedEmpty = atrium::BuildCatalogAdminLaunchSpec(packaged, false);
+    const to::CatalogLaunchSpec adminPackagedEmpty = to::BuildCatalogAdminLaunchSpec(packaged, false);
     EXPECT_TRUE(adminPackagedEmpty.target.empty() && !adminPackagedEmpty.isShortcut && !adminPackagedEmpty.isExecutable)
         << "BuildCatalogAdminLaunchSpec returns empty target for packaged AUMID without exe target";
 }
@@ -193,89 +193,89 @@ TEST(AppCatalogRulesTest, StartLayoutCacheRoundTripAndValidation)
     const std::wstring win11Payload = L"{\n  \"pinnedList\": [{\"packagedAppId\": \"App!Id\"}]\n}";
     const std::wstring win10Payload = L"<LayoutModificationTemplate>\n  <DefaultLayoutOverride />\n</LayoutModificationTemplate>";
 
-    const std::wstring cached11 = atrium::SerializeStartLayoutCache(true, stamp11, win11Payload);
+    const std::wstring cached11 = to::SerializeStartLayoutCache(true, stamp11, win11Payload);
     std::wstring parsed;
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(cached11, true, stamp11, parsed)) << "#339: Win11 start layout cache round-trip must succeed";
+    EXPECT_TRUE(to::ParseStartLayoutCache(cached11, true, stamp11, parsed)) << "#339: Win11 start layout cache round-trip must succeed";
     EXPECT_EQ(parsed, win11Payload);
 
-    const std::wstring cached10 = atrium::SerializeStartLayoutCache(false, stamp10, win10Payload);
+    const std::wstring cached10 = to::SerializeStartLayoutCache(false, stamp10, win10Payload);
     parsed.clear();
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(cached10, false, stamp10, parsed)) << "#339: Win10 start layout cache round-trip must succeed";
+    EXPECT_TRUE(to::ParseStartLayoutCache(cached10, false, stamp10, parsed)) << "#339: Win10 start layout cache round-trip must succeed";
     EXPECT_EQ(parsed, win10Payload);
 
     // Optional CRLF on header line is tolerated while preserving payload.
     const std::wstring crlfCached =
-        L"atrium-start-layout-v1|1|" + std::to_wstring(stamp11.dwHighDateTime) + L"|" + std::to_wstring(stamp11.dwLowDateTime) + L"\r\n" + win11Payload;
+        L"to-start-layout-v1|1|" + std::to_wstring(stamp11.dwHighDateTime) + L"|" + std::to_wstring(stamp11.dwLowDateTime) + L"\r\n" + win11Payload;
     parsed.clear();
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(crlfCached, true, stamp11, parsed));
+    EXPECT_TRUE(to::ParseStartLayoutCache(crlfCached, true, stamp11, parsed));
     EXPECT_EQ(parsed, win11Payload);
 
     // Header version / prefix mismatch.
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v2|1|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"bad-prefix|1|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|1|1", true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v2|1|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"bad-prefix|1|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|1|1", true, FILETIME{1, 1}, parsed));
 
     // Win11 vs Win10 flag mismatch.
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(cached11, false, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(cached10, true, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(cached11, false, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(cached10, true, stamp10, parsed));
 
     // Timestamp mismatch (dwHighDateTime / dwLowDateTime).
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(cached11, true, FILETIME{stamp11.dwLowDateTime, stamp11.dwHighDateTime + 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(cached11, true, FILETIME{stamp11.dwLowDateTime + 1, stamp11.dwHighDateTime}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(cached11, true, FILETIME{stamp11.dwLowDateTime, stamp11.dwHighDateTime + 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(cached11, true, FILETIME{stamp11.dwLowDateTime + 1, stamp11.dwHighDateTime}, parsed));
 
     // Missing sentinel or empty payload.
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L""), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"other\": []}"), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, L"<OtherRoot />"), false, stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, win10Payload), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, win11Payload), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L""), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"other\": []}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<OtherRoot />"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, win10Payload), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, win11Payload), false, stamp10, parsed));
 
     // Corrupted / non-numeric / partial-junk header fields.
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|2|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|01|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|abc|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|1x|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|1|1x\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|1|-1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1||1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|1|1|extra\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|4294967296|1\n" + win11Payload, true, FILETIME{1, 0}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1|1|1\r\r\n" + win11Payload, true, FILETIME{1, 1}, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(L"atrium-start-layout-v1|1\r|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|2|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|01|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|abc|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|1x|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|1|1x\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|1|-1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1||1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|1|1|extra\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|4294967296|1\n" + win11Payload, true, FILETIME{1, 0}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1|1|1\r\r\n" + win11Payload, true, FILETIME{1, 1}, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(L"to-start-layout-v1|1\r|1|1\n" + win11Payload, true, FILETIME{1, 1}, parsed));
 
     // Complete document validation for cached Win11 JSON and Win10 XML layouts.
     parsed.clear();
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[]}"), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\""), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":["), true, stamp11, parsed));
+    EXPECT_TRUE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[]}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\""), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":["), true, stamp11, parsed));
     EXPECT_FALSE(
-        atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[{\"desktopAppId\":\"a\"}"), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":123}"), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[garbage]}"), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[1,]}"), true, stamp11, parsed));
+        to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[{\"desktopAppId\":\"a\"}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":123}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[garbage]}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[1,]}"), true, stamp11, parsed));
     EXPECT_FALSE(
-        atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[\"bad\\xescape\"]}"), true, stamp11, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[]}{}"), true, stamp11, parsed));
+        to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[\"bad\\xescape\"]}"), true, stamp11, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(true, stamp11, L"{\"pinnedList\":[]}{}"), true, stamp11, parsed));
 
     const std::wstring emptyWin10Xml =
         L"<LayoutModificationTemplate xmlns=\"http://schemas.microsoft.com/Start/2014/LayoutModification\"></LayoutModificationTemplate>";
     parsed.clear();
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, emptyWin10Xml), false, stamp10, parsed));
+    EXPECT_TRUE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, emptyWin10Xml), false, stamp10, parsed));
     parsed.clear();
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/>"), false, stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><DefaultLayoutOverride>"), false,
+    EXPECT_TRUE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/>"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><DefaultLayoutOverride>"), false,
                                                stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(
-        atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></LayoutModificationTemplate>"), false, stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(
-        atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></Other></LayoutModificationTemplate>"), false, stamp10,
+    EXPECT_FALSE(to::ParseStartLayoutCache(
+        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></LayoutModificationTemplate>"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(
+        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate><Group></Other></LayoutModificationTemplate>"), false, stamp10,
         parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(
-        atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate attr=\"unclosed></LayoutModificationTemplate>"), false, stamp10,
+    EXPECT_FALSE(to::ParseStartLayoutCache(
+        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate attr=\"unclosed></LayoutModificationTemplate>"), false, stamp10,
         parsed));
     EXPECT_FALSE(
-        atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/><Extra/>"), false, stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate"), false, stamp10, parsed));
+        to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate/><Extra/>"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate"), false, stamp10, parsed));
 
     const std::wstring validWin10WithGroups =
         L"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- ok -->\n"
@@ -286,21 +286,21 @@ TEST(AppCatalogRulesTest, StartLayoutCacheRoundTripAndValidation)
         L"  </defaultlayout:StartLayout></StartLayoutCollection></DefaultLayoutOverride>\n"
         L"</LayoutModificationTemplate>";
     parsed.clear();
-    EXPECT_TRUE(atrium::ParseStartLayoutCache(atrium::SerializeStartLayoutCache(false, stamp10, validWin10WithGroups), false, stamp10, parsed));
+    EXPECT_TRUE(to::ParseStartLayoutCache(to::SerializeStartLayoutCache(false, stamp10, validWin10WithGroups), false, stamp10, parsed));
 
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(
-        atrium::SerializeStartLayoutCache(false, stamp10,
+    EXPECT_FALSE(to::ParseStartLayoutCache(
+        to::SerializeStartLayoutCache(false, stamp10,
                                           L"<LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
                                           L"<start:DesktopApplicationTile DesktopApplicationLinkPath=\"a.lnk\" DesktopApplicationLinkPath=\"b.lnk\"/>"
                                           L"</LayoutModificationTemplate>"),
         false, stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(
-        atrium::SerializeStartLayoutCache(false, stamp10,
+    EXPECT_FALSE(to::ParseStartLayoutCache(
+        to::SerializeStartLayoutCache(false, stamp10,
                                           L"<LayoutModificationTemplate xmlns:start=\"http://schemas.microsoft.com/Start/2014/StartLayout\">"
                                           L"<start:Group Name=\"A & B\"/></LayoutModificationTemplate>"),
         false, stamp10, parsed));
-    EXPECT_FALSE(atrium::ParseStartLayoutCache(
-        atrium::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate>A & B</LayoutModificationTemplate>"), false, stamp10, parsed));
+    EXPECT_FALSE(to::ParseStartLayoutCache(
+        to::SerializeStartLayoutCache(false, stamp10, L"<LayoutModificationTemplate>A & B</LayoutModificationTemplate>"), false, stamp10, parsed));
 }
 
 } // namespace

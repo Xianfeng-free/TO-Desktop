@@ -13,7 +13,7 @@
 // pointer is at the screen's bottom edge below it (auto-hide; setting autoHide
 // can keep it up always, or hide it whatever is in front). Not over an app in
 // front that fills the whole screen (a game): as Windows' taskbar, it stays down.
-// The render thread also draws the glass layer of Atrium's popups.
+// The render thread also draws the glass layer of TO's popups.
 #pragma once
 
 #include "near_hover.h"
@@ -46,7 +46,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline int ChooseAutoBarRoomWidth(int currentRoomW, int barW, int maxW, int step)
 {
@@ -89,7 +89,7 @@ struct Gpu;
 class GlassRenderer;
 class Surface;
 
-// Every Atrium window's capture exclusion again (remote-control mode changed). UI thread.
+// Every TO window's capture exclusion again (remote-control mode changed). UI thread.
 void RefreshCaptureExclusion();
 
 class Bar : public GlassHost, public GenieHost {
@@ -189,10 +189,10 @@ public:
     std::function<void(POINT)> onContextMenu;                 // right click elsewhere on the bar
     std::function<void()> onClockClick;
     // Bar entries; `anchor` is the entry's rectangle on screen (popups open above it).
-    std::function<void(RECT anchor)> onStartClick;  // the Atrium logo
-    std::function<void(POINT)> onStartMenu;         // right click on the Atrium logo
+    std::function<void(RECT anchor)> onStartClick;  // the TO logo
+    std::function<void(POINT)> onStartMenu;         // right click on the TO logo
     std::function<void(RECT anchor)> onNotifyClick; // the notification bell
-    std::function<void(RECT anchor)> onTrayClick;   // the tray entry (Atrium's tray panel)
+    std::function<void(RECT anchor)> onTrayClick;   // the tray entry (TO's tray panel)
     std::function<void()> onDesktopClick;           // the Show Desktop slot at the bar's right end
     std::function<void(RECT anchor)> onStatusClick; // the status icon (Wi-Fi, battery: the control centre)
     std::function<void()> onImeClick;               // the input method entry: Chinese/English, or the next language
@@ -496,7 +496,7 @@ private:
     HANDLE captureAck_ = nullptr; // the UI thread changed the windows' capture exclusion
     std::atomic<LPARAM> captureReqSeq_{0}; // sequence of the latest WM_BAR_CAPTURE request
     std::atomic<LPARAM> captureAckSeq_{0}; // sequence most recently applied on the UI thread
-    std::atomic<bool> captureVisible_{false}; // Atrium's windows show in screenshots (render thread)
+    std::atomic<bool> captureVisible_{false}; // TO's windows show in screenshots (render thread)
     bool captureDesynced_ = false;            // UI timed out confirming capture exclusion (render thread)
     std::atomic<bool> desktopBackdropPaused_{false};
     std::atomic<ULONGLONG> renderBeat_{0};    // the render thread's latest pass (GetTickCount64), 0 while it rests
@@ -505,4 +505,4 @@ private:
     std::thread render_;
 };
 
-} // namespace atrium
+} // namespace to

@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct WirelessDisplay {
     std::wstring id, name;
@@ -47,4 +47,4 @@ enum class ProjectionMode { Unknown, Internal, Clone, Extend, External };
 ProjectionMode CurrentProjectionMode(int* displays);
 bool SetProjectionMode(ProjectionMode mode);
 
-} // namespace atrium
+} // namespace to

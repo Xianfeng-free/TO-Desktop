@@ -10,7 +10,7 @@
 
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -117,4 +117,4 @@ void NetworkMonitor::Sample()
     FreeMibTable(table);
 }
 
-} // namespace atrium
+} // namespace to

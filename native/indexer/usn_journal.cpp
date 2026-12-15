@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -258,4 +258,4 @@ UsnReadStatus ReplayUsnJournalToPresent(HANDLE overlappedVolumeHandle, OVERLAPPE
     return UsnReadStatus::CaughtUp;
 }
 
-} // namespace atrium::index
+} // namespace to::index

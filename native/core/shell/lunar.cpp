@@ -10,7 +10,7 @@
 #include <array>
 #include <cstdint>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -243,4 +243,4 @@ std::wstring ChineseCalendar::DayLabel(int y, int m, int d, bool* festival) cons
     return ld == 1 ? LunarMonth(lm, leap) : LunarDay(ld);
 }
 
-} // namespace atrium
+} // namespace to

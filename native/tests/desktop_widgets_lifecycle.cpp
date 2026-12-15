@@ -9,7 +9,7 @@
 #include <fstream>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct DesktopWidgetsTestAccess {
     static bool Enabled(const DesktopWidgets& dw) { return dw.enabled_; }
@@ -74,4 +74,4 @@ TEST(DesktopWidgetsLifecycleTest, SetEnabledFalseStopsSourcesAndDestroysCleanly)
     PumpBriefStaMessages(40);
 }
 
-} // namespace atrium
+} // namespace to

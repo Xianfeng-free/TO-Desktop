@@ -2,7 +2,7 @@
 #include <gtest/gtest.h>
 #include <objbase.h>
 
-namespace atrium::render_test {
+namespace to::render_test {
 
 namespace {
 
@@ -23,4 +23,4 @@ private:
 
 } // namespace
 
-} // namespace atrium::render_test
+} // namespace to::render_test

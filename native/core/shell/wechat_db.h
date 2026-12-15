@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline constexpr size_t kWeChatDbPageSize = 4096;
 inline constexpr size_t kWeChatDbReserveSize = 80;
@@ -126,4 +126,4 @@ private:
     std::vector<std::pair<std::wstring, WeChatRow>> lastRows_;
 };
 
-} // namespace atrium
+} // namespace to

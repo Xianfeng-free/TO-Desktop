@@ -5,7 +5,7 @@
 
 #include <windows.h>
 
-namespace atrium {
+namespace to {
 
 inline bool WidgetNeedsMinuteRefresh(WidgetKind kind) { return kind == WidgetKind::Clock || kind == WidgetKind::Digital || kind == WidgetKind::Calendar; }
 
@@ -14,4 +14,4 @@ inline bool ShouldSampleDisk(bool sampledOnce, ULONGLONG nowMs, ULONGLONG lastSa
     return !sampledOnce || (nowMs - lastSampleMs) >= intervalMs;
 }
 
-} // namespace atrium
+} // namespace to

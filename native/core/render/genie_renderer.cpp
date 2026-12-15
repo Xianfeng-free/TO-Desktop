@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -634,4 +634,4 @@ GenieRenderer::RenderResult GenieRenderer::Render(const GenieSceneSnapshot& scen
     return {RenderStatus::Ok, anyAnimating};
 }
 
-} // namespace atrium
+} // namespace to

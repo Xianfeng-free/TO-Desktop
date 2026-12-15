@@ -6,8 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../settings/Atrium.Settings/Loc.cs" Link="Loc.cs" />
-    <Compile Include="../../settings/Atrium.Settings/LocalizationValidation.cs" Link="LocalizationValidation.cs" />
+    <Compile Include="../../settings/TO.Settings/Loc.cs" Link="Loc.cs" />
+    <Compile Include="../../settings/TO.Settings/LocalizationValidation.cs" Link="LocalizationValidation.cs" />
     <Content Include="../../locales/*.json" Link="locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../fixtures/locales/*.json" Link="locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

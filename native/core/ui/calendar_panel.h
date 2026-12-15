@@ -1,7 +1,7 @@
 // The calendar, opened from the bar's clock: a month on a piece of the bar's
 // glass (the Chinese lunar date under each day, festivals in the accent
 // colour), and below it a capsule shaped like the bar with the time and the
-// selected day. Drawn by Atrium instead of the system's calendar flyout; the
+// selected day. Drawn by TO instead of the system's calendar flyout; the
 // lunar calendar comes from Windows' ICU.
 #pragma once
 
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 inline constexpr const wchar_t* kCalendarWeekNames[] = {L"一", L"二", L"三", L"四", L"五", L"六", L"日"};
 inline constexpr const wchar_t* kCalendarMonthsEn[] = {L"January", L"February", L"March",     L"April",   L"May",      L"June",
@@ -89,4 +89,4 @@ private:
     int monthDir_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

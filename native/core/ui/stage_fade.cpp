@@ -5,7 +5,7 @@
 #include <cmath>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -144,4 +144,4 @@ IconImage FadeAway(const IconImage& image, float top, float bottom, const StageF
     return IconImage::FromBgra(base.w, base.h, std::move(out));
 }
 
-} // namespace atrium
+} // namespace to

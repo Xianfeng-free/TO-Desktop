@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

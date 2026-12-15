@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -400,4 +400,4 @@ bool StageHost::WaitSnapshotStop(DWORD timeoutMs) const
     });
 }
 
-} // namespace atrium
+} // namespace to

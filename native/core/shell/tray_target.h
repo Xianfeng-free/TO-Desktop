@@ -5,7 +5,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace atrium::tray {
+namespace to::tray {
 struct ShellSession {
     uint32_t pid = 0;
     uint64_t started = 0, window = 0;
@@ -100,4 +100,4 @@ inline std::vector<size_t> StableOrder(const std::vector<TargetKey>& previous, c
             order.push_back(i);
     return order;
 }
-} // namespace atrium::tray
+} // namespace to::tray

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 enum class MoonEdge { Bottom, Top, Left, Right };
 // The thin sea's own spectrum and the contact height-field sources raised by
@@ -133,4 +133,4 @@ private:
 
 uint32_t MoonSeedFor(const std::wstring& key, uint64_t tick, uint32_t salt = 0);
 
-} // namespace atrium
+} // namespace to

@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct PinnedApp {
     std::wstring name;  // display name
@@ -15,4 +15,4 @@ struct PinnedApp {
     bool operator==(const PinnedApp&) const = default;
 };
 
-} // namespace atrium
+} // namespace to

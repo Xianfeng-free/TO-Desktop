@@ -31,7 +31,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class Spotlight {
 public:
@@ -197,4 +197,4 @@ private:
     std::thread iconThread_;
 };
 
-} // namespace atrium
+} // namespace to

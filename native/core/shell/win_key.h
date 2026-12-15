@@ -1,6 +1,6 @@
 // Pass the physical Windows key down to the next hook so third-party shortcuts
 // can see it. If it comes up alone, mask the system Start menu and release the
-// key before opening Atrium Start. Ordinary combinations stay physical.
+// key before opening TO Start. Ordinary combinations stay physical.
 #pragma once
 
 #include <windows.h>
@@ -10,7 +10,7 @@
 #include <atomic>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 enum class WinKeyUse { Alone, Forwarded, BarDigit };
 
@@ -92,7 +92,7 @@ inline WinKeyAction StepWinKey(WinKeyState& s, DWORD vk, bool down, bool winAsyn
         s.digit = vk;
         return {.swallow = true, .notify = true, .notifyParam = vk == '0' ? 10 : WPARAM(vk - '0')};
     }
-    // KwikPaste can consume the physical V before Atrium sees it. Its Start
+    // KwikPaste can consume the physical V before TO sees it. Its Start
     // suppression key is also a non-Win key and cancels a pending solo tap here.
     s.use = WinKeyUse::Forwarded;
     return {};
@@ -106,7 +106,7 @@ public:
     ~WinKey();
     WinKey(const WinKey&) = delete;
     WinKey& operator=(const WinKey&) = delete;
-    // While Atrium's Start menu is open, the Windows key toggles it even if an elevated window still holds focus.
+    // While TO's Start menu is open, the Windows key toggles it even if an elevated window still holds focus.
     void SetStartMenuOpen(bool open);
 
 private:
@@ -119,4 +119,4 @@ private:
     int keyToken_ = 0; // the shared hook's registration
 };
 
-} // namespace atrium
+} // namespace to

@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -556,4 +556,4 @@ void Bar::Relayout()
     ApplyLayout(target, metrics);
 }
 
-} // namespace atrium
+} // namespace to

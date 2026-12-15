@@ -1,4 +1,4 @@
-// Named-pipe server for \\.\pipe\AtriumIndexer with client impersonation and privacy context resolution.
+// Named-pipe server for \\.\pipe\TOIndexer with client impersonation and privacy context resolution.
 #pragma once
 
 #include "index_protocol.h"
@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 struct PipeServerConfig {
     std::wstring pipeName = kIndexerPipeName;
@@ -52,4 +52,4 @@ private:
     bool running_ = false;
 };
 
-} // namespace atrium::index
+} // namespace to::index

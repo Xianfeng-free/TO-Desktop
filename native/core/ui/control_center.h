@@ -9,7 +9,7 @@
 // device and each app's volume, as on the Windows taskbar), the displays (each
 // one's brightness) and casting (wireless displays and the projection modes of
 // Win+P). The menu bar opens the Wi-Fi and Bluetooth pages alone, and the
-// weather's (now, the next hours and days). Drawn by Atrium; only the system's
+// weather's (now, the next hours and days). Drawn by TO; only the system's
 // dialogs and settings pages are left to Windows.
 #pragma once
 
@@ -39,7 +39,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct RadioRead;
 struct AudioRead;
@@ -88,7 +88,7 @@ public:
     std::function<void()> onChanged; // volume, mute or the network changed: the bar's icon updates
     std::function<void(bool)> onStage; // Stage Manager's switch was pressed: on or off
     std::function<void(bool)> onDnd;   // Do Not Disturb switch was pressed: on or off
-    std::function<bool()> quietIsOurs; // True when Windows DND is held by Atrium's hideBanners setting
+    std::function<bool()> quietIsOurs; // True when Windows DND is held by TO's hideBanners setting
 
 private:
     friend struct ControlCenterAudioProbe;
@@ -403,4 +403,4 @@ private:
     Worker fastWorker_, slowWorker_, wifiWorker_, audioWorker_;
 };
 
-} // namespace atrium
+} // namespace to

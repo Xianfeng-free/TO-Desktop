@@ -14,7 +14,7 @@
 #include <climits>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -60,8 +60,8 @@ struct Cells {
     }
 };
 
-// While Atrium arranges the desktop in its stead, a mark in the data directory: auto arrange is
-// given back on the next start should Atrium end without doing so.
+// While TO arranges the desktop in its stead, a mark in the data directory: auto arrange is
+// given back on the next start should TO end without doing so.
 std::wstring ArrangingMark() { return DataDirectory() + L"\\desktop-icons-arranging"; }
 
 // The desktop's folder view, through the shell's own window list.
@@ -202,7 +202,7 @@ std::vector<std::pair<size_t, POINT>> PackedPlaces(const std::vector<POINT>& ico
 
 namespace {
 
-// While Atrium arranges: `area`'s icons in order (the desktop's sort order, else where they are),
+// While TO arranges: `area`'s icons in order (the desktop's sort order, else where they are),
 // packed around the bar.
 std::vector<std::pair<size_t, POINT>> ArrangedPlaces(const std::vector<POINT>& places, const IconGrid& grid, const RECT& strip, const RECT& area, bool sorted)
 {
@@ -283,7 +283,7 @@ void DesktopIconAvoider::Run()
             GiveBackAutoArrange();
     }
     if (arranging_)
-        GiveBackAutoArrange(); // Atrium ends: the desktop arranges its icons itself again
+        GiveBackAutoArrange(); // TO ends: the desktop arranges its icons itself again
     for (size_t i = 1; i < waits.size(); ++i)
         FindCloseChangeNotification(waits[i]);
     if (SUCCEEDED(co))
@@ -315,12 +315,12 @@ void DesktopIconAvoider::Pass(const std::vector<RECT>& blocked, bool resort)
         return;
     bool autoArrange = (flags & FWF_AUTOARRANGE) != 0;
     if (autoArrange && !arranging_) {
-        // Atrium arranges in its stead from now on (and says so, should it end without giving it back).
+        // TO arranges in its stead from now on (and says so, should it end without giving it back).
         if (const HANDLE mark = CreateFileW(ArrangingMark().c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
             mark != INVALID_HANDLE_VALUE)
             CloseHandle(mark);
         arranging_ = true;
-        Log(L"desktop icons: auto arrange is on; Atrium arranges them around the bar instead");
+        Log(L"desktop icons: auto arrange is on; TO arranges them around the bar instead");
     }
     if (arranging_ && resort && !autoArrange)
         autoArrange = SUCCEEDED(view->SetCurrentFolderFlags(FWF_AUTOARRANGE, FWF_AUTOARRANGE)); // the desktop sorts them once more
@@ -373,4 +373,4 @@ void DesktopIconAvoider::Pass(const std::vector<RECT>& blocked, bool resort)
     }
 }
 
-} // namespace atrium
+} // namespace to

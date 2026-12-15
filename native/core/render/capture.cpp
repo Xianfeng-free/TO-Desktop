@@ -12,7 +12,7 @@
 namespace wgc = winrt::Windows::Graphics::Capture;
 namespace wgd = winrt::Windows::Graphics::DirectX;
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -460,4 +460,4 @@ void DuplicationCapture::Release()
     }
 }
 
-} // namespace atrium
+} // namespace to

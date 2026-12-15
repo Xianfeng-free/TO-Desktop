@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -18,7 +18,7 @@ struct TempShelfDir {
 
     explicit TempShelfDir(const wchar_t* tag)
     {
-        root = std::filesystem::temp_directory_path() / (std::wstring(L"atrium-shelf-test-") + tag + L"-" + std::to_wstring(GetCurrentProcessId()));
+        root = std::filesystem::temp_directory_path() / (std::wstring(L"to-shelf-test-") + tag + L"-" + std::to_wstring(GetCurrentProcessId()));
         std::error_code ec;
         std::filesystem::remove_all(root, ec);
         std::filesystem::create_directories(root, ec);
@@ -46,7 +46,7 @@ struct ShelfNotifyWindow {
         WNDCLASSEXW wc{sizeof(wc)};
         wc.lpfnWndProc = &Proc;
         wc.hInstance = instance;
-        wc.lpszClassName = L"AtriumShelfNotifyTest";
+        wc.lpszClassName = L"TOShelfNotifyTest";
         atom = RegisterClassExW(&wc);
         hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, this);
     }
@@ -140,4 +140,4 @@ TEST(DesktopShelfTest, WorkerObservesTempDirectoryAndStopsCleanly)
     }
 }
 
-} // namespace atrium
+} // namespace to

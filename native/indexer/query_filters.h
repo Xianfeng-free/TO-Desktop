@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 struct ResolvedDateFilter {
     uint64_t minFileTime = 0;
@@ -30,4 +30,4 @@ std::vector<ResolvedDateFilter> ResolveDateFilters(const std::vector<DateFilter>
 bool MatchesSizeFilters(const VolumeStore& store, uint32_t recordIndex, bool isFolder, const std::vector<SizeFilter>& filters);
 bool MatchesDateFilters(uint64_t lastWrite, const std::vector<ResolvedDateFilter>& filters);
 
-} // namespace atrium::index
+} // namespace to::index

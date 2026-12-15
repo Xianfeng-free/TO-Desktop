@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -92,4 +92,4 @@ void DrawBatteryGlyph(ID2D1DeviceContext* d2d, ID2D1SolidColorBrush* brush, D2D1
     FillExcluding(d2d, factory.get(), bolt.get(), charge.get(), brush);
 }
 
-} // namespace atrium
+} // namespace to

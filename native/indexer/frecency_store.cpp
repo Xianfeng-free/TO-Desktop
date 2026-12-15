@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -492,4 +492,4 @@ std::shared_ptr<const FrecencySnapshot> FrecencyManager::SnapshotForSid(std::wst
     return table.Snapshot();
 }
 
-} // namespace atrium::index
+} // namespace to::index

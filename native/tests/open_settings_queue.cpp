@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -24,7 +24,7 @@ struct HiddenMessageWindow {
         WNDCLASSEXW wc{sizeof(wc)};
         wc.lpfnWndProc = &Proc;
         wc.hInstance = instance;
-        wc.lpszClassName = L"AtriumOpenSettingsQueueTestWindow";
+        wc.lpszClassName = L"TOOpenSettingsQueueTestWindow";
         atom = RegisterClassExW(&wc);
         hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, this);
         if (hwnd)
@@ -153,4 +153,4 @@ TEST(OpenSettingsQueueTest, ConcurrentProducersRaceDestroyWindowCleanly)
     }
 }
 
-} // namespace atrium
+} // namespace to

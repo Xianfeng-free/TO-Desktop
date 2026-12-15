@@ -1,7 +1,7 @@
 """Writes the input method entry's letters as outlines, so the bar draws them without shipping a font.
 
 The five letters the entry shows for the common cases (中 あ 가 A a, shell/ime_status.cpp ImeGlyph):
-中 is drawn here, in Atrium's line (a closed box with rounded corners, a stem with round ends through
+中 is drawn here, in TO's line (a closed box with rounded corners, a stem with round ends through
 it, nothing standing out under the box); the others are read from an OFL font. All are in screen
 coordinates (y down), centred on their ink and measured in ems, so a letter drawn at the entry's text
 size matches what the font would draw. Run once when the letters or the font change; the outputs are
@@ -133,7 +133,7 @@ def write_cpp(letters, source):
         '#include <span>',
         '#include <string_view>',
         '',
-        'namespace atrium::ime_glyph {',
+        'namespace to::ime_glyph {',
         '',
         'enum class Op : unsigned char { Move, Line, Cubic, Close };',
         '',
@@ -178,7 +178,7 @@ def write_cpp(letters, source):
         '    return nullptr;',
         '}',
         '',
-        '} // namespace atrium::ime_glyph',
+        '} // namespace to::ime_glyph',
         '',
     ]
     with open(os.path.join(ROOT, 'native', 'core', 'render', 'ime_glyph_data.h'), 'w', encoding='utf-8', newline='\n') as f:
@@ -195,7 +195,7 @@ def write_cs(letters, source):
     lines = [
         '// The input method entry\'s letters as outlines (tools/generate-ime-glyphs.py; do not edit):',
         f'// 中 drawn by the script; the others from {source}, SIL Open Font License 1.1. Em units, centred on the ink, y down.',
-        'namespace Atrium.Settings;',
+        'namespace TO.Settings;',
         '',
         'internal static class ImeGlyphData',
         '{',
@@ -215,7 +215,7 @@ def write_cs(letters, source):
         for i, piece in enumerate(pieces):
             lines.append(f'            "{piece}"' + (' +' if i < len(pieces) - 1 else ','))
     lines += ['        _ => null,', '    };', '}', '']
-    with open(os.path.join(ROOT, 'settings', 'Atrium.Settings', 'ImeGlyphData.cs'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(ROOT, 'settings', 'TO.Settings', 'ImeGlyphData.cs'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 
 

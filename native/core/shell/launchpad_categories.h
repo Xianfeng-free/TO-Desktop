@@ -8,11 +8,11 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 std::vector<LaunchpadCategory> DefaultLaunchpadCategories();
 const wchar_t* PresetCategoryTitleKey(std::wstring_view preset);
 std::wstring ClassifyLaunchpadPreset(const CatalogApp& app, std::wstring_view startFolder = {});
 bool AppInLaunchpadCategory(const CatalogApp& app, std::wstring_view startFolder, const LaunchpadCategory& cat);
 
-} // namespace atrium
+} // namespace to

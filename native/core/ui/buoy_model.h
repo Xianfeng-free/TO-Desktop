@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 enum class BuoyPhase { Hidden, Rise, Interface, Oscillate, Stable, LowFloat, Disappear, Done };
 
@@ -169,4 +169,4 @@ private:
     bool breakthrough_ = false;
 };
 
-} // namespace atrium
+} // namespace to

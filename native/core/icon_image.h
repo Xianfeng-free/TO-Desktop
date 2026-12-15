@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Premultiplied BGRA, top-down, width * height * 4 bytes, backed by an immutable shared buffer.
 struct IconImage {
@@ -42,4 +42,4 @@ struct IconImage {
     bool Empty() const { return !pixels || pixels->empty(); }
 };
 
-} // namespace atrium
+} // namespace to

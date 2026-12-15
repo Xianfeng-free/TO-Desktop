@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium::tray {
+namespace to::tray {
 inline constexpr size_t kNone = static_cast<size_t>(-1);
 struct Rect {
     long left = 0, top = 0, right = 0, bottom = 0;
@@ -78,4 +78,4 @@ std::wstring Title(const std::wstring& tip);
 std::wstring Key(const std::wstring& text);
 Result Match(const std::vector<Button>& buttons, const std::vector<Record>& records, const std::vector<Program>& programs = {});
 MergedTrayView MergeHostedIcons(const std::vector<HostedEntry>& hosted, const std::vector<ExplorerEntry>& explorer);
-} // namespace atrium::tray
+} // namespace to::tray

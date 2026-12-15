@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::quick {
+namespace to::quick {
 
 struct Answer {
     std::wstring value;   // what is shown large and copied: "84", "3.107 mi"
@@ -24,4 +24,4 @@ std::vector<Answer> Answers(std::wstring_view text);
 // no trailing zeros, no exponent between 1e-6 and 1e15.
 std::wstring FormatNumber(double v, int digits = 10);
 
-} // namespace atrium::quick
+} // namespace to::quick

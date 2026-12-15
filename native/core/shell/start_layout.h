@@ -1,4 +1,4 @@
-// The start menu's own arrangement, %LOCALAPPDATA%\Atrium\start.json: its
+// The start menu's own arrangement, %LOCALAPPDATA%\TO\start.json: its
 // size (small, medium, large or the largest), the apps the user hid, and its tiles in the user's order, apps and folders of apps.
 // Until the user arranges something the menu shows the apps pinned to the
 // Windows start menu (`custom` false); the first change copies them in, and
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct StartTile {
     std::wstring id;   // an app: its catalog id (CatalogApp::id); a folder: "folder:<n>"
@@ -65,4 +65,4 @@ std::wstring NameInitials(const std::wstring& name);
 // The A-Z index's letter of a name: 'A'..'Z', or '#' (digits, symbols, rare characters).
 wchar_t IndexLetter(const std::wstring& name);
 
-} // namespace atrium
+} // namespace to

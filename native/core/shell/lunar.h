@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 int DaysIn(int y, int m);
 int Weekday(int y, int m, int d); // 0 Monday .. 6 Sunday
@@ -32,4 +32,4 @@ private:
     void* chinese_ = nullptr;
 };
 
-} // namespace atrium
+} // namespace to

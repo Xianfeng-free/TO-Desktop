@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium::index::detail {
+namespace to::index::detail {
 
 inline constexpr int32_t kScoreExactName = 40000;
 inline constexpr int32_t kScoreExactStem = 36000;
@@ -146,4 +146,4 @@ bool PassesHoistedTypoPrefilterAscii(std::string_view foldedName, const TypoScan
 bool EvaluateNonPathTermsTypo(const VolumeStore& store, const FileRecord& rec, std::string_view foldedName, const ParsedQuery& query, bool allowExactFallback,
                               ThreadScanState& state, int32_t& nameTierScoreOut);
 
-} // namespace atrium::index::detail
+} // namespace to::index::detail

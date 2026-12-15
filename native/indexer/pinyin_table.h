@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace atrium::index {
+namespace to::index {
 
 inline constexpr wchar_t kCjkBlockBegin = 0x4E00;
 inline constexpr wchar_t kCjkBlockEnd = 0x9FFF;
@@ -24,4 +24,4 @@ std::string_view PrimaryPinyinSyllable(wchar_t ch);
 // Returns 0 on no match, or a Pinyin relevance tier score (9000..26500).
 int32_t ScorePinyinMatch(std::wstring_view origName, std::wstring_view foldedNeedle);
 
-} // namespace atrium::index
+} // namespace to::index

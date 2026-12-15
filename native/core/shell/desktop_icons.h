@@ -2,9 +2,9 @@
 // documented way in, as shell_launch reaches it) is read on a thread of its own: an icon in a cell that
 // the bar may cover moves, with those after it in the desktop's order, to the next free cells of its
 // grid. Only when one is there; icons before it, and the user's own layout further on, stay.
-// With "Auto arrange icons" on, the desktop would put them back: Atrium arranges them instead, as the
+// With "Auto arrange icons" on, the desktop would put them back: TO arranges them instead, as the
 // desktop does (packed column by column in its sort order) but around the bar, with the desktop's own
-// auto arrange off meanwhile; it is turned on again when this is off, or Atrium exits.
+// auto arrange off meanwhile; it is turned on again when this is off, or TO exits.
 #pragma once
 
 #include "bar_edge.h"
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // What the bar may cover on `monitor` (screen px): from `edge`, its margin, its height and one more
 // margin of air; along the edge, the whole of it while the bar's width follows its content (it can
@@ -71,9 +71,9 @@ private:
     std::vector<RECT> blocked_;
     bool stop_ = false;
     HANDLE wake_ = nullptr; // auto-reset: Set, or the end
-    bool arranging_ = false; // the desktop's auto arrange is off: Atrium arranges (worker thread)
+    bool arranging_ = false; // the desktop's auto arrange is off: TO arranges (worker thread)
     int movedLogged_ = 0;
     std::thread thread_;
 };
 
-} // namespace atrium
+} // namespace to

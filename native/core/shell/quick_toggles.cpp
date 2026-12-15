@@ -18,7 +18,7 @@
 #include <mutex>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -33,7 +33,7 @@ constexpr wchar_t kNightLightKey[] =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\DefaultAccount\\Current\\"
     L"default$windows.data.bluelightreduction.bluelightreductionstate\\windows.data.bluelightreduction.bluelightreductionstate";
 constexpr wchar_t kPersonalizeKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
-constexpr wchar_t kEnergySaverKey[] = L"Software\\Atrium\\EnergySaver";
+constexpr wchar_t kEnergySaverKey[] = L"Software\\TO\\EnergySaver";
 constexpr wchar_t kRadioStateKey[] = L"SYSTEM\\CurrentControlSet\\Control\\RadioManagement\\SystemRadioState";
 constexpr CLSID kRadioManagementClsid = {0x581333F6, 0x28DB, 0x41BE, {0xBC, 0x7A, 0xFF, 0x20, 0x1F, 0x12, 0xF3, 0xF6}};
 constexpr IID kIRadioManagerIid = {0xDB3AFBFB, 0x08E6, 0x46C6, {0xAA, 0x70, 0xBF, 0x9A, 0x34, 0xC3, 0x0A, 0xB7}};
@@ -511,4 +511,4 @@ bool SetDesktopIconsHidden(bool hidden)
     return SendMessageTimeoutW(DesktopView(), WM_COMMAND, kToggleDesktopIcons, 0, SMTO_ABORTIFHUNG, 2000, &result) != 0;
 }
 
-} // namespace atrium
+} // namespace to

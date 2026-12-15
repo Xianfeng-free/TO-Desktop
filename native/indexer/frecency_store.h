@@ -11,7 +11,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace atrium::index {
+namespace to::index {
 
 inline constexpr size_t kMaxFrecencyEntries = 2000u;
 inline constexpr uint32_t kFrecencyMagic = 0x43524641u; // "AFRC"
@@ -99,4 +99,4 @@ private:
     std::unordered_map<std::wstring, FrecencyTable> bySid_;
 };
 
-} // namespace atrium::index
+} // namespace to::index

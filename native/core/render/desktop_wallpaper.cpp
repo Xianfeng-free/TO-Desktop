@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -296,7 +296,7 @@ void DesktopBackdrop::StopWallpaper()
 
 void DesktopBackdrop::WallpaperLoop(Wallpaper& work)
 {
-    SetThreadDescription(GetCurrentThread(), L"Atrium wallpaper");
+    SetThreadDescription(GetCurrentThread(), L"TO wallpaper");
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)))
         return;
     {
@@ -393,4 +393,4 @@ ID3D11Texture2D* WallpaperCapture::Acquire()
     return texture_.get();
 }
 
-} // namespace atrium
+} // namespace to

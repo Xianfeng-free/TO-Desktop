@@ -1,4 +1,4 @@
-// Unit and lifecycle tests for atrium::filesearch::FileSearch client API and fallback indexing.
+// Unit and lifecycle tests for to::filesearch::FileSearch client API and fallback indexing.
 #include "shell/file_search.h"
 
 #include "frecency_store.h"
@@ -17,7 +17,7 @@
 
 namespace {
 
-using namespace atrium::filesearch;
+using namespace to::filesearch;
 
 constexpr UINT kSearchReadyMsg = WM_APP + 77;
 
@@ -100,11 +100,11 @@ std::wstring LocateBuiltIndexerExe()
     dir.resize(slash);
 
     const std::vector<std::wstring> candidates = {
-        dir + L"\\AtriumIndexer.exe",
-        dir + L"\\..\\AtriumIndexer.exe",
-        dir + L"\\..\\..\\Release\\AtriumIndexer.exe",
-        dir + L"\\..\\..\\Debug\\AtriumIndexer.exe",
-        dir + L"\\..\\..\\AtriumIndexer.exe",
+        dir + L"\\TOIndexer.exe",
+        dir + L"\\..\\TOIndexer.exe",
+        dir + L"\\..\\..\\Release\\TOIndexer.exe",
+        dir + L"\\..\\..\\Debug\\TOIndexer.exe",
+        dir + L"\\..\\..\\TOIndexer.exe",
     };
     for (const std::wstring& c : candidates) {
         if (GetFileAttributesW(c.c_str()) != INVALID_FILE_ATTRIBUTES)
@@ -128,22 +128,22 @@ void ServeLegacyV1PipeConnection(HANDLE pipe, HANDLE stopEv)
     }
     std::vector<uint8_t> raw;
     while (WaitForSingleObject(stopEv, 0) == WAIT_TIMEOUT) {
-        if (!atrium::index::ReceivePipeMessage(pipe, ov, stopEv, 5000, raw))
+        if (!to::index::ReceivePipeMessage(pipe, ov, stopEv, 5000, raw))
             break;
-        atrium::index::MessageType type{};
-        if (!atrium::index::PeekMessageType(raw.data(), raw.size(), type) || type == atrium::index::MessageType::ClientHello)
+        to::index::MessageType type{};
+        if (!to::index::PeekMessageType(raw.data(), raw.size(), type) || type == to::index::MessageType::ClientHello)
             continue;
         std::vector<uint8_t> replyBytes;
-        if (type == atrium::index::MessageType::StatusRequest && atrium::index::DecodeStatusRequest(raw.data(), raw.size())) {
-            const atrium::index::StatusReplyMsg v1{atrium::index::IndexerState::Ready, 2, 7777, 0};
-            if (atrium::index::EncodeStatusReply(v1, replyBytes, atrium::index::kProtocolVersionV1))
-                atrium::index::SendPipeMessage(pipe, ov, stopEv, 5000, replyBytes);
-        } else if (type == atrium::index::MessageType::QueryRequest) {
-            atrium::index::QueryRequestMsg req;
-            if (atrium::index::DecodeQueryRequest(raw.data(), raw.size(), req)) {
-                atrium::index::QueryReplyMsg rep{req.requestId, 1, {atrium::index::QueryReplyItem{0, 42, 1000, L"C:\\Legacy\\hit.txt"}}};
-                if (atrium::index::EncodeQueryReply(rep, replyBytes))
-                    atrium::index::SendPipeMessage(pipe, ov, stopEv, 5000, replyBytes);
+        if (type == to::index::MessageType::StatusRequest && to::index::DecodeStatusRequest(raw.data(), raw.size())) {
+            const to::index::StatusReplyMsg v1{to::index::IndexerState::Ready, 2, 7777, 0};
+            if (to::index::EncodeStatusReply(v1, replyBytes, to::index::kProtocolVersionV1))
+                to::index::SendPipeMessage(pipe, ov, stopEv, 5000, replyBytes);
+        } else if (type == to::index::MessageType::QueryRequest) {
+            to::index::QueryRequestMsg req;
+            if (to::index::DecodeQueryRequest(raw.data(), raw.size(), req)) {
+                to::index::QueryReplyMsg rep{req.requestId, 1, {to::index::QueryReplyItem{0, 42, 1000, L"C:\\Legacy\\hit.txt"}}};
+                if (to::index::EncodeQueryReply(rep, replyBytes))
+                    to::index::SendPipeMessage(pipe, ov, stopEv, 5000, replyBytes);
             }
         }
     }
@@ -154,8 +154,8 @@ void ServeLegacyV1PipeConnection(HANDLE pipe, HANDLE stopEv)
 TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPipes)
 {
     const std::wstring indexerExe = LocateBuiltIndexerExe();
-    ASSERT_FALSE(indexerExe.empty()) << "AtriumIndexer.exe must be built alongside tests";
-    EXPECT_EQ(atrium::index::ReadIndexerBuildFromExecutable(indexerExe), atrium::index::kIndexerBuild);
+    ASSERT_FALSE(indexerExe.empty()) << "TOIndexer.exe must be built alongside tests";
+    EXPECT_EQ(to::index::ReadIndexerBuildFromExecutable(indexerExe), to::index::kIndexerBuild);
 
     const MessageWindow win;
     ASSERT_NE(win.hwnd, nullptr);
@@ -174,15 +174,15 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
     // 1. Running service matches local bundled build -> serviceOutdated == false.
     {
         const std::wstring pipeName =
-            L"\\\\.\\pipe\\AtriumFileSearchCurrent." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-        atrium::index::PipeServerConfig cfg;
+            L"\\\\.\\pipe\\TOFileSearchCurrent." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        to::index::PipeServerConfig cfg;
         cfg.pipeName = pipeName;
         cfg.useProductionSecurity = false;
         cfg.workerCount = 1;
         cfg.onStatus = []() {
-            return atrium::index::StatusReplyMsg{atrium::index::IndexerState::Ready, 2, 1234, 0, atrium::index::kProtocolVersion, atrium::index::kIndexerBuild};
+            return to::index::StatusReplyMsg{to::index::IndexerState::Ready, 2, 1234, 0, to::index::kProtocolVersion, to::index::kIndexerBuild};
         };
-        atrium::index::PipeServer server(std::move(cfg));
+        to::index::PipeServer server(std::move(cfg));
         ASSERT_TRUE(server.Start());
 
         Options opts;
@@ -195,7 +195,7 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
         EXPECT_EQ(st.source, Source::Service);
         EXPECT_TRUE(st.serviceRunning);
         EXPECT_EQ(st.files, 1234u);
-        EXPECT_EQ(st.serviceBuild, atrium::index::kIndexerBuild);
+        EXPECT_EQ(st.serviceBuild, to::index::kIndexerBuild);
         EXPECT_FALSE(st.serviceOutdated);
         search.Stop();
         server.Stop();
@@ -204,13 +204,13 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
     // 2. Running service reports an older build -> serviceOutdated == true.
     {
         const std::wstring pipeName =
-            L"\\\\.\\pipe\\AtriumFileSearchOldBuild." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-        atrium::index::PipeServerConfig cfg;
+            L"\\\\.\\pipe\\TOFileSearchOldBuild." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+        to::index::PipeServerConfig cfg;
         cfg.pipeName = pipeName;
         cfg.useProductionSecurity = false;
         cfg.workerCount = 1;
-        cfg.onStatus = []() { return atrium::index::StatusReplyMsg{atrium::index::IndexerState::Ready, 1, 500, 0, atrium::index::kProtocolVersion, 1u}; };
-        atrium::index::PipeServer server(std::move(cfg));
+        cfg.onStatus = []() { return to::index::StatusReplyMsg{to::index::IndexerState::Ready, 1, 500, 0, to::index::kProtocolVersion, 1u}; };
+        to::index::PipeServer server(std::move(cfg));
         ASSERT_TRUE(server.Start());
 
         Options opts;
@@ -230,7 +230,7 @@ TEST(FileSearchClientTest, VersionHandshakeAndOutdatedDetectionAgainstIsolatedPi
     // 3. Simulated legacy v1 service (ignores unknown ClientHello, sends exact 32-byte v1 StatusReply and handles QueryRequest).
     {
         const std::wstring pipeName =
-            L"\\\\.\\pipe\\AtriumFileSearchLegacyV1." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+            L"\\\\.\\pipe\\TOFileSearchLegacyV1." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
         HANDLE stopEv = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         HANDLE pipe = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
                                        PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 65536, 65536, 0, nullptr);
@@ -273,39 +273,39 @@ TEST(FileSearchClientTest, NoteOpenedBoostsServiceResultsOverIsolatedPipe)
     wchar_t tempBuf[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tempBuf);
     const std::filesystem::path cacheDir =
-        std::filesystem::path(tempBuf) / (L"atrium-fs-frec-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::path(tempBuf) / (L"to-fs-frec-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(cacheDir);
 
-    atrium::index::VolumeStore store(L"D:", kRoot, 1);
-    store.Upsert(10, kRoot, L"PublicData", atrium::index::kFlagFolder);
-    store.Upsert(11, 10, L"delta_primary.txt", atrium::index::kFlagHasMetadata, 100, 133800000000000000ULL);
-    store.Upsert(12, 10, L"delta_secondary_choice.txt", atrium::index::kFlagHasMetadata, 100, 133700000000000000ULL);
+    to::index::VolumeStore store(L"D:", kRoot, 1);
+    store.Upsert(10, kRoot, L"PublicData", to::index::kFlagFolder);
+    store.Upsert(11, 10, L"delta_primary.txt", to::index::kFlagHasMetadata, 100, 133800000000000000ULL);
+    store.Upsert(12, 10, L"delta_secondary_choice.txt", to::index::kFlagHasMetadata, 100, 133700000000000000ULL);
 
-    atrium::index::FrecencyManager frecency(cacheDir.wstring());
-    const std::wstring pipeName = L"\\\\.\\pipe\\AtriumFileSearchFrec." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    to::index::FrecencyManager frecency(cacheDir.wstring());
+    const std::wstring pipeName = L"\\\\.\\pipe\\TOFileSearchFrec." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
 
-    atrium::index::PipeServerConfig cfg;
+    to::index::PipeServerConfig cfg;
     cfg.pipeName = pipeName;
     cfg.useProductionSecurity = false;
     cfg.workerCount = 1;
     cfg.onStatus = [&store]() {
-        return atrium::index::StatusReplyMsg{atrium::index::IndexerState::Ready, 1, store.Size(), 0, atrium::index::kProtocolVersion,
-                                             atrium::index::kIndexerBuild};
+        return to::index::StatusReplyMsg{to::index::IndexerState::Ready, 1, store.Size(), 0, to::index::kProtocolVersion,
+                                             to::index::kIndexerBuild};
     };
-    cfg.onOpened = [&frecency](const atrium::index::OpenedRequestMsg& msg, const atrium::index::QueryContext& ctx) {
+    cfg.onOpened = [&frecency](const to::index::OpenedRequestMsg& msg, const to::index::QueryContext& ctx) {
         frecency.NoteOpened(ctx.clientSid, msg.path);
     };
-    cfg.onQuery = [&store, &frecency](const atrium::index::QueryRequestMsg& req, const atrium::index::QueryContext& ctx) {
-        atrium::index::QueryContext qctx = ctx;
+    cfg.onQuery = [&store, &frecency](const to::index::QueryRequestMsg& req, const to::index::QueryContext& ctx) {
+        to::index::QueryContext qctx = ctx;
         qctx.frecency = frecency.SnapshotForSid(ctx.clientSid);
-        const atrium::index::SearchResult sr = atrium::index::ExecuteQuery(store, req.text, qctx);
-        atrium::index::QueryReplyMsg reply{req.requestId, sr.totalMatches, {}};
-        for (const atrium::index::SearchHit& h : sr.items)
-            reply.items.push_back(atrium::index::QueryReplyItem{h.folder ? atrium::index::kItemFlagFolder : 0u, h.size, h.lastWrite, h.path});
+        const to::index::SearchResult sr = to::index::ExecuteQuery(store, req.text, qctx);
+        to::index::QueryReplyMsg reply{req.requestId, sr.totalMatches, {}};
+        for (const to::index::SearchHit& h : sr.items)
+            reply.items.push_back(to::index::QueryReplyItem{h.folder ? to::index::kItemFlagFolder : 0u, h.size, h.lastWrite, h.path});
         return reply;
     };
 
-    atrium::index::PipeServer server(std::move(cfg));
+    to::index::PipeServer server(std::move(cfg));
     ASSERT_TRUE(server.Start());
 
     const MessageWindow win;
@@ -349,7 +349,7 @@ TEST(FileSearchClientTest, FallbackUserFoldersParityPinyinTypoFiltersDepthAndFre
     wchar_t tempBuf[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tempBuf);
     const std::filesystem::path root =
-        std::filesystem::path(tempBuf) / (L"atrium-fb-parity-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::path(tempBuf) / (L"to-fb-parity-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     const std::filesystem::path desktopDir = root / L"Desktop";
     const std::filesystem::path docsDir = root / L"Documents";
     const std::filesystem::path deepSub = desktopDir / L"Level1" / L"Level2" / L"Level3" / L"Level4";
@@ -399,7 +399,7 @@ TEST(FileSearchClientTest, FallbackUserFoldersParityPinyinTypoFiltersDepthAndFre
 
     // Point to an isolated non-existent pipe so FileSearch stays strictly in UserFolders fallback mode.
     Options opts;
-    opts.pipeName = L"\\\\.\\pipe\\AtriumNoServiceFallbackTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    opts.pipeName = L"\\\\.\\pipe\\TONoServiceFallbackTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     opts.requireSystemServer = false;
     opts.fallbackRootsOverride = {desktopDir.wstring(), docsDir.wstring()};
 

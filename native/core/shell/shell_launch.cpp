@@ -25,7 +25,7 @@
 #include <mutex>
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -710,4 +710,4 @@ void ShellLaunchAsync(LaunchRequest request)
     LauncherInstance().Enqueue(QueuedLaunch{std::move(request), route, explorerMode, nullptr});
 }
 
-} // namespace atrium
+} // namespace to

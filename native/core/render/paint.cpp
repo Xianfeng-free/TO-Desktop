@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <string>
 
-namespace atrium::kit {
+namespace to::kit {
 
 D2D1_COLOR_F Alpha(D2D1_COLOR_F c, float a) { return D2D1::ColorF(c.r, c.g, c.b, c.a * a); }
 
@@ -86,4 +86,4 @@ void DrawCountBadge(ID2D1DeviceContext* d2d, IDWriteFactory* dwrite, IDWriteText
     DrawUiText(d2d, dwrite, text, format, badge, brush);
 }
 
-} // namespace atrium::kit
+} // namespace to::kit

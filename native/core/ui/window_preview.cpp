@@ -14,7 +14,7 @@
 #include <cmath>
 #include <unordered_map>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -67,7 +67,7 @@ std::unordered_map<const WindowPreview*, PreviewIconCache>& PreviewCaches()
 
 } // namespace
 
-WindowPreview::WindowPreview(HINSTANCE instance) : surface_(instance, L"Atrium Window Previews", false), peek_(instance)
+WindowPreview::WindowPreview(HINSTANCE instance) : surface_(instance, L"TO Window Previews", false), peek_(instance)
 {
     surface_.paint = [this](Canvas& c) { Paint(c); };
     surface_.message = [this](UINT m, WPARAM w, LPARAM l, LRESULT& r) { return Message(m, w, l, r); };
@@ -524,4 +524,4 @@ bool WindowPreview::Message(UINT m, WPARAM w, LPARAM l, LRESULT& result)
     return false;
 }
 
-} // namespace atrium
+} // namespace to

@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <string>
 
-namespace atrium::tray_wire {
+namespace to::tray_wire {
 
 inline constexpr DWORD kSignature = 0x34753423;
 
@@ -117,4 +117,4 @@ inline std::wstring KeyOf(HWND hwnd, UINT uid, const GUID* guid)
     return key;
 }
 
-} // namespace atrium::tray_wire
+} // namespace to::tray_wire

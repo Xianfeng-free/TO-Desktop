@@ -16,7 +16,7 @@
 #include <span>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -107,7 +107,7 @@ public:
         default: rect = RECT{alongStart_, monitorRect_.bottom - perpPx, alongStart_ + alongLen_, monitorRect_.bottom}; break;
         }
         overlayRect_ = rect;
-        overlay_ = std::make_unique<Surface>(instance_, L"Atrium Moonrise", false, 0.0f, false, true);
+        overlay_ = std::make_unique<Surface>(instance_, L"TO Moonrise", false, 0.0f, false, true);
         overlay_->paint = [this](Canvas& c) { Paint(c); };
         overlay_->message = [this](UINT m, WPARAM w, LPARAM, LRESULT& result) {
             if (m == WM_TIMER && w == kWatchTimer) {
@@ -409,7 +409,7 @@ private:
         const int w = std::max(8, int(ball.right - ball.left));
         const int h = std::max(8, int(ball.bottom - ball.top));
         if (!m.input) {
-            m.input = std::make_unique<Surface>(instance_, L"Atrium Moonrise Input", false, 0.0f, false, false);
+            m.input = std::make_unique<Surface>(instance_, L"TO Moonrise Input", false, 0.0f, false, false);
             m.input->SetGlassless(true);
             m.input->paint = [](Canvas&) {};
             m.input->message = [this, key = m.key](UINT msg, WPARAM, LPARAM, LRESULT& result) {
@@ -952,4 +952,4 @@ void Moonrise::CancelAll() { hosts_.clear(); }
 
 void Moonrise::OnBarShown(Bar& bar) { CancelFor(bar); }
 
-} // namespace atrium
+} // namespace to

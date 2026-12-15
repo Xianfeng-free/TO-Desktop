@@ -9,7 +9,7 @@
 
 #include <utility>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -163,4 +163,4 @@ void RunQuickLink(int id, HWND notifyHost, UINT noticeMsg)
     }
 }
 
-} // namespace atrium
+} // namespace to

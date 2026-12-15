@@ -31,7 +31,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct GenieBarCandidate {
     HMONITOR monitor = nullptr;
@@ -227,4 +227,4 @@ private:
     double eventMs_ = 0; // when the last minimize came, for the log
 };
 
-} // namespace atrium
+} // namespace to

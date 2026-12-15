@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -838,4 +838,4 @@ StatusReplyMsg VolumeManager::GetStatus() const
     return status;
 }
 
-} // namespace atrium::index
+} // namespace to::index

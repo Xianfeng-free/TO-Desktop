@@ -3,7 +3,7 @@
 
 #include <d2d1.h>
 
-namespace atrium {
+namespace to {
 
 // Scales a rectangle about (anchorX, anchorY) to match Canvas::BeginGroup's transform.
 inline D2D1_RECT_F ScaleRectAbout(D2D1_RECT_F r, float anchorX, float anchorY, float scale)
@@ -12,4 +12,4 @@ inline D2D1_RECT_F ScaleRectAbout(D2D1_RECT_F r, float anchorX, float anchorY, f
                        anchorY + (r.bottom - anchorY) * scale);
 }
 
-} // namespace atrium
+} // namespace to

@@ -39,8 +39,8 @@ function Get-SharedUserFileSamples {
 function Get-SharedModifiedOfficialSample {
     return @{
         Path     = 'locales\zh-Hans.json'
-        Official = '{"title":"Atrium Official"}'
-        Modified = '{"title":"Atrium User Modified"}'
+        Official = '{"title":"TO Official"}'
+        Modified = '{"title":"TO User Modified"}'
     }
 }
 
@@ -80,7 +80,7 @@ function Write-SharedLegacyCatalog([string]$Dir, [string]$OutPath, [string]$Vers
 
 function Assert-VerifiedPackageDirectory([string]$Dir) {
     $fullRoot = [IO.Path]::GetFullPath($Dir).TrimEnd('\')
-    foreach ($req in @('Atrium.exe', 'Settings\Atrium.Settings.exe', 'Settings\Update.ps1',
+    foreach ($req in @('TO.exe', 'Settings\TO.Settings.exe', 'Settings\Update.ps1',
         'Uninstall.ps1', 'locales\manifest.json', 'package-manifest.json')) {
         if (!(Test-Path -LiteralPath (Join-Path $fullRoot $req) -PathType Leaf)) {
             throw "Verified package missing required file: $req"

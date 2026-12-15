@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium::detail {
+namespace to::detail {
 
 namespace {
 
@@ -386,4 +386,4 @@ TaskPin ResolveTaskPin(const PinnedApp& app)
     return p;
 }
 
-} // namespace atrium::detail
+} // namespace to::detail

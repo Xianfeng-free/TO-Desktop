@@ -1,5 +1,5 @@
 // Manual integration probe. No CTest registration: --click changes foreground/menu state.
-// Links atrium_core_lib directly for the production TrayModel adapter and helpers.
+// Links to_core_lib directly for the production TrayModel adapter and helpers.
 #include "shell/tray_model.h"
 
 #include <objbase.h>
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <iostream>
 
-using namespace atrium;
+using namespace to;
 namespace {
 constexpr UINT kResult = WM_APP + 42;
 int g_completion = -1;
@@ -35,7 +35,7 @@ LRESULT CALLBACK ProbeProc(HWND h, UINT m, WPARAM w, LPARAM l)
             ShowWindow(g_fixtureView, SW_SHOWNOACTIVATE);
         if (event == UINT(v4 ? WM_CONTEXTMENU : WM_RBUTTONUP)) {
             HMENU menu = CreatePopupMenu();
-            AppendMenuW(menu, MF_STRING, 1, L"Atrium test menu (closes automatically)");
+            AppendMenuW(menu, MF_STRING, 1, L"TO test menu (closes automatically)");
             SetTimer(h, 99, 450, nullptr);
             POINT at{};
             GetCursorPos(&at);
@@ -196,7 +196,7 @@ bool TestFixtureBackgroundOnly(HWND window, const wchar_t* path, const wchar_t* 
 
 bool RunFixtureClicks(HWND window, const WNDCLASSW& wc, const wchar_t* path, const wchar_t* uidTip, const wchar_t* guidTip, TrayModel& probe)
 {
-    g_fixtureView = CreateWindowW(wc.lpszClassName, L"Atrium tray interaction test", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 360, 180, nullptr,
+    g_fixtureView = CreateWindowW(wc.lpszClassName, L"TO tray interaction test", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 360, 180, nullptr,
                                   nullptr, wc.hInstance, nullptr);
     // Explicit manual test: materialize the native popup, then use the production worker.
     bool ok = g_fixtureView && OpenOverflow(probe);
@@ -219,7 +219,7 @@ int RunFixture(bool interactions)
 {
     WNDCLASSW wc{};
     wc.lpfnWndProc = ProbeProc;
-    wc.lpszClassName = L"AtriumTrayFixture";
+    wc.lpszClassName = L"TOTrayFixture";
     wc.hInstance = GetModuleHandleW(nullptr);
     RegisterClassW(&wc);
     HWND window = CreateWindowW(wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
@@ -340,7 +340,7 @@ int RunClick(const std::wstring& mode, const wchar_t* exePath, const std::wstrin
 {
     WNDCLASSW wc{};
     wc.lpfnWndProc = ProbeProc;
-    wc.lpszClassName = L"AtriumTrayProbe";
+    wc.lpszClassName = L"TOTrayProbe";
     wc.hInstance = GetModuleHandleW(nullptr);
     RegisterClassW(&wc);
     HWND window = CreateWindowW(wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);

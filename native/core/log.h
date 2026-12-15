@@ -1,10 +1,10 @@
-// Append-only log at %LOCALAPPDATA%\Atrium\logs\core.log, written by a thread of its own.
+// Append-only log at %LOCALAPPDATA%\TO\logs\core.log, written by a thread of its own.
 #pragma once
 
-namespace atrium {
+namespace to {
 
 void Log(const wchar_t* format, ...);
 bool FlushLog(unsigned long timeoutMs);
 void ShutdownLog();
 
-} // namespace atrium
+} // namespace to

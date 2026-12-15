@@ -26,14 +26,14 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
-constexpr UINT WM_BAR_CAPTURE = WM_APP + 0x70; // wParam 1: Atrium may show in screenshots (render thread -> UI thread)
+constexpr UINT WM_BAR_CAPTURE = WM_APP + 0x70; // wParam 1: TO may show in screenshots (render thread -> UI thread)
 
-constexpr wchar_t kVisualClass[] = L"AtriumBarVisual";
-constexpr wchar_t kInputClass[] = L"AtriumBarInput";
+constexpr wchar_t kVisualClass[] = L"TOBarVisual";
+constexpr wchar_t kInputClass[] = L"TOBarInput";
 
 std::map<HWINEVENTHOOK, Bar*> g_guards; // each display has its own stacking guard
 std::atomic<uint64_t> g_nextDropBarId{1};
@@ -47,7 +47,7 @@ std::map<Bar*, CaptureWindows> g_capturePolicies; // UI-thread only
 
 void ApplyCapturePolicies()
 {
-    // One capture fallback must exclude every Atrium window to prevent feedback.
+    // One capture fallback must exclude every TO window to prevent feedback.
     const bool visible = std::ranges::all_of(g_capturePolicies, [](const auto& entry) { return entry.second.visible; });
     for (const auto& [bar, windows] : g_capturePolicies) {
         SetCaptureExclusion(windows.visual, visible);
@@ -155,7 +155,7 @@ struct BarDropTarget : winrt::implements<BarDropTarget, IDropTarget> {
 
 UINT Bar::AppBarNotice()
 {
-    static const UINT kNotice = RegisterWindowMessageW(L"Atrium.AppBar");
+    static const UINT kNotice = RegisterWindowMessageW(L"TO.AppBar");
     return kNotice;
 }
 
@@ -176,12 +176,12 @@ Bar::Bar(HINSTANCE instance, bool debugCapturable, std::wstring display)
 
     // Visual: never hit-tested (layered + transparent), no redirection bitmap.
     visual_ = CreateWindowExW( // NOLINT(cppcoreguidelines-prefer-member-initializer): after RegisterClasses
-        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_LAYERED, kVisualClass, L"Atrium Bar",
+        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_LAYERED, kVisualClass, L"TO Bar",
         WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
     SetLayeredWindowAttributes(visual_, 0, 255, LWA_ALPHA);
     // Input: draws nothing, so it is invisible; its window region is the shape.
     input_ = CreateWindowExW( // NOLINT(cppcoreguidelines-prefer-member-initializer): after RegisterClasses
-        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, kInputClass, L"Atrium Bar Input", WS_POPUP, 0, 0, 1, 1, nullptr,
+        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, kInputClass, L"TO Bar Input", WS_POPUP, 0, 0, 1, 1, nullptr,
         nullptr, instance, nullptr);
     RegisterTouchWindow(input_, TWF_WANTPALM);
     SetWindowLongPtrW(input_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
@@ -191,7 +191,7 @@ Bar::Bar(HINSTANCE instance, bool debugCapturable, std::wstring display)
     // Out of every capture until the render thread has a backdrop that
     // leaves them out by itself (Desktop Duplication).
     if (debugCapturable_)
-        Log(L"bar: --debug-capturable, Atrium shows in screenshots (with Windows.Graphics.Capture, the backdrop freezes after the first frame)");
+        Log(L"bar: --debug-capturable, TO shows in screenshots (with Windows.Graphics.Capture, the backdrop freezes after the first frame)");
     SetCaptureExclusion(visual_, captureVisible_);
     SetCaptureExclusion(input_, captureVisible_);
     g_capturePolicies[this] = {visual_, input_, nullptr, debugCapturable_};
@@ -199,7 +199,7 @@ Bar::Bar(HINSTANCE instance, bool debugCapturable, std::wstring display)
 
     // A compact Dock-style label, using the same material and adaptive ink as
     // every other surface. It never takes focus or receives pointer input.
-    tooltip_ = std::make_unique<Surface>(instance, L"Atrium Hover Label", false);
+    tooltip_ = std::make_unique<Surface>(instance, L"TO Hover Label", false);
     tooltip_->message = [](UINT m, WPARAM, LPARAM, LRESULT& result) { return m == WM_NCHITTEST ? (result = HTTRANSPARENT, true) : false; };
     tooltip_->paint = [this](Canvas& c) {
         const auto bounds = D2D1::RectF(0, 0, tooltipSize_.width, tooltipSize_.height);
@@ -341,7 +341,7 @@ LRESULT CALLBACK Bar::VisualProc(HWND h, UINT m, WPARAM w, LPARAM l)
         return 0;
     }
     if (m == WM_BAR_CAPTURE && self) {
-        // From the render thread: whether Atrium's windows may show in screenshots.
+        // From the render thread: whether TO's windows may show in screenshots.
         // Ignore stale timed-out requests so a late ack cannot satisfy a newer request.
         if (l == self->captureReqSeq_.load(std::memory_order_acquire)) {
             bool visible = w != 0;
@@ -964,7 +964,7 @@ bool Bar::ShowOwnWindowsToCapture(bool visible)
     }
     captureVisible_ = visible;
     captureDesynced_ = false;
-    Log(L"render: Atrium %s screenshots", visible ? L"shows in" : L"is kept out of");
+    Log(L"render: TO %s screenshots", visible ? L"shows in" : L"is kept out of");
     return true;
 }
 
@@ -1046,4 +1046,4 @@ void Bar::WatchRender()
     }
 }
 
-} // namespace atrium
+} // namespace to

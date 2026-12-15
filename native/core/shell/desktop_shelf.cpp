@@ -11,7 +11,7 @@
 #include <cwctype>
 #include <map>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -340,4 +340,4 @@ void DesktopShelf::Run()
         CoUninitialize();
 }
 
-} // namespace atrium
+} // namespace to

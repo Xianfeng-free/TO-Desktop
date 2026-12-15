@@ -9,7 +9,7 @@
 #include <mutex>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct OpenSettingsRequest {
     bool quiet = false;
@@ -74,4 +74,4 @@ template<class OpenFn> bool DispatchOpenSettingsMessage(UINT msg, OpenSettingsQu
     return false;
 }
 
-} // namespace atrium
+} // namespace to

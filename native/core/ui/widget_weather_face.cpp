@@ -7,7 +7,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -299,4 +299,4 @@ void PaintWeatherFace(Canvas& c, WidgetSize size, const WidgetWorld& world, cons
     PaintWeatherDaily(c, w, p, fw, fh, pad, top, ink);
 }
 
-} // namespace atrium
+} // namespace to

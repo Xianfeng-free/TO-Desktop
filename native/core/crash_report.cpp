@@ -8,7 +8,7 @@
 #include <cwchar>
 #include <iterator>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -78,7 +78,7 @@ bool IsAsciiDigits(const wchar_t* text, size_t count)
     return true;
 }
 
-bool IsAtriumCrashDumpFileName(const wchar_t* name)
+bool IsTOCrashDumpFileName(const wchar_t* name)
 {
     if (!name)
         return false;
@@ -261,7 +261,7 @@ unsigned PruneCrashDumps(const wchar_t* logDir, unsigned maxRetained)
     size_t keptCount = 0;
     unsigned removed = 0;
     do {
-        if ((findData.dwFileAttributes & kSkipAttributes) != 0 || !IsAtriumCrashDumpFileName(findData.cFileName))
+        if ((findData.dwFileAttributes & kSkipAttributes) != 0 || !IsTOCrashDumpFileName(findData.cFileName))
             continue;
         if (keepLimit == 0) {
             DeleteDumpIfValidPath(logDir, findData.cFileName, removed);
@@ -328,4 +328,4 @@ bool AppendEmergencyLogLine(const wchar_t* logFilePath, const wchar_t* text)
     return ok;
 }
 
-} // namespace atrium
+} // namespace to

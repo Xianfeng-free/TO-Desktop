@@ -7,7 +7,7 @@
 #include <cwctype>
 #include <span>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -22,7 +22,7 @@ constexpr PresetInfo kPresets[] = {
     {L"social", L"preset:social", L"Communication"}, {L"media", L"preset:media", L"Media & Games"}, {L"system", L"preset:system", L"Utilities"},
 };
 
-using namespace atrium::launchpad_rules;
+using namespace to::launchpad_rules;
 
 constexpr std::wstring_view kDevNameRules[] = {
     L"visual studio",
@@ -572,4 +572,4 @@ bool AppInLaunchpadCategory(const CatalogApp& app, std::wstring_view startFolder
     return ClassifyLaunchpadPreset(app, startFolder) == cat.preset;
 }
 
-} // namespace atrium
+} // namespace to

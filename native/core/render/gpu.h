@@ -8,7 +8,7 @@
 
 #include <string>
 
-namespace atrium {
+namespace to {
 
 struct Gpu {
     winrt::com_ptr<IDXGIFactory2> factory;
@@ -20,4 +20,4 @@ struct Gpu {
     static Gpu ForWarp();
 };
 
-} // namespace atrium
+} // namespace to

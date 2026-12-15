@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace atrium {
+namespace to {
 
 inline constexpr float kAudioMeterSilenceThreshold = 0.0001f;
 inline constexpr float kAudioMeterAsioFallbackPeak = 0.35f;
@@ -50,4 +50,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace atrium
+} // namespace to

@@ -5,7 +5,7 @@
 #include <numbers>
 #include <random>
 
-namespace atrium {
+namespace to {
 
 namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
@@ -305,4 +305,4 @@ BuoyFrame BuoyModel::Step(double now, float waveHeight, float waveSlope)
 
 void BuoyModel::Cancel() { phase_ = BuoyPhase::Done; }
 
-} // namespace atrium
+} // namespace to

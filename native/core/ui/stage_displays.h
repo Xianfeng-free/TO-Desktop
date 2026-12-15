@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct StageDisplayTarget {
     std::wstring id;
@@ -236,4 +236,4 @@ inline std::wstring SerializeStageHostStateJson(const std::unordered_map<std::ws
     return std::wstring(root.Stringify());
 }
 
-} // namespace atrium
+} // namespace to

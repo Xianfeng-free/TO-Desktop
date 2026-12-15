@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 class Bar;
 class CalendarPanel;
@@ -227,7 +227,7 @@ void ResumeFromGamePause();
 void ClearGamePauseWatch();
 // The tray host and the system taskbar's chrome, which wait for Explorer (g_app.shellReady).
 void ApplyShellSettings(const Settings& s);
-// Signing in, a logon task starts Atrium before Explorer: taking the tray and hiding the taskbar
+// Signing in, a logon task starts TO before Explorer: taking the tray and hiding the taskbar
 // then would race Explorer starting. They wait for its TaskbarCreated (ShellIsReady), for its
 // taskbar up a while, or at most a minute.
 void WaitForShell();
@@ -253,8 +253,8 @@ void InitializeSubsystems(HINSTANCE instance, Settings& settings);
 void InitializeMenuBar(HINSTANCE instance); // app_menubar.cpp
 void ConfigureMenuBar(MenuBar& bar);
 void SyncMenuBars(const Settings& settings, bool refresh = false);
-// The settings app asked Launchpad to choose apps (WM_ATRIUM_PICK_APPS); the answer goes to the server.
+// The settings app asked Launchpad to choose apps (WM_TO_PICK_APPS); the answer goes to the server.
 void PickAppsForSettings(uint64_t id, PickPurpose purpose);
 void ShutdownApp(HANDLE mutex, std::thread& startupThread);
 
-} // namespace atrium
+} // namespace to

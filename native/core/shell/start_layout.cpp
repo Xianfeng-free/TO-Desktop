@@ -13,13 +13,13 @@
 
 namespace json = winrt::Windows::Data::Json;
 
-namespace atrium {
+namespace to {
 
 namespace {
 
 std::wstring LayoutPath()
 {
-    std::wstring path = SettingsPath(); // ...\Atrium\settings.json
+    std::wstring path = SettingsPath(); // ...\TO\settings.json
     return path.substr(0, path.find_last_of(L'\\') + 1) + L"start.json";
 }
 
@@ -511,4 +511,4 @@ bool ApplyTileAlias(std::vector<StartTile>& tiles, const std::wstring& id, const
     return false;
 }
 
-} // namespace atrium
+} // namespace to

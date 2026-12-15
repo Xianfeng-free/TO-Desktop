@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <array>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -429,4 +429,4 @@ void VolumeStore::AdoptBulkData(BulkVolumeData&& data)
         EnsureBucketCapacity(records_.size());
 }
 
-} // namespace atrium::index
+} // namespace to::index

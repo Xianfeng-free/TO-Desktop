@@ -10,7 +10,7 @@
 #include <chrono>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -198,4 +198,4 @@ Theme Theme::Panel()
     return t;
 }
 
-} // namespace atrium
+} // namespace to

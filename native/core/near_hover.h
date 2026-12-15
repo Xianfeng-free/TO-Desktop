@@ -4,7 +4,7 @@
 #include <d2d1.h>
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 struct BarScene;
 
@@ -69,4 +69,4 @@ private:
     float nearest_ = 0;
 };
 
-} // namespace atrium
+} // namespace to

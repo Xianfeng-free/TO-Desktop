@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -264,4 +264,4 @@ void ControlCenter::SettleBluetooth()
     }
 }
 
-} // namespace atrium
+} // namespace to

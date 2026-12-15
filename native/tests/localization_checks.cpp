@@ -10,7 +10,7 @@
 #include <string>
 #include <thread>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 

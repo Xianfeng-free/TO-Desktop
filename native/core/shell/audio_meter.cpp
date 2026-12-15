@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -356,4 +356,4 @@ float AudioPeakMeter::Sample(const std::wstring& appIdOrExe, bool activePlaying)
     return EvaluateAsioFallback(activePlaying, hasActiveAppSession, maxPeak, now, impl_->zeroSinceMs);
 }
 
-} // namespace atrium
+} // namespace to

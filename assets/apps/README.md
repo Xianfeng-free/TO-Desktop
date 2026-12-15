@@ -3,7 +3,7 @@
 The icons of the apps the Settings app names in its lists (the notification sources and the now-playing
 players), so each row shows its app's icon whether or not the app is installed. Downloaded 2026-11-23 from
 the apps' store listings, cropped to the tile, scaled to 256 px and cut to the G3 continuous corner
-(radius 0.225 of the side) of `settings/Atrium.Settings/CornerProfile.cs`.
+(radius 0.225 of the side) of `settings/TO.Settings/CornerProfile.cs`.
 
 | File | App | Source |
 | --- | --- | --- |

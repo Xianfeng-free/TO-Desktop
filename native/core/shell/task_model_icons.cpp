@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium::detail {
+namespace to::detail {
 
 namespace {
 
@@ -132,7 +132,7 @@ bool TryExeOrWindowDiffIcon(const Job& job, IconImage& out)
 bool LoadIconForJob(const Job& job, IconImage& img, bool& hostOnly)
 {
     hostOnly = false;
-    if (LoadAtriumIcon(job.exePath, job.size, img))
+    if (LoadTOIcon(job.exePath, job.size, img))
         return true;
     const std::wstring effectiveAumid = !job.aumid.empty() ? job.aumid : PackagedAumidForExe(job.exePath);
     const bool installedPwa = job.installedWebApp || IsInstalledWebApp(effectiveAumid);
@@ -490,4 +490,4 @@ void TaskIconWorker::TakeReady(std::vector<std::wstring>& doneIcons, std::vector
     impl_->TakeReady(doneIcons, doneNames);
 }
 
-} // namespace atrium::detail
+} // namespace to::detail

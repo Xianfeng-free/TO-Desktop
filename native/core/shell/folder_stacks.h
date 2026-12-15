@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct StackFolder {
     std::wstring path;
@@ -75,4 +75,4 @@ private:
     std::thread thread_;
 };
 
-} // namespace atrium
+} // namespace to

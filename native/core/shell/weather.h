@@ -2,7 +2,7 @@
 // Windows' location service when it lets desktop apps use it (the place named by BigDataCloud's
 // free reverse geocoding), else where the network connection is (ip-api.com, asked directly:
 // through a proxy it would answer for the proxy's place). Fetched on a worker thread every half hour while a
-// weather widget is on the desktop, and kept in %LOCALAPPDATA%\Atrium\weather.json, which the next
+// weather widget is on the desktop, and kept in %LOCALAPPDATA%\TO\weather.json, which the next
 // start shows at once and the settings app's previews read.
 #pragma once
 
@@ -19,7 +19,7 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 struct WeatherHour {
     std::wstring label; // "现在", "14时", or the time of a sunrise / sunset
@@ -140,4 +140,4 @@ template<typename Async, typename KeepAlive> bool WaitWeatherAsync(const Async& 
     return true;
 }
 
-} // namespace atrium
+} // namespace to

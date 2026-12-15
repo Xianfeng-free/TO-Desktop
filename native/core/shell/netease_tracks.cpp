@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -523,4 +523,4 @@ void NeteaseTimeline::Fill(const std::wstring& title, const std::wstring& artist
         t = est;
 }
 
-} // namespace atrium
+} // namespace to

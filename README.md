@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/atrium-256.png" alt="Atrium Desktop" width="112">
+  <img src="assets/to-256.png" alt="TO-Desktop" width="112">
 </p>
 
-<h1 align="center">Atrium Desktop</h1>
+<h1 align="center">TO-Desktop</h1>
 
 <p align="center">
   <b>不仅仅是桌面美化。</b><br>
@@ -11,31 +11,31 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wynter-yaxley/atrium-desktop/releases/latest"><b>下载</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#功能"><b>功能</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#开始使用"><b>开始使用</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="README_EN.md"><b>English</b></a><br>
+  <a href="https://github.com/Xianfeng-free/TO-Desktop/releases/latest"><b>下载</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#功能"><b>功能</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#开始使用"><b>开始使用</b></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="README_EN.md"><b>English</b></a><br>
   <a href="docs/DESIGN.md">设计规范</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/DESIGN_EN.md">Design Guidelines</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/CONTROLS.md">控件库</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/CONTROLS_EN.md">Control Library</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/wynter-yaxley/atrium-desktop/releases/latest"><img src="https://img.shields.io/github/v/release/wynter-yaxley/atrium-desktop?style=flat-square&label=version&labelColor=1d1d1f&color=3a3a3c" alt="version"></a>
-  <a href="https://github.com/wynter-yaxley/atrium-desktop/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/wynter-yaxley/atrium-desktop/build.yml?branch=main&style=flat-square&label=build&labelColor=1d1d1f" alt="build"></a>
+  <a href="https://github.com/Xianfeng-free/TO-Desktop/releases/latest"><img src="https://img.shields.io/github/v/release/Xianfeng-free/TO-Desktop?style=flat-square&label=version&labelColor=1d1d1f&color=3a3a3c" alt="version"></a>
+  <a href="https://github.com/Xianfeng-free/TO-Desktop/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Xianfeng-free/TO-Desktop/build.yml?branch=main&style=flat-square&label=build&labelColor=1d1d1f" alt="build"></a>
   <img src="https://img.shields.io/badge/Windows-11-3a3a3c?style=flat-square&labelColor=1d1d1f" alt="Windows 11">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/wynter-yaxley/atrium-desktop?style=flat-square&labelColor=1d1d1f&color=3a3a3c" alt="license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Xianfeng-free/TO-Desktop?style=flat-square&labelColor=1d1d1f&color=3a3a3c" alt="license"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/readme/hero.jpg" alt="Atrium Desktop" width="100%">
+  <img src="docs/images/readme/hero.jpg" alt="TO-Desktop" width="100%">
 </p>
 
 ## 不仅仅是桌面美化
 
-Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单、通知、快捷设置，各有各的圆角、字号和动画。Atrium 把每天看到的这一层重新做了一遍，但没有改变你用 Windows 的方式。
+Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单、通知、快捷设置，各有各的圆角、字号和动画。TO 把每天看到的这一层重新做了一遍，但没有改变你用 Windows 的方式。
 
 - **用法不变**：固定应用、切换窗口、右键菜单、把文件拖到应用图标上打开，都和原来一样。
 - **同一块玻璃**：栏、面板、菜单、通知和小组件用的是同一种材质，实时映出背后的桌面。
 - **同一套设计语言**：圆角、间距、字体和动画遵循同一套规则，同一种控件在哪里都是同样的手感。
 - **四个独立模块**：任务栏、顶部菜单栏、桌面小组件和台前调度可以分别打开，只用其中一个也行。
 - **多语言界面**：设置中心的“系统 → 语言”可选择简体中文、English、Русский、Türkçe，或跟随 Windows；栏、面板、菜单、通知、小组件和设置中心一起切换。语言文案在 `locales/` 下，每门语言一个 JSON 文件；没有翻译的词条回退英文。
-- **干净**：不向系统进程注入代码，不改系统文件。默认不装服务、不需要管理员权限；仅在主动开启聚焦搜索的“增强搜索”时才会通过一次管理员授权安装可选的 `AtriumIndexer`（`LocalSystem`）服务并通过 `\\.\pipe\AtriumIndexer` 本地通信，随时可在设置中心或卸载脚本中移除。退出后，Windows 自己的任务栏照常回来。
+- **干净**：不向系统进程注入代码，不改系统文件。默认不装服务、不需要管理员权限；仅在主动开启聚焦搜索的“增强搜索”时才会通过一次管理员授权安装可选的 `TOIndexer`（`LocalSystem`）服务并通过 `\\.\pipe\TOIndexer` 本地通信，随时可在设置中心或卸载脚本中移除。退出后，Windows 自己的任务栏照常回来。
 
 ## 功能
 
@@ -67,12 +67,12 @@ Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单
 ### 菜单栏
 
 <p align="center">
-  <img src="docs/images/readme/menubar.jpg" alt="屏幕顶部的透明菜单栏：左边是 Atrium、设置、文件，右边是两个固定的聊天应用、输入法、天气、蓝牙、电量、网络、聚焦搜索、控制中心、正在播放和时钟；指针停在天气上，底下是任务栏" width="100%">
+  <img src="docs/images/readme/menubar.jpg" alt="屏幕顶部的透明菜单栏：左边是 TO、设置、文件，右边是两个固定的聊天应用、输入法、天气、蓝牙、电量、网络、聚焦搜索、控制中心、正在播放和时钟；指针停在天气上，底下是任务栏" width="100%">
 </p>
 
 和 macOS 一样，屏幕顶部多一条菜单栏，在设置中心的“菜单栏”页打开。它像系统任务栏一样占住屏幕顶部的一条，最大化的窗口停在它下面；全屏的应用来到前台时它会让开，指针碰到屏幕顶边再滑出来。接了多块显示器时，菜单栏跟着任务栏走：任务栏在哪几块屏幕上，哪几块屏幕顶上就各有一条，点开的面板出现在被点的那一条下面。
 
-- **左边**：Atrium 打开设置中心，“设置”打开 Windows 设置，“文件”新开一个资源管理器窗口。
+- **左边**：TO 打开设置中心，“设置”打开 Windows 设置，“文件”新开一个资源管理器窗口。
 - **右边**：天气、蓝牙、电量和网络一直在；托盘、输入法、聚焦搜索、控制中心、正在播放和时钟，在各自功能页的“在菜单栏显示”里打开。点 Wi‑Fi 或蓝牙直接打开控制中心的对应页面，点控制中心打开整个控制中心，点放大镜打开[聚焦搜索](#聚焦搜索)，点律动线打开播放卡片，点时钟打开日历，点天气打开天气页（现在的天气、逐小时和未来几天，底部可以再打开 Windows 天气）；电量只显示，不弹出东西。
 - **固定应用**：托盘里常用的应用可以固定到菜单栏上。图标是实时的，有新消息时带红点，单击、双击和右键菜单都和在托盘里一样。
 
@@ -99,16 +99,16 @@ Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单
   <img src="docs/images/readme/spotlight-answers.jpg" alt="左边输入一道算式，直接给出 2208；右边输入 5 km，给出 3.10686 英里和 10 里两种换算，选中的一行可以按回车复制" width="100%">
 </p>
 
-#### AtriumIndexer：所有磁盘上的文件
+#### TOIndexer：所有磁盘上的文件
 
-默认情况下，聚焦搜索只搜你自己的文件夹（桌面、文档、下载等）。在设置中心的“聚焦搜索”页打开“增强搜索”，经过一次管理员授权，会装上一个很小的后台服务 `AtriumIndexer`，之后所有本地磁盘上的文件和文件夹都能按名字即时找到。
+默认情况下，聚焦搜索只搜你自己的文件夹（桌面、文档、下载等）。在设置中心的“聚焦搜索”页打开“增强搜索”，经过一次管理员授权，会装上一个很小的后台服务 `TOIndexer`，之后所有本地磁盘上的文件和文件夹都能按名字即时找到。
 
 - **快**：NTFS 磁盘直接读磁盘自己的文件表（`$MFT`，只读），不用一个个文件夹地遍历；之后通过 USN 日志实时跟上新建、删除和重命名。索引带校验地存在本机，重启电脑后从上次的位置接着跟，不用重建。
 - **不只 NTFS**：U 盘和 exFAT、FAT 等磁盘用目录遍历加变更监听。插上就开始索引，拔掉就从结果里去掉，安全弹出不会被它占着。
 - **会排序**：名字以输入开头的排在前面，个人文件夹里的排在系统目录之前；最近从聚焦搜索打开过的文件会更靠前，过一段时间再慢慢回落（每个用户分开记）。
 - **中文友好**：支持拼音全拼和首字母，`ysb` 就能找到“预算表”。
 - **精确查找**：支持 Everything 风格的写法：`ext:pdf` 按扩展名，`size:>10mb` 按大小，`dm:7d` 按修改时间，`folder:` / `file:` 只要文件夹或文件，`-词` 排除，`*` 通配，带 `\` 的词按路径匹配。
-- **安全**：服务以 `LocalSystem` 运行在 `%ProgramFiles%\Atrium\Indexer`，只通过本机命名管道 `\\.\pipe\AtriumIndexer` 应答，不接受远程连接；查询按提问的用户过滤，看不到其他用户个人文件夹里的东西；Atrium 连接时也会核实对方确实是系统服务。在设置中心关闭增强搜索或卸载 Atrium 时，服务一并移除。
+- **安全**：服务以 `LocalSystem` 运行在 `%ProgramFiles%\TO\Indexer`，只通过本机命名管道 `\\.\pipe\TOIndexer` 应答，不接受远程连接；查询按提问的用户过滤，看不到其他用户个人文件夹里的东西；TO 连接时也会核实对方确实是系统服务。在设置中心关闭增强搜索或卸载 TO 时，服务一并移除。
 
 ### 开始菜单
 
@@ -199,7 +199,7 @@ Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单
   <img src="docs/images/readme/stage.jpg" alt="台前调度：日历在中间，邮件、照片和终端在左侧斜立成一列；指针停在照片上，它转正并稍稍放大" width="100%">
 </p>
 
-正在用的应用留在屏幕中间，其余应用收到一侧，窗口画面斜立成一列，每个窗口一张卡片，同一个应用的几个窗口也分开放。指针移上去，窗口转正并稍稍放大；点一下就换到前面，按住 Shift 点按可以把几个应用组成一组。窗口多到一列放不下时，用滚轮翻动侧栏，卡片带着弹簧滑过去。侧边可以一直显示（压在侧边上的窗口来到前台时会自动挪到旁边；窗口最大化时侧边让开，指针碰到屏幕边缘再滑出），也可以只在指针碰到屏幕边缘时滑出。打开“窗口最小化到台前调度”后，最小化前面的应用，它的窗口画面会直接飞进侧边，不再缩到任务栏。设置中心里可以列出不参与台前调度的应用（默认只包含 Windows 系统截图工具），它们的窗口不会被收起，录屏时暂停、停止控件留在屏幕上。关闭台前调度或退出 Atrium 时，所有窗口都会恢复原样。
+正在用的应用留在屏幕中间，其余应用收到一侧，窗口画面斜立成一列，每个窗口一张卡片，同一个应用的几个窗口也分开放。指针移上去，窗口转正并稍稍放大；点一下就换到前面，按住 Shift 点按可以把几个应用组成一组。窗口多到一列放不下时，用滚轮翻动侧栏，卡片带着弹簧滑过去。侧边可以一直显示（压在侧边上的窗口来到前台时会自动挪到旁边；窗口最大化时侧边让开，指针碰到屏幕边缘再滑出），也可以只在指针碰到屏幕边缘时滑出。打开“窗口最小化到台前调度”后，最小化前面的应用，它的窗口画面会直接飞进侧边，不再缩到任务栏。设置中心里可以列出不参与台前调度的应用（默认只包含 Windows 系统截图工具），它们的窗口不会被收起，录屏时暂停、停止控件留在屏幕上。关闭台前调度或退出 TO 时，所有窗口都会恢复原样。
 
 多显示器时，可以让每块屏幕各有一列侧栏、各管各的窗口；几块屏幕并排时，侧栏还可以停在最外侧的边上。
 
@@ -228,10 +228,10 @@ Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单
 
 ## 开始使用
 
-1. 从 [Releases](https://github.com/wynter-yaxley/atrium-desktop/releases/latest) 下载 `Atrium-<版本>-win-x64.zip`，解压到任意文件夹。
-2. 运行 `Atrium.exe`。屏幕底部会出现玻璃任务栏，第一次运行时会导入 Windows 任务栏里固定的应用。
-3. 双击托盘里的 Atrium 图标，或右键选择“外观设置…”，打开设置中心。材质、尺寸、固定的应用、通知、小组件和四个模块的开关都在这里，“关于”页里可以检查更新。
-4. 在托盘图标上右键，选择“退出 Atrium”即可完全退出。设置保存在 `%LOCALAPPDATA%\Atrium`。若曾开启聚焦搜索里可选的“增强搜索”，`AtriumIndexer` 服务以 `LocalSystem` 权限运行在 `%ProgramFiles%\Atrium\Indexer` 并通过命名管道 `\\.\pipe\AtriumIndexer` 仅响应本地查询，可在设置中心关闭或在卸载时一并移除。
+1. 从 [Releases](https://github.com/Xianfeng-free/TO-Desktop/releases/latest) 下载 `TO-<版本>-win-x64.zip`，解压到任意文件夹。
+2. 运行 `TO.exe`。屏幕底部会出现玻璃任务栏，第一次运行时会导入 Windows 任务栏里固定的应用。
+3. 双击托盘里的 TO 图标，或右键选择“外观设置…”，打开设置中心。材质、尺寸、固定的应用、通知、小组件和四个模块的开关都在这里，“关于”页里可以检查更新。
+4. 在托盘图标上右键，选择“退出 TO”即可完全退出。设置保存在 `%LOCALAPPDATA%\TO`。若曾开启聚焦搜索里可选的“增强搜索”，`TOIndexer` 服务以 `LocalSystem` 权限运行在 `%ProgramFiles%\TO\Indexer` 并通过命名管道 `\\.\pipe\TOIndexer` 仅响应本地查询，可在设置中心关闭或在卸载时一并移除。
 
 > 从 `v2.7.0` 及更早版本升级，且曾在安装目录存放过个人或自定义文件的用户，请先阅读 [docs/UPGRADE-MIGRATION.md](docs/UPGRADE-MIGRATION.md) 再完成首次迁移。
 
@@ -239,25 +239,25 @@ Windows 的桌面是几代设计叠起来的：任务栏、托盘、开始菜单
 
 ### 被 Windows 拦截时
 
-Atrium 的发布包没有代码签名，每个新版本的文件在 Windows 那里都还没有信誉。
+TO 的发布包没有代码签名，每个新版本的文件在 Windows 那里都还没有信誉。
 
 - **SmartScreen 提示“Windows 已保护你的电脑”**：点“更多信息” › “仍要运行”。
 - **提示“应用程序控制策略已阻止此文件”**（运行时出现，或更新时显示“更新未安装”）：是智能应用控制或单位的应用控制策略拦下了新文件。更新会自动恢复旧版本，不会丢设置。在 PowerShell 里运行 `(Get-MpComputerStatus).SmartAppControlState`：
   - 结果是 `On`：可以在 Windows 安全中心 › 应用和浏览器控制 › 智能应用控制里把它关闭。注意，在部分 Windows 版本上，关闭后不重装系统就无法再打开。
-  - 结果是 `Off` 但仍被拦截：多半是单位的策略，请联系管理员放行 Atrium 所在的目录。
+  - 结果是 `Off` 但仍被拦截：多半是单位的策略，请联系管理员放行 TO 所在的目录。
 
 ## 当前状态
 
 - **可以日常使用**：任务栏、菜单栏、开始菜单、启动台、聚焦搜索、文件堆栈、正在播放、控制中心、日历、托盘、通知、桌面小组件、台前调度、设置中心。
-- **实验功能**：把 Windows 通知显示为 Atrium 卡片；微信和飞书消息；读取微信 4.x 本地数据库。
-- **已知限制**：使用 DXGI 桌面复制的录屏和远程控制软件（UU 远程、ToDesk、向日葵等）可能看不到 Atrium。“系统 → 远程控制兼容”默认自动识别 RustDesk（需接管托盘并显示图标）与 UU 远程（窗口特征）。录屏或未识别时请选择“始终开启”。兼容开启时玻璃映出壁纸。双显卡笔记本第一次运行后需要重启一次 Atrium。
+- **实验功能**：把 Windows 通知显示为 TO 卡片；微信和飞书消息；读取微信 4.x 本地数据库。
+- **已知限制**：使用 DXGI 桌面复制的录屏和远程控制软件（UU 远程、ToDesk、向日葵等）可能看不到 TO。“系统 → 远程控制兼容”默认自动识别 RustDesk（需接管托盘并显示图标）与 UU 远程（窗口特征）。录屏或未识别时请选择“始终开启”。兼容开启时玻璃映出壁纸。双显卡笔记本第一次运行后需要重启一次 TO。
 
 ## 构建
 
 需要 .NET 10 SDK，以及带 C++ 工作负载和 Windows SDK 的 Visual Studio 或 Build Tools（CMake 3.25+）。
 
 ```powershell
-./tools/build.ps1          # 输出到 dist/Atrium，加 -Zip 同时打包
+./tools/build.ps1          # 输出到 dist/TO，加 -Zip 同时打包
 ```
 
 核心是 C++20（Win32、Direct3D 11、DirectComposition），设置中心是 WinUI 3。
@@ -268,7 +268,7 @@ Atrium 的发布包没有代码签名，每个新版本的文件在 Windows 那�
 
 - **设计规范**：[docs/DESIGN.md](docs/DESIGN.md)。网格、排版、色彩、材质、层级、形状、图标、动效、状态与各组件的规则。
 - **控件库**：[docs/CONTROLS.md](docs/CONTROLS.md)。每种控件的结构、尺寸与状态，原生界面与设置中心按同一份定义实现。
-- **图标**：[assets/icons](assets/icons)。Atrium 自己维护的 SVG 母版，不使用图标字体；网格、描边与图标框见 [设计规范 §7](docs/DESIGN.md#7-图标)。
+- **图标**：[assets/icons](assets/icons)。TO 自己维护的 SVG 母版，不使用图标字体；网格、描边与图标框见 [设计规范 §7](docs/DESIGN.md#7-图标)。
 - **设计 token**：[docs/design-tokens.json](docs/design-tokens.json)。原生与设置中心的常量都由它生成。
 
 设置中心的“设计语言”页可以直接查看与试用这些规则。
@@ -281,4 +281,4 @@ Atrium 的发布包没有代码签名，每个新版本的文件在 Windows 那�
 
 [MIT](LICENSE)。视觉灵感来自 Apple 的 Liquid Glass；本项目与 Apple、Microsoft 无关。
 
-<sub>本页配图按 Atrium 的真实尺寸和材质参数离线渲染，应用图标为原创的示意图形，通知内容为虚构。</sub>
+<sub>本页配图按 TO 的真实尺寸和材质参数离线渲染，应用图标为原创的示意图形，通知内容为虚构。</sub>

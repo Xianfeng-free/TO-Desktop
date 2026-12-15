@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace atrium::index {
+namespace to::index {
 
 namespace {
 
@@ -887,4 +887,4 @@ bool EnumerateNtfsVolumeRawMft(HANDLE volumeHandle, wchar_t driveLetter, uint64_
     return true;
 }
 
-} // namespace atrium::index
+} // namespace to::index

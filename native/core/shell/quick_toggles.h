@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 // Pure CloudStore bluelightreductionstate record helpers (exposed for tests).
 std::optional<bool> IsNightLightOn(const std::vector<uint8_t>& data);
@@ -39,4 +39,4 @@ bool ReadAirplaneModeFast();
 std::optional<bool> ReadDesktopIconsHidden();
 bool SetDesktopIconsHidden(bool hidden);
 
-} // namespace atrium
+} // namespace to

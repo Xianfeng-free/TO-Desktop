@@ -13,7 +13,7 @@ if (!(Test-Path -LiteralPath $csc -PathType Leaf)) { throw "C# compiler not foun
 $cmake = Get-Content -LiteralPath (Join-Path $project 'native\CMakeLists.txt') -Raw
 if ($cmake -notmatch 'VERSION\s+(\d+\.\d+\.\d+)') { throw 'Missing version in CMakeLists.txt.' }
 $expectedVersion = $Matches[1]
-$fixtureRoot = Join-Path ([IO.Path]::GetFullPath([IO.Path]::GetTempPath())) ('Atrium-verify-tests-' + [Guid]::NewGuid().ToString('N'))
+$fixtureRoot = Join-Path ([IO.Path]::GetFullPath([IO.Path]::GetTempPath())) ('TO-verify-tests-' + [Guid]::NewGuid().ToString('N'))
 
 function Get-FileSha256([string]$Path) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -31,7 +31,7 @@ function Write-Utf8File([string]$Path, [string]$Text, [bool]$Bom = $false) {
 }
 
 function Assert-NoVerifyOrphans([string]$Label, [string]$PipeTag = '') {
-    $verifyPrefix = ([IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')) + '\Atrium-verify-'
+    $verifyPrefix = ([IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')) + '\TO-verify-'
     $deadline = [DateTime]::UtcNow.AddSeconds(4)
     for (;;) {
         $orphans = [System.Collections.Generic.List[string]]::new()
@@ -58,7 +58,7 @@ function Assert-NoVerifyOrphans([string]$Label, [string]$PipeTag = '') {
     }
 }
 
-$sentinelDir = Join-Path $env:LOCALAPPDATA 'Atrium'
+$sentinelDir = Join-Path $env:LOCALAPPDATA 'TO'
 $sentinelPath = Join-Path $sentinelDir 'settings.json'
 $hadSentinel = Test-Path -LiteralPath $sentinelPath -PathType Leaf
 $sentinelHash = if ($hadSentinel) { Get-FileSha256 $sentinelPath } else { '' }
@@ -108,14 +108,14 @@ function Invoke-ThreeSentinelSuite([string]$ZipPath, [string]$ShellExe, [bool]$I
     $pipeArg = @()
     $pipeTag = ''
     if ($IsStub) {
-        $pipeTag = 'Atrium.Test.Core.' + [Guid]::NewGuid().ToString('N')
+        $pipeTag = 'TO.Test.Core.' + [Guid]::NewGuid().ToString('N')
         $pipeArg = @('-PipeName', $pipeTag, '-SkipRunningProcessCheck')
     }
     $zipArg = @('-ZipPath', "`"$ZipPath`"", '-SmokeStart') + $pipeArg
 
     # (2) Force-kill verify-package.ps1 right before SaveButton.Invoke()
     $markerPath = Join-Path $suiteDir 'before-save.marker'
-    $resumeName = 'Local\Atrium.VerifyTest.Resume.' + [Guid]::NewGuid().ToString('N')
+    $resumeName = 'Local\TO.VerifyTest.Resume.' + [Guid]::NewGuid().ToString('N')
     $resumeEv = New-Object System.Threading.EventWaitHandle($false, [Threading.EventResetMode]::ManualReset, $resumeName)
     try {
         $ev2 = Join-Path $suiteDir 'ev2'
@@ -232,7 +232,7 @@ function Invoke-ThreeSentinelSuite([string]$ZipPath, [string]$ShellExe, [bool]$I
 
 try {
     New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
-    $stubDir = Join-Path $fixtureRoot 'stub\Atrium'
+    $stubDir = Join-Path $fixtureRoot 'stub\TO'
     $stubSettingsDir = Join-Path $stubDir 'Settings'
     New-Item -ItemType Directory -Path $stubSettingsDir, (Join-Path $stubDir 'locales') -Force | Out-Null
 
@@ -259,7 +259,7 @@ using System.Windows.Forms;
 internal static class StubCore
 {
     private const int WmClose = 0x0010;
-    private const string WindowProp = "Atrium.StubCore.Window";
+    private const string WindowProp = "TO.StubCore.Window";
     private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lparam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc proc, IntPtr lparam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetProp(IntPtr hwnd, string name);
@@ -287,7 +287,7 @@ internal static class StubCore
         {
             base.OnHandleCreated(e);
             SetProp(Handle, WindowProp, new IntPtr(1));
-            SetProp(Handle, "Atrium.Core.Host", new IntPtr(1));
+            SetProp(Handle, "TO.Core.Host", new IntPtr(1));
         }
 
         protected override void WndProc(ref Message m)
@@ -369,7 +369,7 @@ internal static class StubCore
         string logPath = Path.Combine(logDir, "core.log");
         File.AppendAllText(logPath, "core: starting" + Environment.NewLine, Encoding.UTF8);
         string settingsPath = Path.Combine(dataDir, "settings.json");
-        string pipeName = pipeArg.Length > 0 ? pipeArg : "Atrium.Core." + Process.GetCurrentProcess().SessionId;
+        string pipeName = pipeArg.Length > 0 ? pipeArg : "TO.Core." + Process.GetCurrentProcess().SessionId;
         string selfPath = Assembly.GetExecutingAssembly().Location;
         Process guardProc = Process.Start(new ProcessStartInfo(selfPath,
             "--guard " + Process.GetCurrentProcess().Id + " --development --data-dir \"" + dataDir + "\"")
@@ -377,7 +377,7 @@ internal static class StubCore
             UseShellExecute = false,
             CreateNoWindow = true
         });
-        string trayExe = Path.Combine(Path.GetDirectoryName(selfPath), "Settings\\Atrium.Settings.exe");
+        string trayExe = Path.Combine(Path.GetDirectoryName(selfPath), "Settings\\TO.Settings.exe");
         string trayArgs = "--development --data-dir \"" + dataDir + "\"" + (pipeArg.Length > 0 ? " --pipe-name \"" + pipeArg + "\"" : "");
         HostForm host = new HostForm(trayExe, trayArgs);
         bool stopping = false;
@@ -567,7 +567,7 @@ internal static class StubSettings
         string logDir = Path.Combine(dataDir, "logs");
         Directory.CreateDirectory(logDir);
         string pipeName = GetArg(args, "--pipe-name");
-        if (pipeName.Length == 0) pipeName = "Atrium.Core." + Process.GetCurrentProcess().SessionId;
+        if (pipeName.Length == 0) pipeName = "TO.Core." + Process.GetCurrentProcess().SessionId;
         string readyEventName = GetArg(args, "--ready-event");
         Dictionary<string, object> st = SendPipe(pipeName, "{\"op\":\"get\"}");
         Dictionary<string, object> saved = st["saved"] as Dictionary<string, object>;
@@ -578,7 +578,7 @@ internal static class StubSettings
 
         Application.EnableVisualStyles();
         Form form = new Form();
-        form.Text = "Atrium Settings Stub";
+        form.Text = "TO Settings Stub";
         form.ClientSize = new Size(320, 140);
         CheckBox chk = new CheckBox();
         chk.Name = "ClockSecondsSwitch";
@@ -619,7 +619,7 @@ internal static class StubSettings
         form.Controls.Add(btn);
         form.Shown += delegate
         {
-            SetProp(form.Handle, "Atrium.Settings.Window", new IntPtr(1));
+            SetProp(form.Handle, "TO.Settings.Window", new IntPtr(1));
             if (readyEventName.Length > 0)
             {
                 try { using (EventWaitHandle ev = EventWaitHandle.OpenExisting(readyEventName)) { ev.Set(); } } catch { }
@@ -645,17 +645,17 @@ internal static class StubSettings
 
     $coreOut = & $csc /nologo /optimize+ /target:winexe `
         /reference:System.dll,System.Drawing.dll,System.Web.Extensions.dll,System.Windows.Forms.dll `
-        "/out:$(Join-Path $stubDir 'Atrium.exe')" $stubCoreCs 2>&1
+        "/out:$(Join-Path $stubDir 'TO.exe')" $stubCoreCs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Failed to compile StubCore: $($coreOut -join "`n")" }
     $idxOut = & $csc /nologo /optimize+ /target:exe `
-        "/out:$(Join-Path $stubDir 'AtriumIndexer.exe')" $stubIndexerCs 2>&1
+        "/out:$(Join-Path $stubDir 'TOIndexer.exe')" $stubIndexerCs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Failed to compile StubIndexer: $($idxOut -join "`n")" }
     $setOut = & $csc /nologo /optimize+ /target:winexe `
         /reference:System.dll,System.Drawing.dll,System.Web.Extensions.dll,System.Windows.Forms.dll `
-        "/out:$(Join-Path $stubSettingsDir 'Atrium.Settings.exe')" $stubSettingsCs 2>&1
+        "/out:$(Join-Path $stubSettingsDir 'TO.Settings.exe')" $stubSettingsCs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Failed to compile StubSettings: $($setOut -join "`n")" }
     $dllOut = & $csc /nologo /optimize+ /target:library `
-        "/out:$(Join-Path $stubSettingsDir 'Atrium.Settings.dll')" $stubDllCs 2>&1
+        "/out:$(Join-Path $stubSettingsDir 'TO.Settings.dll')" $stubDllCs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Failed to compile StubDll: $($dllOut -join "`n")" }
 
     Write-Utf8File (Join-Path $stubSettingsDir 'Update.ps1') "# stub`r`n" $true
@@ -672,7 +672,7 @@ internal static class StubSettings
     $manifestJson = ([ordered]@{ schema = 1; version = $expectedVersion; files = $entries } | ConvertTo-Json -Depth 4) -replace "`r`n", "`n"
     Write-Utf8File (Join-Path $stubFull 'package-manifest.json') ($manifestJson + "`n") $false
 
-    $stubZip = Join-Path $fixtureRoot "Atrium-$expectedVersion-win-x64.zip"
+    $stubZip = Join-Path $fixtureRoot "TO-$expectedVersion-win-x64.zip"
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($stubDir, $stubZip, [IO.Compression.CompressionLevel]::Optimal, $true)
 
@@ -681,14 +681,14 @@ internal static class StubSettings
     if ($LASTEXITCODE) { throw "Read-only verify-package failed on stub zip." }
     Assert-SentinelUnchanged 'read-only stub verify'
 
-    # Wrong AtriumIndexer.exe FilePrivatePart must fail verify-package
-    $badIndexerDir = Join-Path $fixtureRoot 'bad-indexer\Atrium'
+    # Wrong TOIndexer.exe FilePrivatePart must fail verify-package
+    $badIndexerDir = Join-Path $fixtureRoot 'bad-indexer\TO'
     Copy-Item -LiteralPath $stubDir -Destination $badIndexerDir -Recurse
     $badIdxCs = Join-Path $fixtureRoot 'BadIndexer.cs'
     $badVer = "$expectedVersion." + ($expectedIndexerBuild + 1)
     Write-Utf8File $badIdxCs ("using System.Reflection;`r`n[assembly: AssemblyVersion(`"$badVer`")]`r`n" +
         "[assembly: AssemblyFileVersion(`"$badVer`")]`r`ninternal static class BadIndexer { static int Main() { return 0; } }`r`n") $false
-    $badIdxOut = & $csc /nologo /optimize+ /target:exe "/out:$(Join-Path $badIndexerDir 'AtriumIndexer.exe')" $badIdxCs 2>&1
+    $badIdxOut = & $csc /nologo /optimize+ /target:exe "/out:$(Join-Path $badIndexerDir 'TOIndexer.exe')" $badIdxCs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Failed to compile BadIndexer: $($badIdxOut -join "`n")" }
     $badEntries = [System.Collections.Generic.List[object]]::new()
     foreach ($f in @(Get-ChildItem -LiteralPath $badIndexerDir -Recurse -File | Where-Object Name -ne 'package-manifest.json' | Sort-Object FullName)) {
@@ -697,7 +697,7 @@ internal static class StubSettings
     }
     $badManifest = ([ordered]@{ schema = 1; version = $expectedVersion; files = $badEntries } | ConvertTo-Json -Depth 4) -replace "`r`n", "`n"
     Write-Utf8File (Join-Path $badIndexerDir 'package-manifest.json') ($badManifest + "`n") $false
-    $badIdxZip = Join-Path $fixtureRoot "Atrium-$expectedVersion-bad-indexer.zip"
+    $badIdxZip = Join-Path $fixtureRoot "TO-$expectedVersion-bad-indexer.zip"
     [IO.Compression.ZipFile]::CreateFromDirectory($badIndexerDir, $badIdxZip, [IO.Compression.CompressionLevel]::Optimal, $true)
     $badChild = Start-VerifyChild $pwshExe @('-ZipPath', "`"$badIdxZip`"") (Join-Path $fixtureRoot 'badidx.out') (Join-Path $fixtureRoot 'badidx.err')
     try {
@@ -707,26 +707,26 @@ internal static class StubSettings
         }
         $bOut = $badChild.OutTask.GetAwaiter().GetResult()
         $bErr = $badChild.ErrTask.GetAwaiter().GetResult()
-        if ($badChild.Process.ExitCode -eq 0 -or "$bOut`n$bErr" -notmatch 'AtriumIndexer\.exe FilePrivatePart') {
-            throw "Expected FilePrivatePart failure for bad AtriumIndexer.exe, got exit=$($badChild.Process.ExitCode): $bOut`n$bErr"
+        if ($badChild.Process.ExitCode -eq 0 -or "$bOut`n$bErr" -notmatch 'TOIndexer\.exe FilePrivatePart') {
+            throw "Expected FilePrivatePart failure for bad TOIndexer.exe, got exit=$($badChild.Process.ExitCode): $bOut`n$bErr"
         }
     } finally { $badChild.Process.Dispose() }
 
     # Invalid --data-dir must exit non-zero without touching sentinel
-    $badProc = Start-Process -FilePath (Join-Path $stubDir 'Atrium.exe') -ArgumentList '--development --data-dir relative\bad' `
+    $badProc = Start-Process -FilePath (Join-Path $stubDir 'TO.exe') -ArgumentList '--development --data-dir relative\bad' `
         -WindowStyle Hidden -PassThru
     try {
         if (!$badProc.WaitForExit(10000) -or $badProc.ExitCode -eq 0) {
-            throw "Stub Atrium.exe accepted invalid --data-dir (exit=$($badProc.ExitCode))."
+            throw "Stub TO.exe accepted invalid --data-dir (exit=$($badProc.ExitCode))."
         }
     } finally { $badProc.Dispose() }
     Assert-SentinelUnchanged 'invalid --data-dir rejection'
 
-    $hostRunning = (@(Get-Process -Name Atrium -ErrorAction SilentlyContinue).Count -gt 0) -or
-        (@(Get-Process -Name 'Atrium.Settings' -ErrorAction SilentlyContinue).Count -gt 0)
+    $hostRunning = (@(Get-Process -Name TO -ErrorAction SilentlyContinue).Count -gt 0) -or
+        (@(Get-Process -Name 'TO.Settings' -ErrorAction SilentlyContinue).Count -gt 0)
     if ($hostRunning) {
         if ($RequireRealPackage) {
-            throw 'Cannot run -RequireRealPackage while Atrium or Atrium.Settings is already running.'
+            throw 'Cannot run -RequireRealPackage while TO or TO.Settings is already running.'
         }
         $guardChild = Start-VerifyChild $pwshExe @('-ZipPath', "`"$stubZip`"", '-SmokeStart') `
             (Join-Path $fixtureRoot 'guard.out') (Join-Path $fixtureRoot 'guard.err')
@@ -758,7 +758,7 @@ internal static class StubSettings
         if (!$hostRunning) {
             Invoke-ThreeSentinelSuite $candFull $pwshExe $false 'real-pwsh'
         } else {
-            Write-Host 'Host Atrium is running; skipped live -SmokeStart on candidate zip (stub + guard verified).'
+            Write-Host 'Host TO is running; skipped live -SmokeStart on candidate zip (stub + guard verified).'
         }
     } elseif ($RequireRealPackage) {
         throw '-RequireRealPackage requires -CandidateZipPath.'

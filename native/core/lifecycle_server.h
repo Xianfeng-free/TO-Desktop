@@ -1,4 +1,4 @@
-// Short-lived same-user named-pipe endpoint for Atrium.Lifecycle (ping, open-settings, quit, restart-standard).
+// Short-lived same-user named-pipe endpoint for TO.Lifecycle (ping, open-settings, quit, restart-standard).
 #pragma once
 
 #include "shell/process_integrity.h"
@@ -10,7 +10,7 @@
 #include <string>
 #include <thread>
 
-namespace atrium {
+namespace to {
 
 std::wstring LifecyclePipeName();
 
@@ -58,4 +58,4 @@ private:
 bool SendLifecycleCommand(const std::wstring& cmd, const std::wstring& page = {}, LifecycleReply* replyOut = nullptr, const std::wstring& pipeName = {},
                           DWORD timeoutMs = 2000, DWORD expectedPid = 0, const std::wstring& expectedExePath = {});
 
-} // namespace atrium
+} // namespace to

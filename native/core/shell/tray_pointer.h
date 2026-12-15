@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace atrium::tray {
+namespace to::tray {
 
 inline std::atomic<bool> g_pointerInFlight{false};
 
@@ -86,4 +86,4 @@ template<class Desktop> PointerClick RightClick(Desktop& desktop)
     return sent ? PointerClick::Sent : PointerClick::Unavailable;
 }
 
-} // namespace atrium::tray
+} // namespace to::tray

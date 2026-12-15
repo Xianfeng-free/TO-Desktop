@@ -6,8 +6,8 @@
 
 #include <string>
 
-using namespace atrium;
-using namespace atrium::system_search_detail;
+using namespace to;
+using namespace to::system_search_detail;
 
 namespace {
 

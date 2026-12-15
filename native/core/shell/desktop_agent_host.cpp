@@ -31,12 +31,12 @@
 #include <utility>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
-constexpr wchar_t kHostWindowClass[] = L"AtriumDesktopAgentHost";
-constexpr wchar_t kOverlayWindowClass[] = L"AtriumDesktopAgentDropOverlay";
+constexpr wchar_t kHostWindowClass[] = L"TODesktopAgentHost";
+constexpr wchar_t kOverlayWindowClass[] = L"TODesktopAgentDropOverlay";
 constexpr UINT kMsgTrayNotify = WM_APP + 1;
 constexpr UINT kMsgTraySnapshot = WM_APP + 2;
 constexpr UINT kMsgTrayYield = WM_APP + 3;
@@ -1105,4 +1105,4 @@ int RunDesktopAgent(DWORD corePid, uint64_t generation, HINSTANCE instance, cons
                                       {.cmdPipeOverride = cmdPipeOverride ? cmdPipeOverride : L"", .evtPipeOverride = evtPipeOverride ? evtPipeOverride : L""});
 }
 
-} // namespace atrium
+} // namespace to

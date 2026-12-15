@@ -22,13 +22,13 @@
 #include <thread>
 #include <vector>
 
-using namespace atrium;
+using namespace to;
 
 namespace {
 
 std::wstring UniquePipe(const wchar_t* tag, uint64_t suffix)
 {
-    return L"\\\\.\\pipe\\Atrium.DesktopAgent.E2E." + std::wstring(tag) + L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(suffix);
+    return L"\\\\.\\pipe\\TO.DesktopAgent.E2E." + std::wstring(tag) + L"." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(suffix);
 }
 
 template<class Pred> bool WaitUntil(Pred&& pred, DWORD timeoutMs = 4000)
@@ -131,7 +131,7 @@ int CountOverlayWindowsForPid(DWORD pid, const RECT* expectedVisibleRect = nullp
             if (wpid != q->pid)
                 return TRUE;
             wchar_t cls[64]{};
-            if (GetClassNameW(hwnd, cls, 64) == 0 || std::wstring_view(cls) != L"AtriumDesktopAgentDropOverlay")
+            if (GetClassNameW(hwnd, cls, 64) == 0 || std::wstring_view(cls) != L"TODesktopAgentDropOverlay")
                 return TRUE;
             if (q->expectedRect) {
                 RECT rc{};
@@ -458,7 +458,7 @@ TEST(DesktopAgentE2eTest, WaitOverlappedTimeoutWithCompletedWrite)
         TrayAgentResetGuard resetGuard(&model);
         TrayIcon icon;
         icon.hostKey = L"test:timeout";
-        icon.tip = L"AtriumTestNoExplorerFallback";
+        icon.tip = L"TOTestNoExplorerFallback";
         const DWORD beforeSynth = TrayModel::LastSyntheticInput();
         model.Click(icon, false, RECT{0, 0, 20, 20});
         EXPECT_TRUE(sendObserved.load() == 1 && TrayModel::LastSyntheticInput() == beforeSynth)
@@ -636,9 +636,9 @@ TEST(DesktopAgentE2eTest, EvtBlockedBeforeHandshakeAndTerminatedOnExit)
 {
     const std::wstring cmdPipe = UniquePipe(L"EvtGateCmd", 30);
     const std::wstring evtPipe = UniquePipe(L"EvtGateEvt", 30);
-    const std::wstring startedName = L"Local\\Atrium.E2E.PingStarted." + std::to_wstring(GetCurrentProcessId());
-    const std::wstring gateName = L"Local\\Atrium.E2E.PingGate." + std::to_wstring(GetCurrentProcessId());
-    const std::wstring rejName = L"Local\\Atrium.E2E.PrePingRej." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring startedName = L"Local\\TO.E2E.PingStarted." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring gateName = L"Local\\TO.E2E.PingGate." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring rejName = L"Local\\TO.E2E.PrePingRej." + std::to_wstring(GetCurrentProcessId());
     const winrt::handle startedEvt{CreateEventW(nullptr, TRUE, FALSE, startedName.c_str())};
     const winrt::handle gateEvt{CreateEventW(nullptr, TRUE, FALSE, gateName.c_str())};
     const winrt::handle rejEvt{CreateEventW(nullptr, TRUE, FALSE, rejName.c_str())};
@@ -704,8 +704,8 @@ TEST(DesktopAgentE2eTest, StaleConfirmDoesNotSkipRestartReplay)
 {
     const std::wstring cmdPipe = UniquePipe(L"EpochCmd", 31);
     const std::wstring evtPipe = UniquePipe(L"EpochEvt", 31);
-    const std::wstring syncStartedName = L"Local\\Atrium.E2E.Sync1Started." + std::to_wstring(GetCurrentProcessId());
-    const std::wstring syncGateName = L"Local\\Atrium.E2E.Sync1Gate." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring syncStartedName = L"Local\\TO.E2E.Sync1Started." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring syncGateName = L"Local\\TO.E2E.Sync1Gate." + std::to_wstring(GetCurrentProcessId());
     const winrt::handle syncStarted{CreateEventW(nullptr, TRUE, FALSE, syncStartedName.c_str())};
     const winrt::handle syncGate{CreateEventW(nullptr, TRUE, FALSE, syncGateName.c_str())};
     ASSERT_TRUE(syncStarted && syncGate) << "create sync gate events";

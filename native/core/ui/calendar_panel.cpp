@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
@@ -40,7 +40,7 @@ void OpenUri(const wchar_t* uri)
 
 } // namespace
 
-CalendarPanel::CalendarPanel(HINSTANCE instance) : surface_(instance, L"Atrium Calendar", true)
+CalendarPanel::CalendarPanel(HINSTANCE instance) : surface_(instance, L"TO Calendar", true)
 {
     surface_.paint = [this](Canvas& c) { Paint(c); };
     surface_.message = [this](UINT m, WPARAM w, LPARAM l, LRESULT& r) { return Message(m, w, l, r); };
@@ -374,4 +374,4 @@ bool CalendarPanel::Message(UINT m, WPARAM w, LPARAM l, LRESULT& result)
     return false;
 }
 
-} // namespace atrium
+} // namespace to

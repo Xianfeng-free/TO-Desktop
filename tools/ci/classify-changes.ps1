@@ -46,7 +46,7 @@ function Get-ChangeClassification {
         'tools/[Uu]pdate',
         'tools/tests/(update|uninstall|verify-package)\.tests\.ps1$',
         'tools/tests/package-ownership\.fixtures\.ps1$',
-        'settings/Atrium\.Settings/(Atrium\.Settings\.csproj|app\.manifest|Properties/.*)$',
+        'settings/TO\.Settings/(TO\.Settings\.csproj|app\.manifest|Properties/.*)$',
         'native/core/(core\.manifest|core\.rc)$',
         'native/indexer/service/indexer\.rc\.in$',
         'native/indexer/index_protocol\.h$',

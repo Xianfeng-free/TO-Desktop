@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace atrium::index {
+namespace to::index {
 
 struct VolumeInfo {
     wchar_t driveLetter = 0;
@@ -96,4 +96,4 @@ size_t PopulateLazyMetadata(std::vector<SearchHit>& hits, size_t maxToStat = 200
 // Writes back lazily statted timestamps into each corresponding VolumeStore's compact mtime array.
 void WriteBackLazyMtimes(const std::vector<SearchHit>& hits, const std::vector<VolumeStore*>& stores);
 
-} // namespace atrium::index
+} // namespace to::index

@@ -17,12 +17,12 @@
 #include <string>
 #include <string_view>
 
-namespace atrium {
+namespace to {
 
 namespace {
 
-constexpr wchar_t kGuardMutex[] = L"Local\\Atrium.Guard"; // held by the guard while it runs
-constexpr wchar_t kChromeStateMutex[] = L"Local\\Atrium.ChromeState";
+constexpr wchar_t kGuardMutex[] = L"Local\\TO.Guard"; // held by the guard while it runs
+constexpr wchar_t kChromeStateMutex[] = L"Local\\TO.ChromeState";
 std::atomic<uint64_t> g_activeGeneration{0};
 
 HWND FindProcessWindow(const wchar_t* className, DWORD pid)
@@ -145,10 +145,10 @@ void CheckGuardTrayHost(DWORD corePid, DWORD& activeTrayOwnerPid, int& traySilen
         if (HWND shell = FindExplorerTaskbar(corePid, agentPid, trayOwnerPid))
             SetWindowPos(shell, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
         if (!trayBack)
-            Log(L"guard: Atrium's tray host (%lu) is not responding: Explorer's tray in front", trayOwnerPid);
+            Log(L"guard: TO's tray host (%lu) is not responding: Explorer's tray in front", trayOwnerPid);
         trayBack = true;
     } else if (trayAlive && trayBack) {
-        Log(L"guard: Atrium's tray host (%lu) responds again", activeTrayOwnerPid);
+        Log(L"guard: TO's tray host (%lu) responds again", activeTrayOwnerPid);
         trayBack = false;
     }
 }
@@ -161,12 +161,12 @@ void CheckGuardHostWindow(DWORD corePid, const wchar_t* hostClass, HWND& host, i
     const bool alive = !host || SendMessageTimeoutW(host, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 3000, &answer);
     silent = alive ? 0 : silent + 1;
     if (silent >= 4 && !shown) {
-        // About 15 s without an answer: the taskbar back (Atrium hides it again if it recovers).
-        Log(L"guard: Atrium (%lu) is not responding: Windows' taskbar shown", corePid);
+        // About 15 s without an answer: the taskbar back (TO hides it again if it recovers).
+        Log(L"guard: TO (%lu) is not responding: Windows' taskbar shown", corePid);
         SystemChrome::ShowTaskbarsNow();
         shown = true;
     } else if (alive && shown) {
-        Log(L"guard: Atrium (%lu) responds again", corePid);
+        Log(L"guard: TO (%lu) responds again", corePid);
         shown = false;
     }
 }
@@ -250,7 +250,7 @@ void ClearAgentPid(const std::wstring& path)
         DeleteFileW(path.c_str());
 }
 
-// While Windows' taskbar or its banners are hidden, a second Atrium.exe (`--guard`, RunGuard)
+// While Windows' taskbar or its banners are hidden, a second TO.exe (`--guard`, RunGuard)
 // watches this one: however it ends (a crash past the exception filter, abort, being killed),
 // what it changed in Windows is put back at once; while it does not respond, the taskbar shows.
 void EnsureGuard(HANDLE& guard)
@@ -296,15 +296,15 @@ int RunGuard(DWORD pid, const wchar_t* hostClass, uint64_t generation)
     if (!process) {
         if (GetLastError() != ERROR_INVALID_PARAMETER)
             return 1;
-        Log(L"guard: Atrium (%lu) already exited before guard attached; checking chrome undo", pid);
+        Log(L"guard: TO (%lu) already exited before guard attached; checking chrome undo", pid);
     } else {
         HWND host = nullptr;
         DWORD activeTrayOwnerPid = pid;
-        int silent = 0, traySilent = 0; // checks in a row without an answer (and Atrium's tray host)
+        int silent = 0, traySilent = 0; // checks in a row without an answer (and TO's tray host)
         bool shown = false, trayBack = false;
         while (WaitForSingleObject(process, 2000) == WAIT_TIMEOUT) {
             // Apps' tray calls go to the tray host first and wait for it. Not answering
-            // (Atrium hung, or its host thread), Explorer's taskbar goes in front of it so
+            // (TO hung, or its host thread), Explorer's taskbar goes in front of it so
             // that they reach Explorer; the host moves back once it runs again.
             CheckGuardTrayHost(pid, activeTrayOwnerPid, traySilent, trayBack);
             CheckGuardHostWindow(pid, hostClass, host, silent, shown);
@@ -319,14 +319,14 @@ int RunGuard(DWORD pid, const wchar_t* hostClass, uint64_t generation)
     }
     const uint64_t activeGeneration = ReadInstanceGeneration();
     if (!ShouldGuardUndoLeftover(generation, activeGeneration)) {
-        Log(L"guard: Atrium (%lu, gen %llu) superseded by gen %llu; skipping chrome undo", pid, static_cast<unsigned long long>(generation),
+        Log(L"guard: TO (%lu, gen %llu) superseded by gen %llu; skipping chrome undo", pid, static_cast<unsigned long long>(generation),
             static_cast<unsigned long long>(activeGeneration));
         return 0;
     }
     // A clean exit put everything back (system.json is gone); anything else is put back here.
     if (SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) {
         if (SystemChrome::UndoLeftover())
-            Log(L"guard: Atrium (%lu) ended without putting Windows back (exit 0x%08lX): done here", pid, code);
+            Log(L"guard: TO (%lu) ended without putting Windows back (exit 0x%08lX): done here", pid, code);
         CoUninitialize();
     }
     return 0;
@@ -343,4 +343,4 @@ void WaitForGuard()
     }
 }
 
-} // namespace atrium
+} // namespace to

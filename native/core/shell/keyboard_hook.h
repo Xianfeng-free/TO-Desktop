@@ -1,4 +1,4 @@
-// One low-level keyboard hook for the whole of Atrium, on a thread of its own:
+// One low-level keyboard hook for the whole of TO, on a thread of its own:
 // the UI thread never waits for a key, and the Windows key and the input method
 // watcher share this hook instead of each installing one. Windows silently
 // drops a hook that once answered too late, so it is set again now and then,
@@ -14,11 +14,11 @@
 #include <thread>
 #include <vector>
 
-namespace atrium {
+namespace to {
 
-// The keys Atrium itself sends on (a replayed Win or Space); handlers let them
+// The keys TO itself sends on (a replayed Win or Space); handlers let them
 // through, and the input method watcher recognizes its own Win+Space replay.
-constexpr ULONG_PTR kAtriumSyntheticKey = 0x41545257; // "ATRW"
+constexpr ULONG_PTR kTOSyntheticKey = 0x41545257; // "ATRW"
 
 class KeyboardHook {
 public:
@@ -93,4 +93,4 @@ private:
     std::atomic<bool> stop_{false};
 };
 
-} // namespace atrium
+} // namespace to

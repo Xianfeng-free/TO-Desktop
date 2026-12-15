@@ -13,12 +13,12 @@
 
 namespace {
 
-using atrium::BuildWindowPictureFromBgra;
-using atrium::IconImage;
-using atrium::kPicturePad;
-using atrium::Smaller;
-using atrium::SoftShadow;
-using atrium::WindowPicture;
+using to::BuildWindowPictureFromBgra;
+using to::IconImage;
+using to::kPicturePad;
+using to::Smaller;
+using to::SoftShadow;
+using to::WindowPicture;
 
 struct NotifyWindowGuard {
     HWND hwnd = nullptr;
@@ -141,7 +141,7 @@ bool ExpectPixelRgba(const IconImage& img, int x, int y, uint8_t eb, uint8_t eg,
     return eq;
 }
 
-std::vector<atrium::WindowSnapshots::Result> WaitForSnapshotBatch(atrium::WindowSnapshots& snapshots, HWND notify, UINT msgId, DWORD timeoutMs)
+std::vector<to::WindowSnapshots::Result> WaitForSnapshotBatch(to::WindowSnapshots& snapshots, HWND notify, UINT msgId, DWORD timeoutMs)
 {
     const ULONGLONG deadline = GetTickCount64() + timeoutMs;
     for (;;) {
@@ -228,7 +228,7 @@ TEST(WindowSnapshotTest, AsyncRequestShrink)
     NotifyWindowGuard notify{CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr)};
     ASSERT_NE(notify.hwnd, nullptr) << "CreateWindowExW message-only window failed";
 
-    atrium::WindowSnapshots snapshots(notify.hwnd, kMsg);
+    to::WindowSnapshots snapshots(notify.hwnd, kMsg);
     constexpr int kSrcW = 200, kSrcH = 120, kStride = kSrcW * 4;
     const auto src = MakePatternBgra(kSrcW, kSrcH, kStride);
     auto large = std::make_shared<WindowPicture>(BuildWindowPictureFromBgra(src.data(), kSrcW, kSrcH, kStride, kSrcW, kSrcH, 12.f, false));
@@ -328,7 +328,7 @@ TEST(WindowSnapshotTest, CornerBoundsAndStop)
     ASSERT_NE(notify.hwnd, nullptr) << "CreateWindowExW for SignalStop failed";
     bool stopped = false;
     {
-        atrium::WindowSnapshots snapshots(notify.hwnd, WM_APP + 78);
+        to::WindowSnapshots snapshots(notify.hwnd, WM_APP + 78);
         snapshots.Request(notify.hwnd, 64, 48, 0.f, 0, false);
         snapshots.SignalStop();
         stopped = snapshots.WaitStop(1000);
@@ -342,7 +342,7 @@ TEST(WindowSnapshotTest, RequestIdPropagationAndUrgentFollowUp)
     NotifyWindowGuard notify{CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr)};
     ASSERT_NE(notify.hwnd, nullptr) << "CreateWindowExW message-only window failed";
 
-    atrium::WindowSnapshots snapshots(notify.hwnd, kMsg);
+    to::WindowSnapshots snapshots(notify.hwnd, kMsg);
     snapshots.Request(notify.hwnd, 64, 48, 4.f, 0, true, 77);
     const auto firstBatch = WaitForSnapshotBatch(snapshots, notify.hwnd, kMsg, 2000);
     ASSERT_EQ(firstBatch.size(), 1u);

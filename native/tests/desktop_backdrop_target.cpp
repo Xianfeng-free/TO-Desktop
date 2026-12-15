@@ -5,9 +5,9 @@
 
 #include <vector>
 
-using atrium::DesktopBackdropTarget;
-using atrium::DesktopHostCandidate;
-using atrium::SelectDesktopBackdropTarget;
+using to::DesktopBackdropTarget;
+using to::DesktopHostCandidate;
+using to::SelectDesktopBackdropTarget;
 
 namespace {
 
@@ -123,12 +123,12 @@ TEST(DesktopBackdropTargetTest, SkipFailedWorkerAndMissingDesktop)
 
 TEST(DesktopBackdropTargetTest, RetryBackoffCurve)
 {
-    EXPECT_EQ(atrium::ComputeDesktopBackdropRetryDelayMs(0), 2000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
-    EXPECT_EQ(atrium::ComputeDesktopBackdropRetryDelayMs(1), 2000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
-    EXPECT_EQ(atrium::ComputeDesktopBackdropRetryDelayMs(2), 10000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
-    EXPECT_EQ(atrium::ComputeDesktopBackdropRetryDelayMs(3), 60000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
-    EXPECT_EQ(atrium::ComputeDesktopBackdropRetryDelayMs(4), 300000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
-    EXPECT_EQ(atrium::ComputeDesktopBackdropRetryDelayMs(10), 300000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
+    EXPECT_EQ(to::ComputeDesktopBackdropRetryDelayMs(0), 2000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
+    EXPECT_EQ(to::ComputeDesktopBackdropRetryDelayMs(1), 2000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
+    EXPECT_EQ(to::ComputeDesktopBackdropRetryDelayMs(2), 10000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
+    EXPECT_EQ(to::ComputeDesktopBackdropRetryDelayMs(3), 60000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
+    EXPECT_EQ(to::ComputeDesktopBackdropRetryDelayMs(4), 300000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
+    EXPECT_EQ(to::ComputeDesktopBackdropRetryDelayMs(10), 300000.0) << "Progman hard failure retry backoff follows 2s -> 10s -> 60s -> 300s cap";
 }
 
 } // namespace

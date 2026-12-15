@@ -1,4 +1,4 @@
-// AtriumIndexer.exe entry point: Windows SCM service, --install, --uninstall, and --console modes.
+// TOIndexer.exe entry point: Windows SCM service, --install, --uninstall, and --console modes.
 #include "index_cache.h"
 #include "index_protocol.h"
 #include "ntfs_volume.h"
@@ -21,7 +21,7 @@
 
 namespace {
 
-using namespace atrium::index;
+using namespace to::index;
 
 constexpr int kExitOk = 0;
 constexpr int kExitNotElevated = 2;
@@ -217,7 +217,7 @@ bool WaitForServiceState(SC_HANDLE svc, DWORD desiredState, DWORD timeoutMs)
 }
 
 // The service's own copy, where only administrators write. A LocalSystem service must not run a
-// binary its user can replace, and Atrium itself lives in a folder its user owns. The folder comes
+// binary its user can replace, and TO itself lives in a folder its user owns. The folder comes
 // from the registry (not %ProgramFiles%, which the elevated caller's environment could point anywhere).
 std::filesystem::path ServiceBinaryPath()
 {
@@ -226,7 +226,7 @@ std::filesystem::path ServiceBinaryPath()
         return {};
     std::filesystem::path dir(programFiles);
     CoTaskMemFree(programFiles);
-    return dir / L"Atrium" / L"Indexer" / L"AtriumIndexer.exe";
+    return dir / L"TO" / L"Indexer" / L"TOIndexer.exe";
 }
 
 // Stops the installed service, if any, and waits for its process to exit so its binary can be replaced in place.
@@ -273,13 +273,13 @@ void RemoveServiceBinary()
     if (!DeleteFileW(target.c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND)
         MoveFileExW(target.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT); // still running: gone at the next start
     RemoveDirectoryW(target.parent_path().c_str());
-    RemoveDirectoryW(target.parent_path().parent_path().c_str()); // \Atrium, if nothing else is in it
+    RemoveDirectoryW(target.parent_path().parent_path().c_str()); // \TO, if nothing else is in it
 }
 
 int RunInstall()
 {
     if (!IsProcessElevated()) {
-        WriteStderrUtf8(L"AtriumIndexer --install requires administrator privileges.\n");
+        WriteStderrUtf8(L"TOIndexer --install requires administrator privileges.\n");
         return kExitNotElevated;
     }
 
@@ -292,12 +292,12 @@ int RunInstall()
     if (scm.handle == nullptr)
         return kExitFailure;
     if (!StopInstalledService(scm.handle)) {
-        WriteStderrUtf8(L"AtriumIndexer --install could not stop the existing service.\n");
+        WriteStderrUtf8(L"TOIndexer --install could not stop the existing service.\n");
         return kExitFailure;
     }
     DWORD copyErr = ERROR_SUCCESS;
     if (!ReplaceBinaryFileAtomically(exePath, target.wstring(), &copyErr)) {
-        WriteStderrUtf8(L"AtriumIndexer --install could not replace the service binary in Program Files (error=" + std::to_wstring(copyErr) + L").\n");
+        WriteStderrUtf8(L"TOIndexer --install could not replace the service binary in Program Files (error=" + std::to_wstring(copyErr) + L").\n");
         return kExitFailure;
     }
     // Preserve compatible cache files across upgrades; remove only caches from incompatible format versions.
@@ -322,7 +322,7 @@ int RunInstall()
     delayed.fDelayedAutostart = TRUE;
     ChangeServiceConfig2W(svc.handle, SERVICE_CONFIG_DELAYED_AUTO_START_INFO, &delayed);
 
-    wchar_t descText[] = L"Indexes local disks for instant file search in Atrium Desktop.";
+    wchar_t descText[] = L"Indexes local disks for instant file search in TO-Desktop.";
     SERVICE_DESCRIPTIONW desc{};
     desc.lpDescription = descText;
     ChangeServiceConfig2W(svc.handle, SERVICE_CONFIG_DESCRIPTION, &desc);
@@ -348,7 +348,7 @@ int RunInstall()
 int RunUninstall()
 {
     if (!IsProcessElevated()) {
-        WriteStderrUtf8(L"AtriumIndexer --uninstall requires administrator privileges.\n");
+        WriteStderrUtf8(L"TOIndexer --uninstall requires administrator privileges.\n");
         return kExitNotElevated;
     }
 
@@ -380,7 +380,7 @@ int RunIndexerEngine(const VolumeManagerConfig& vmConfig, bool isService, const 
 {
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     InitIndexerLog(logDir, !isService);
-    WriteIndexerLog(std::wstring(isService ? L"AtriumIndexer starting in service mode (build=" : L"AtriumIndexer starting in console mode (build=") +
+    WriteIndexerLog(std::wstring(isService ? L"TOIndexer starting in service mode (build=" : L"TOIndexer starting in console mode (build=") +
                     std::to_wstring(kIndexerBuild) + L", protocol=" + std::to_wstring(kProtocolVersion) + L").");
 
     HANDLE localStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -469,7 +469,7 @@ int RunIndexerEngine(const VolumeManagerConfig& vmConfig, bool isService, const 
         g_stopEvent = nullptr;
     }
     CloseHandle(localStopEvent);
-    WriteIndexerLog(L"AtriumIndexer stopped cleanly.");
+    WriteIndexerLog(L"TOIndexer stopped cleanly.");
     CloseIndexerLog();
     return kExitOk;
 }
@@ -497,7 +497,7 @@ void WINAPI ServiceMain(DWORD /*argc*/, LPWSTR* /*argv*/)
 int RunConsole(int argc, wchar_t** argv)
 {
     if (!IsProcessElevated()) {
-        WriteStderrUtf8(L"AtriumIndexer --console requires administrator privileges for NTFS access.\n");
+        WriteStderrUtf8(L"TOIndexer --console requires administrator privileges for NTFS access.\n");
         return kExitNotElevated;
     }
 
@@ -543,7 +543,7 @@ int RunConsole(int argc, wchar_t** argv)
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2) {
-        WriteStderrUtf8(L"Usage: AtriumIndexer.exe [--install | --uninstall | --service | --console]\n");
+        WriteStderrUtf8(L"Usage: TOIndexer.exe [--install | --uninstall | --service | --console]\n");
         return kExitFailure;
     }
 
@@ -555,7 +555,7 @@ int wmain(int argc, wchar_t** argv)
     if (mode == L"--console")
         return RunConsole(argc, argv);
     if (mode == L"--service") {
-        wchar_t svcName[] = L"AtriumIndexer";
+        wchar_t svcName[] = L"TOIndexer";
         SERVICE_TABLE_ENTRYW table[2] = {{svcName, ServiceMain}, {nullptr, nullptr}};
         return StartServiceCtrlDispatcherW(table) ? kExitOk : kExitFailure;
     }
