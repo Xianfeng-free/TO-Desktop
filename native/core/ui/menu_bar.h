@@ -214,13 +214,16 @@ private:
     void Paint(Canvas& c);
     void PaintGroup(Canvas& c, const InkField& field, size_t begin, size_t end, InkFade& fade);
     void PaintEntry(Canvas& c, const Item& it, D2D1_COLOR_F ink);
-    // The entry painters for the system-monitor, music bars and control-centre extras, split from
-    // PaintEntry to keep its cognitive complexity within the lint budget. `text` is PaintEntry's
-    // one-line text lambda (string, x, width, colour, optional align).
+    // The entry painters for the system-monitor, music bars, control-centre extras, network symbol
+    // and net-rate pair, split from PaintEntry to keep its cognitive complexity within the lint
+    // budget. `text` is PaintEntry's one-line text lambda (string, x, width, colour, optional align).
     void PaintSysMonEntry(Canvas& c, const Item& it, float left, const std::function<void(const std::wstring&, float, float, D2D1_COLOR_F, int)>& text,
                           D2D1_COLOR_F ink);
     void PaintMusicBarsEntry(Canvas& c, float cx, D2D1_COLOR_F ink);
     void PaintControlEntry(Canvas& c, float cx, D2D1_COLOR_F ink);
+    void PaintNetworkEntry(Canvas& c, float cx, D2D1_COLOR_F ink);
+    void PaintNetSpeedEntry(Canvas& c, const Item& it, float left, const std::function<void(const std::wstring&, float, float, D2D1_COLOR_F, int)>& text,
+                            D2D1_COLOR_F ink);
     void Layout();
     void LayoutMonitors(float& r);
     void PlaceEntry(float& r, std::wstring key, float content, float text = 0); // leftwards from r

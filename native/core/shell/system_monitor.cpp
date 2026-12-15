@@ -93,7 +93,9 @@ struct SystemMonitor::Impl {
         }
         DWORD bytes = 0, count = 0;
         PDH_STATUS st = PdhGetFormattedCounterArrayW(gpuCounter, PDH_FMT_DOUBLE, &bytes, &count, nullptr);
-        if (st == PDH_MORE_DATA && bytes > 0) {
+        // PDH_MORE_DATA is an unsigned literal in the SDK, so it is cast back to PDH_STATUS to keep
+        // the comparison signed (clang-diagnostic-sign-compare).
+        if (st == static_cast<PDH_STATUS>(PDH_MORE_DATA) && bytes > 0) {
             if (buffer.size() < bytes)
                 buffer.resize(bytes);
             st = PdhGetFormattedCounterArrayW(gpuCounter, PDH_FMT_DOUBLE, &bytes, &count, reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buffer.data()));

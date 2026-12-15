@@ -690,12 +690,7 @@ void MenuBar::PaintEntry(Canvas& c, const Item& it, D2D1_COLOR_F ink)
         PaintWeatherSymbol(c, weather_.code, weather_.day, left + kWeatherInk / 2, kMid, kWeatherInk, ink);
         text(Degrees(weather_.temp), left + kWeatherInk + kPairGap, it.text, ink);
     } else if (it.key == L"#network") {
-        if (status_.airplane)
-            PaintIcon(c, Icon::Plane, cx, ink);
-        else if (status_.connected && !status_.wifi)
-            PaintIcon(c, Icon::Ethernet, cx, ink);
-        else // the fan is as tall as its radius: the landscape keyline's height
-            c.WifiFan(cx, kMid - 0.01425f * design::kIconSmShort, design::kIconSmShort, status_.connected ? WifiSteps(status_.signal) : 0, ink);
+        PaintNetworkEntry(c, cx, ink);
     } else if (it.key == L"#battery") {
         // As macOS with its percentage shown: "68%", then the symbol filling the wide keyline.
         const float h = design::kIconWideHeight;
@@ -704,14 +699,7 @@ void MenuBar::PaintEntry(Canvas& c, const Item& it, D2D1_COLOR_F ink)
     } else if (it.key == L"#tray") { // the bar's tray entry, pointing down to its panel
         PaintIcon(c, Icon::ChevronDown, cx, ink);
     } else if (it.key == L"#netspeed") { // down, then up: each value beside its arrow, in the room of its widest form
-        const D2D1_COLOR_F color = netSpeed_.linked ? ink : c.theme.faint;
-        float x = left;
-        for (const bool down : {true, false}) {
-            c.Arrow(x + kArrowW / 2, kMid, design::kTypeBody, down, color);
-            x += kArrowW + kPairGap;
-            text(FormatNetRate(netSpeed_.linked ? (down ? netSpeed_.downBps : netSpeed_.upBps) : 0.0), x, it.text, color);
-            x += it.text + kGroupGap;
-        }
+        PaintNetSpeedEntry(c, it, left, textFn, ink);
     } else if (it.key == L"#sysmon") // each name in the secondary ink, its value right-aligned in "100%"
         PaintSysMonEntry(c, it, left, textFn, ink);
     else if (it.key == L"#nowplaying") // the bar's five bars (BarExtrasPainter::DrawMusic): sparse, so they fill the live area
@@ -720,6 +708,29 @@ void MenuBar::PaintEntry(Canvas& c, const Item& it, D2D1_COLOR_F ink)
         PaintIcon(c, Icon::Search, cx, ink);
     else if (it.key == L"#control") // the control centre's two switches: hollow, so they use the live area
         PaintControlEntry(c, cx, ink);
+}
+
+void MenuBar::PaintNetworkEntry(Canvas& c, float cx, D2D1_COLOR_F ink)
+{
+    if (status_.airplane)
+        PaintIcon(c, Icon::Plane, cx, ink);
+    else if (status_.connected && !status_.wifi)
+        PaintIcon(c, Icon::Ethernet, cx, ink);
+    else // the fan is as tall as its radius: the landscape keyline's height
+        c.WifiFan(cx, kMid - 0.01425f * design::kIconSmShort, design::kIconSmShort, status_.connected ? WifiSteps(status_.signal) : 0, ink);
+}
+
+void MenuBar::PaintNetSpeedEntry(Canvas& c, const Item& it, float left, const std::function<void(const std::wstring&, float, float, D2D1_COLOR_F, int)>& text,
+                                 D2D1_COLOR_F ink)
+{
+    const D2D1_COLOR_F color = netSpeed_.linked ? ink : c.theme.faint;
+    float x = left;
+    for (const bool down : {true, false}) {
+        c.Arrow(x + kArrowW / 2, kMid, design::kTypeBody, down, color);
+        x += kArrowW + kPairGap;
+        text(FormatNetRate(netSpeed_.linked ? (down ? netSpeed_.downBps : netSpeed_.upBps) : 0.0), x, it.text, color, 0);
+        x += it.text + kGroupGap;
+    }
 }
 
 void MenuBar::PaintSysMonEntry(Canvas& c, const Item& it, float left, const std::function<void(const std::wstring&, float, float, D2D1_COLOR_F, int)>& text,
