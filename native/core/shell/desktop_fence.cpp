@@ -11,6 +11,7 @@
 #include <exdisp.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <shlguid.h>
 #include <tlhelp32.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
@@ -216,9 +217,266 @@ void DragGhost::Destroy()
     }
 }
 
+// ---- OLE drag: the shell's own feedback ------------------------------------------------
+// 360 (and Explorer) give drag feedback through a real OLE drag loop: DoDragDrop with
+// CF_HDROP in the data object, the shell drag-image manager (IDropTargetHelper) driving the
+// drag picture, and DROPDESCRIPTION text in the data object ("移动到 xx" over a folder,
+// "用 xx 打开" over a program). The grouped desktop view drags the same way.
+
+CLIPFORMAT DropDescriptionFormat()
+{
+    static const CLIPFORMAT f = CLIPFORMAT(RegisterClipboardFormatW(CFSTR_DROPDESCRIPTION));
+    return f;
+}
+
+struct FenceDragData : winrt::implements<FenceDragData, IDataObject> {
+    std::wstring path; // empty for shell-virtual items (This PC, Recycle Bin)
+    struct Entry {
+        FORMATETC fe{};
+        HGLOBAL mem = nullptr;
+        IStream* stream = nullptr;
+    };
+    std::vector<Entry> extra; // blobs the drag helpers put in (drag image bits, drop description)
+    ~FenceDragData()
+    {
+        for (auto& e : extra) {
+            if (e.mem)
+                GlobalFree(e.mem);
+            if (e.stream)
+                e.stream->Release();
+        }
+    }
+
+    static bool SameFormat(const FORMATETC& a, const FORMATETC& b)
+    {
+        return a.cfFormat == b.cfFormat && a.dwAspect == b.dwAspect && a.lindex == b.lindex;
+    }
+    static HGLOBAL CloneGlobal(HGLOBAL src)
+    {
+        const SIZE_T n = GlobalSize(src);
+        if (!n)
+            return nullptr;
+        HGLOBAL dst = GlobalAlloc(GMEM_MOVEABLE, n);
+        if (!dst)
+            return nullptr;
+        void* a = GlobalLock(src);
+        void* b = GlobalLock(dst);
+        if (a && b)
+            memcpy(b, a, n);
+        if (b)
+            GlobalUnlock(dst);
+        if (a)
+            GlobalUnlock(src);
+        return dst;
+    }
+    HGLOBAL MakeHdrop() const
+    {
+        HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DROPFILES) + (path.size() + 2) * sizeof(wchar_t));
+        if (!h)
+            return nullptr;
+        if (auto* df = static_cast<DROPFILES*>(GlobalLock(h))) {
+            df->pFiles = sizeof(DROPFILES);
+            df->fWide = TRUE;
+            memcpy(reinterpret_cast<char*>(df) + sizeof(DROPFILES), path.c_str(), (path.size() + 1) * sizeof(wchar_t));
+            GlobalUnlock(h);
+        }
+        return h;
+    }
+    struct FmtEnum : winrt::implements<FmtEnum, IEnumFORMATETC> {
+        std::vector<FORMATETC> all;
+        size_t at = 0;
+        HRESULT STDMETHODCALLTYPE Next(ULONG c, FORMATETC* out, ULONG* got) override
+        {
+            ULONG n = 0;
+            while (n < c && at < all.size())
+                out[n++] = all[at++];
+            if (got)
+                *got = n;
+            return n == c ? S_OK : S_FALSE;
+        }
+        HRESULT STDMETHODCALLTYPE Skip(ULONG c) override
+        {
+            at = std::min(all.size(), at + size_t(c));
+            return at < all.size() ? S_OK : S_FALSE;
+        }
+        HRESULT STDMETHODCALLTYPE Reset() override
+        {
+            at = 0;
+            return S_OK;
+        }
+        HRESULT STDMETHODCALLTYPE Clone(IEnumFORMATETC** p) override
+        {
+            auto c = winrt::make_self<FmtEnum>();
+            c->all = all;
+            c->at = at;
+            *p = c.detach();
+            return S_OK;
+        }
+    };
+    HRESULT STDMETHODCALLTYPE GetData(FORMATETC* fe, STGMEDIUM* med) override
+    {
+        if (!fe || !med)
+            return E_INVALIDARG;
+        med->pUnkForRelease = nullptr;
+        med->tymed = TYMED_NULL;
+        med->hGlobal = nullptr;
+        if (fe->cfFormat == CF_HDROP && fe->dwAspect == DVASPECT_CONTENT && !path.empty() && (fe->tymed & TYMED_HGLOBAL)) {
+            med->tymed = TYMED_HGLOBAL;
+            med->hGlobal = MakeHdrop();
+            return med->hGlobal ? S_OK : E_OUTOFMEMORY;
+        }
+        for (const auto& e : extra)
+            if (SameFormat(e.fe, *fe)) {
+                if (e.mem && (fe->tymed & TYMED_HGLOBAL)) {
+                    med->tymed = TYMED_HGLOBAL;
+                    med->hGlobal = CloneGlobal(e.mem);
+                    return med->hGlobal ? S_OK : E_OUTOFMEMORY;
+                }
+                if (e.stream && (fe->tymed & TYMED_ISTREAM)) {
+                    e.stream->AddRef();
+                    med->tymed = TYMED_ISTREAM;
+                    med->pstm = e.stream;
+                    return S_OK;
+                }
+            }
+        return DV_E_FORMATETC;
+    }
+    HRESULT STDMETHODCALLTYPE GetDataHere(FORMATETC*, STGMEDIUM*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE QueryGetData(FORMATETC* fe) override
+    {
+        if (!fe)
+            return E_INVALIDARG;
+        if (fe->cfFormat == CF_HDROP && fe->dwAspect == DVASPECT_CONTENT && !path.empty() && (fe->tymed & TYMED_HGLOBAL))
+            return S_OK;
+        for (const auto& e : extra)
+            if (SameFormat(e.fe, *fe))
+                return S_OK;
+        return DV_E_FORMATETC;
+    }
+    HRESULT STDMETHODCALLTYPE GetCanonicalFormatEtc(FORMATETC* in, FORMATETC* out) override
+    {
+        if (!out)
+            return E_INVALIDARG;
+        *out = *in;
+        out->ptd = nullptr;
+        return DATA_S_SAMEFORMATETC;
+    }
+    HRESULT STDMETHODCALLTYPE SetData(FORMATETC* fe, STGMEDIUM* med, BOOL release) override
+    {
+        if (!fe || !med)
+            return E_INVALIDARG;
+        void* blob = nullptr;
+        IStream* strm = nullptr;
+        if (med->tymed == TYMED_HGLOBAL && med->hGlobal)
+            blob = CloneGlobal(med->hGlobal);
+        else if (med->tymed == TYMED_ISTREAM && med->pstm) {
+            med->pstm->AddRef();
+            strm = med->pstm;
+        }
+        if (release)
+            ReleaseStgMedium(med);
+        if (!blob && !strm)
+            return S_OK; // a medium that is not carried: declined quietly
+        for (auto& e : extra)
+            if (SameFormat(e.fe, *fe)) {
+                if (e.mem)
+                    GlobalFree(e.mem);
+                if (e.stream)
+                    e.stream->Release();
+                e.mem = static_cast<HGLOBAL>(blob);
+                e.stream = strm;
+                e.fe.tymed = blob ? TYMED_HGLOBAL : TYMED_ISTREAM;
+                return S_OK;
+            }
+        Entry e;
+        e.fe = *fe;
+        e.fe.ptd = nullptr;
+        e.fe.tymed = blob ? TYMED_HGLOBAL : TYMED_ISTREAM;
+        e.mem = static_cast<HGLOBAL>(blob);
+        e.stream = strm;
+        extra.push_back(e);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE EnumFormatEtc(DWORD dir, IEnumFORMATETC** out) override
+    {
+        if (dir != DATADIR_GET || !out)
+            return E_NOTIMPL;
+        auto e = winrt::make_self<FmtEnum>();
+        if (!path.empty())
+            e->all.push_back(FORMATETC{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL});
+        e->all.push_back(FORMATETC{DropDescriptionFormat(), nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL});
+        for (const auto& x : extra)
+            e->all.push_back(x.fe);
+        *out = e.detach();
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE DAdvise(FORMATETC*, DWORD, IAdviseSink*, DWORD*) override { return OLE_E_ADVISENOTSUPPORTED; }
+    HRESULT STDMETHODCALLTYPE DUnadvise(DWORD) override { return OLE_E_ADVISENOTSUPPORTED; }
+    HRESULT STDMETHODCALLTYPE EnumDAdvise(IEnumSTATDATA**) override { return OLE_E_ADVISENOTSUPPORTED; }
+};
+
+void SetDragBoolFormat(IDataObject* data, const wchar_t* name, bool value)
+{
+    if (!data)
+        return;
+    const CLIPFORMAT cf = CLIPFORMAT(RegisterClipboardFormatW(name));
+    FORMATETC fe{cf, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+    STGMEDIUM med{};
+    med.tymed = TYMED_HGLOBAL;
+    med.hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DWORD));
+    if (!med.hGlobal)
+        return;
+    if (auto* p = static_cast<DWORD*>(GlobalLock(med.hGlobal))) {
+        *p = value ? 1u : 0u;
+        GlobalUnlock(med.hGlobal);
+    }
+    data->SetData(&fe, &med, TRUE);
+}
+
+struct FenceDropSource : winrt::implements<FenceDropSource, IDropSource> {
+    DWORD lastKeys = 0xFFFFFFFF;
+    BOOL lastEsc = FALSE;
+    HRESULT STDMETHODCALLTYPE QueryContinueDrag(BOOL escape, DWORD keys) override
+    {
+        if (escape != lastEsc || keys != lastKeys) {
+            lastEsc = escape;
+            lastKeys = keys;
+            Log(L"fence drag qcd: esc=%d keys=0x%x", escape ? 1 : 0, unsigned(keys));
+        }
+        if (escape)
+            return DRAGDROP_S_CANCEL;
+        if (!(keys & (MK_LBUTTON | MK_RBUTTON)))
+            return DRAGDROP_S_DROP;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) override { return DRAGDROP_S_USEDEFAULTCURSORS; }
+};
+
+struct FenceDropSink {
+    virtual ~FenceDropSink() = default;
+    virtual HRESULT OnOleDragEnter(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) = 0;
+    virtual HRESULT OnOleDragOver(DWORD keys, POINTL pt, DWORD* effect) = 0;
+    virtual HRESULT OnOleDragLeave() = 0;
+    virtual HRESULT OnOleDrop(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) = 0;
+};
+
+struct FenceDropTarget : winrt::implements<FenceDropTarget, IDropTarget> {
+    FenceDropSink* sink = nullptr;
+    HRESULT STDMETHODCALLTYPE DragEnter(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) override
+    {
+        return sink->OnOleDragEnter(data, keys, pt, effect);
+    }
+    HRESULT STDMETHODCALLTYPE DragOver(DWORD keys, POINTL pt, DWORD* effect) override { return sink->OnOleDragOver(keys, pt, effect); }
+    HRESULT STDMETHODCALLTYPE DragLeave() override { return sink->OnOleDragLeave(); }
+    HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) override
+    {
+        return sink->OnOleDrop(data, keys, pt, effect);
+    }
+};
+
 // A separate Windows Shell view. Filter at enumeration time so grouped objects
 // never take a cell in this view. The Explorer list is left intact underneath.
-struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, winrt::non_agile> {
+struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, winrt::non_agile>, FenceDropSink {
     HWND host = nullptr;
     winrt::com_ptr<IShellView> view;
     winrt::com_ptr<IShellFolder> folder;
@@ -828,7 +1086,632 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     std::set<long long> taken;
     DragGhost ghost;
 
-    void LiftIcon(int index)
+// ---- OLE drag state and hover feedback ---------------------------------------------
+    bool oleDrag = false;
+    bool dropHandled = false;
+    winrt::com_ptr<FenceDragData> dragData_;
+    winrt::com_ptr<IDropTargetHelper> dropHelper_;
+    winrt::com_ptr<IDropTarget> dropTarget_;
+    struct VisItem {
+        int index = -1;
+        POINT pos{};
+        int col = 0;
+        int row = 0;
+    };
+    std::vector<VisItem> visOrder_;
+    struct TargetInfo {
+        int kind = 0; // 0 not a drop target, 1 folder, 2 program
+        std::wstring path;
+        std::wstring label;
+    };
+    std::map<int, TargetInfo> targetCache;
+    int hoverItem = -1;
+    int hoverKind = 0;
+    int hoverInsert = -1;
+    int hoverMarkItem = -1;
+    bool hoverMarkAfter = false;
+    std::wstring descKey;
+
+    static std::wstring DesktopLabel()
+    {
+        static const std::wstring name = [] {
+            wchar_t buf[MAX_PATH];
+            if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_DESKTOPDIRECTORY, nullptr, 0, buf))) {
+                SHFILEINFOW sfi{};
+                if (SHGetFileInfoW(buf, 0, &sfi, sizeof(sfi), SHGFI_DISPLAYNAME) && sfi.szDisplayName[0])
+                    return std::wstring(sfi.szDisplayName);
+            }
+            return std::wstring(L"桌面");
+        }();
+        return name;
+    }
+
+    static std::wstring LowerExtOf(const std::wstring& path)
+    {
+        const size_t dot = path.find_last_of(L'.');
+        const size_t slash = path.find_last_of(L"\\/");
+        if (dot == std::wstring::npos || (slash != std::wstring::npos && dot < slash))
+            return {};
+        std::wstring e = path.substr(dot);
+        for (auto& ch : e)
+            if (ch >= L'A' && ch <= L'Z')
+                ch = wchar_t(ch - L'A' + L'a');
+        return e;
+    }
+
+    static bool ResolveShortcut(const std::wstring& lnk, std::wstring& resolved)
+    {
+        winrt::com_ptr<IShellLinkW> link;
+        if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(link.put()))))
+            return false;
+        auto file = link.try_as<IPersistFile>();
+        if (!file || FAILED(file->Load(lnk.c_str(), STGM_READ)))
+            return false;
+        wchar_t buf[32768];
+        if (FAILED(link->GetPath(buf, ARRAYSIZE(buf), nullptr, 0)) || !buf[0])
+            return false;
+        resolved = buf;
+        return true;
+    }
+
+    // What a desktop icon accepts when another icon is dropped on it: a folder takes it in
+    // ("移动到"), a program opens it ("用 xx 打开"). Anything else is not a target.
+    static int ClassifyPath(const std::wstring& path, std::wstring& target)
+    {
+        target.clear();
+        if (path.empty() || path[0] == L':')
+            return 0;
+        const DWORD attrs = GetFileAttributesW(path.c_str());
+        if (attrs == INVALID_FILE_ATTRIBUTES)
+            return 0;
+        if (attrs & FILE_ATTRIBUTE_DIRECTORY) {
+            target = path;
+            return 1;
+        }
+        const std::wstring ext = LowerExtOf(path);
+        if (ext == L".lnk") {
+            std::wstring resolved;
+            if (!ResolveShortcut(path, resolved) || resolved.empty())
+                return 0;
+            const DWORD a2 = GetFileAttributesW(resolved.c_str());
+            if (a2 == INVALID_FILE_ATTRIBUTES)
+                return 0;
+            target = resolved;
+            return (a2 & FILE_ATTRIBUTE_DIRECTORY) ? 1 : 2;
+        }
+        if (ext == L".exe" || ext == L".com" || ext == L".bat" || ext == L".cmd") {
+            target = path;
+            return 2;
+        }
+        return 0;
+    }
+
+    std::wstring PathOf(int index)
+    {
+        auto grid = view.try_as<IFolderView2>();
+        PITEMID_CHILD child = nullptr;
+        std::wstring path;
+        if (grid && folder && grid->Item(index, &child) == S_OK && child) {
+            wchar_t buf[32768];
+            STRRET n{};
+            if (SUCCEEDED(folder->GetDisplayNameOf(child, SHGDN_FORPARSING, &n)) && SUCCEEDED(StrRetToBufW(&n, child, buf, ARRAYSIZE(buf))))
+                path = buf;
+            CoTaskMemFree(child);
+        }
+        return path;
+    }
+
+    bool ItemNames(int index, std::wstring& path, std::wstring& label)
+    {
+        auto grid = view.try_as<IFolderView2>();
+        PITEMID_CHILD child = nullptr;
+        if (!grid || !folder || grid->Item(index, &child) != S_OK || !child)
+            return false;
+        wchar_t buf[32768];
+        STRRET n{};
+        const bool ok = SUCCEEDED(folder->GetDisplayNameOf(child, SHGDN_FORPARSING, &n)) && SUCCEEDED(StrRetToBufW(&n, child, buf, ARRAYSIZE(buf)));
+        if (ok)
+            path = buf;
+        STRRET d{};
+        if (SUCCEEDED(folder->GetDisplayNameOf(child, SHGDN_NORMAL, &d)) && SUCCEEDED(StrRetToBufW(&d, child, buf, ARRAYSIZE(buf))))
+            label = buf;
+        CoTaskMemFree(child);
+        return ok;
+    }
+
+    const TargetInfo& TargetAt(int index)
+    {
+        auto it = targetCache.find(index);
+        if (it != targetCache.end())
+            return it->second;
+        TargetInfo info;
+        std::wstring path, label;
+        if (ItemNames(index, path, label)) {
+            info.label = label;
+            info.kind = ClassifyPath(path, info.path);
+        }
+        return targetCache.emplace(index, std::move(info)).first->second;
+    }
+
+    void PushDropDescription(const DROPDESCRIPTION& dd)
+    {
+        if (!dragData_)
+            return;
+        FORMATETC fe{DropDescriptionFormat(), nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+        STGMEDIUM med{};
+        med.tymed = TYMED_HGLOBAL;
+        med.hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DROPDESCRIPTION));
+        if (!med.hGlobal)
+            return;
+        if (auto* p = static_cast<DROPDESCRIPTION*>(GlobalLock(med.hGlobal))) {
+            *p = dd;
+            GlobalUnlock(med.hGlobal);
+        }
+        const HRESULT hr = dragData_->SetData(&fe, &med, TRUE);
+        // Keep the shell's text switch on with every new description: the drag image manager
+        // reads these two formats alongside CFSTR_DROPDESCRIPTION, and its default is "no text".
+        SetDragBoolFormat(dragData_.get(), L"IsShowingText", true);
+        SetDragBoolFormat(dragData_.get(), L"DisableDragText", false);
+        Log(L"fence drag: drop description type=%d msg=[%s] insert=[%s] hr=0x%08x", int(dd.type), dd.szMessage, dd.szInsert, unsigned(hr));
+    }
+
+    void SetItemSelected(int index, bool on)
+    {
+        if (!icons || index < 0)
+            return;
+        LVITEMW it{};
+        it.stateMask = LVIS_SELECTED;
+        it.state = on ? LVIS_SELECTED : 0;
+        SendMessageW(icons, LVM_SETITEMSTATE, WPARAM(index), reinterpret_cast<LPARAM>(&it));
+    }
+
+    void SetInsertMark(int item, bool after)
+    {
+        if (!icons)
+            return;
+        LVINSERTMARK im{};
+        im.cbSize = sizeof(im);
+        im.iItem = item;
+        im.dwFlags = (item >= 0 && after) ? LVIM_AFTER : 0;
+        SendMessageW(icons, LVM_SETINSERTMARK, 0, reinterpret_cast<LPARAM>(&im));
+    }
+
+    void ClearHover()
+    {
+        if (hoverItem >= 0)
+            SetItemSelected(hoverItem, false);
+        hoverItem = -1;
+        if (hoverMarkItem >= 0)
+            SetInsertMark(-1, false);
+        hoverMarkItem = -1;
+        hoverMarkAfter = false;
+        descKey.clear();
+    }
+
+    void BuildVisOrder()
+    {
+        visOrder_.clear();
+        targetCache.clear();
+        auto grid = view.try_as<IFolderView2>();
+        if (!grid || !haveLattice || cell.x <= 0 || cell.y <= 0)
+            return;
+        int n = 0;
+        if (FAILED(grid->ItemCount(SVGIO_ALLVIEW, &n)) || n <= 0)
+            return;
+        const int ox = int(lattice.x % cell.x), oy = int(lattice.y % cell.y);
+        for (int i = 0; i < n; ++i) {
+            if (i == downIndex)
+                continue;
+            PITEMID_CHILD child = nullptr;
+            if (grid->Item(i, &child) != S_OK || !child)
+                continue;
+            POINT p{};
+            const bool ok = SUCCEEDED(grid->GetItemPosition(child, &p));
+            CoTaskMemFree(child);
+            if (!ok)
+                continue;
+            VisItem v;
+            v.index = i;
+            v.pos = p;
+            v.col = std::max(0, int(std::lround(double(p.x - ox) / cell.x)));
+            v.row = std::max(0, int(std::lround(double(p.y - oy) / cell.y)));
+            visOrder_.push_back(v);
+        }
+        std::sort(visOrder_.begin(), visOrder_.end(), [](const VisItem& a, const VisItem& b) {
+            return a.col != b.col ? a.col < b.col : a.row < b.row;
+        });
+    }
+
+    void UpdateHover(POINT screenPt, DWORD keys, DWORD* effect)
+    {
+        const bool ctrl = (keys & MK_CONTROL) != 0;
+        POINT c = screenPt;
+        ScreenToClient(icons, &c);
+        const int idx = ItemAt(c);
+        int kind = 0;
+        int item = -1;
+        int insert = -1;
+        int markItem = -1;
+        bool markAfter = false;
+        std::wstring label;
+        if (idx >= 0 && idx != downIndex) {
+            const TargetInfo& t = TargetAt(idx);
+            if (t.kind > 0) {
+                kind = t.kind;
+                item = idx;
+                label = t.label;
+            }
+        } else if (idx < 0) {
+            kind = 4; // empty desktop spot
+            if (haveLattice && !visOrder_.empty() && cell.x > 0 && cell.y > 0) {
+                POINT desk{c.x - shift.x, c.y - shift.y};
+                const int ox = int(lattice.x % cell.x), oy = int(lattice.y % cell.y);
+                const int pc = int(std::lround(double(desk.x - ox) / cell.x));
+                const int pr = int(std::lround(double(desk.y - oy) / cell.y));
+                for (size_t j = 0; j < visOrder_.size(); ++j) {
+                    if (visOrder_[j].col != pc || visOrder_[j].row != pr)
+                        continue;
+                    const bool after = desk.y > visOrder_[j].pos.y + cell.y / 2;
+                    kind = 3; // between icons: insert before or after this one
+                    insert = int(j) + (after ? 1 : 0);
+                    markItem = visOrder_[j].index;
+                    markAfter = after;
+                    break;
+                }
+            }
+        }
+        DROPDESCRIPTION dd{};
+        dd.type = DROPIMAGE_INVALID;
+        if (kind == 1) {
+            dd.type = ctrl ? DROPIMAGE_COPY : DROPIMAGE_MOVE;
+            wcsncpy_s(dd.szMessage, ctrl ? L"复制到 %1" : L"移动到 %1", _TRUNCATE);
+            wcsncpy_s(dd.szInsert, label.c_str(), _TRUNCATE);
+            *effect = ctrl ? DROPEFFECT_COPY : DROPEFFECT_MOVE;
+        } else if (kind == 2) {
+            dd.type = DROPIMAGE_LINK;
+            wcsncpy_s(dd.szMessage, L"用 %1 打开", _TRUNCATE);
+            wcsncpy_s(dd.szInsert, label.c_str(), _TRUNCATE);
+            *effect = DROPEFFECT_LINK;
+        } else if (kind == 3 || kind == 4) {
+            dd.type = DROPIMAGE_MOVE;
+            wcsncpy_s(dd.szMessage, L"移动到 %1", _TRUNCATE);
+            wcsncpy_s(dd.szInsert, DesktopLabel().c_str(), _TRUNCATE);
+            *effect = DROPEFFECT_MOVE;
+        } else {
+            *effect = DROPEFFECT_NONE;
+        }
+        if (kind != hoverKind || insert != hoverInsert) {
+            hoverKind = kind;
+            hoverInsert = insert;
+            Log(L"fence hover: kind=%d item=%d insert=%d label=%s", kind, item, insert, label.c_str());
+        }
+        wchar_t key[600];
+        swprintf_s(key, L"%d|%d|%d|%s|%s", int(dd.type), kind, insert, dd.szMessage, dd.szInsert);
+        if (descKey != key) {
+            descKey = key;
+            PushDropDescription(dd);
+        }
+        if (hoverItem != item) {
+            if (hoverItem >= 0)
+                SetItemSelected(hoverItem, false);
+            if (item >= 0)
+                SetItemSelected(item, true);
+            hoverItem = item;
+        }
+        if (hoverMarkItem != markItem || hoverMarkAfter != markAfter) {
+            if (markItem >= 0)
+                SetInsertMark(markItem, markAfter);
+            else if (hoverMarkItem >= 0)
+                SetInsertMark(-1, false);
+            hoverMarkItem = markItem;
+            hoverMarkAfter = markAfter;
+        }
+    }
+
+    // The shell calls these straight from the drag loop, outside the window-proc guard: an
+    // exception here must not be allowed to unwind through OLE.
+    HRESULT OnOleDragEnter(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) override
+    {
+        try {
+            return OnOleDragEnterInner(data, keys, pt, effect);
+        } catch (...) {
+            if (effect)
+                *effect = DROPEFFECT_NONE;
+            Log(L"fence drag: drop target raised in DragEnter");
+            return S_OK;
+        }
+    }
+    HRESULT OnOleDragEnterInner(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect)
+    {
+        if (!effect)
+            return E_INVALIDARG;
+        if (!dragData_ || data != static_cast<IDataObject*>(dragData_.get())) {
+            *effect = DROPEFFECT_NONE;
+            return S_OK;
+        }
+        POINT p{pt.x, pt.y};
+        if (dropHelper_) {
+            const HRESULT he = dropHelper_->DragEnter(icons, data, &p, *effect);
+            if (FAILED(he))
+                Log(L"fence drag: helper DragEnter 0x%08x", unsigned(he));
+        }
+        return OnOleDragOver(keys, pt, effect);
+    }
+    HRESULT OnOleDragOver(DWORD keys, POINTL pt, DWORD* effect) override
+    {
+        try {
+            return OnOleDragOverInner(keys, pt, effect);
+        } catch (...) {
+            if (effect)
+                *effect = DROPEFFECT_NONE;
+            Log(L"fence drag: drop target raised in DragOver");
+            return S_OK;
+        }
+    }
+    HRESULT OnOleDragOverInner(DWORD keys, POINTL pt, DWORD* effect)
+    {
+        if (!effect)
+            return E_INVALIDARG;
+        UpdateHover(POINT{pt.x, pt.y}, keys, effect);
+        if (dropHelper_) {
+            POINT p{pt.x, pt.y};
+            dropHelper_->DragOver(&p, *effect);
+        }
+        return S_OK;
+    }
+    HRESULT OnOleDragLeave() override
+    {
+        try {
+            return OnOleDragLeaveInner();
+        } catch (...) {
+            return S_OK;
+        }
+    }
+    HRESULT OnOleDragLeaveInner()
+    {
+        ClearHover();
+        DROPDESCRIPTION dd{};
+        dd.type = DROPIMAGE_INVALID;
+        PushDropDescription(dd);
+        if (dropHelper_)
+            dropHelper_->DragLeave();
+        return S_OK;
+    }
+    HRESULT OnOleDrop(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) override
+    {
+        try {
+            return OnOleDropInner(data, keys, pt, effect);
+        } catch (...) {
+            if (effect)
+                *effect = DROPEFFECT_NONE;
+            Log(L"fence drag: drop target raised in Drop");
+            return S_OK;
+        }
+    }
+    HRESULT OnOleDropInner(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect)
+    {
+        if (!effect)
+            return E_INVALIDARG;
+        POINT p{pt.x, pt.y};
+        if (dropHelper_)
+            dropHelper_->Drop(data, &p, *effect);
+        if (!dragData_ || data != static_cast<IDataObject*>(dragData_.get())) {
+            *effect = DROPEFFECT_NONE;
+            return S_OK;
+        }
+        ExecuteDrop(p, keys, effect);
+        ClearHover();
+        return S_OK;
+    }
+
+    // What a drop on the view means, from the spot under the pointer.
+    void ExecuteDrop(POINT screenPt, DWORD keys, DWORD* effect)
+    {
+        POINT c = screenPt;
+        ScreenToClient(icons, &c);
+        const bool ctrl = (keys & MK_CONTROL) != 0;
+        const int idx = ItemAt(c);
+        if (idx >= 0 && idx != downIndex) {
+            const TargetInfo& t = TargetAt(idx);
+            if (t.kind == 1) {
+                const bool ok = MoveIntoFolder(t.path, ctrl);
+                *effect = ok ? (ctrl ? DROPEFFECT_COPY : DROPEFFECT_MOVE) : DROPEFFECT_NONE;
+                if (ok)
+                    dropHandled = true;
+                Log(L"fence drop: %s item %d into %s -> %d", ctrl ? L"copy" : L"move", downIndex, t.path.c_str(), ok ? 1 : 0);
+                return;
+            }
+            if (t.kind == 2) {
+                const bool ok = OpenWithApp(t.path);
+                *effect = ok ? DROPEFFECT_LINK : DROPEFFECT_NONE;
+                Log(L"fence drop: open item %d with %s -> %d", downIndex, t.path.c_str(), ok ? 1 : 0);
+                return; // the file stays on the desktop: the caller puts its icon back
+            }
+            *effect = DROPEFFECT_NONE;
+            return;
+        }
+        // An empty spot: between two icons it inserts, anywhere else the nearest cell takes it.
+        if (haveLattice && !visOrder_.empty() && cell.x > 0 && cell.y > 0) {
+            POINT desk{c.x - shift.x, c.y - shift.y};
+            const int ox = int(lattice.x % cell.x), oy = int(lattice.y % cell.y);
+            const int pc = int(std::lround(double(desk.x - ox) / cell.x));
+            const int pr = int(std::lround(double(desk.y - oy) / cell.y));
+            for (size_t j = 0; j < visOrder_.size(); ++j) {
+                if (visOrder_[j].col != pc || visOrder_[j].row != pr)
+                    continue;
+                const int k = int(j) + (desk.y > visOrder_[j].pos.y + cell.y / 2 ? 1 : 0);
+                if (InsertAt(k)) {
+                    dropHandled = true;
+                    *effect = DROPEFFECT_MOVE;
+                } else {
+                    *effect = DROPEFFECT_NONE;
+                }
+                return;
+            }
+        }
+        // The pointer keeps the offset it picked the icon up with, the way the old drop did,
+        // so letting go on the icon's own cell does not read as a push to the next one.
+        POINT caught{c.x - grab.x, c.y - grab.y};
+        POINT desk{caught.x - shift.x, caught.y - shift.y};
+        if (SnapActive())
+            desk = SnapToGrid(desk);
+        if (PlaceDragged(desk)) {
+            dropHandled = true;
+            *effect = DROPEFFECT_MOVE;
+        } else {
+            *effect = DROPEFFECT_NONE;
+        }
+    }
+
+    bool MoveIntoFolder(const std::wstring& dir, bool copy)
+    {
+        if (!dragData_ || dragData_->path.empty())
+            return false;
+        std::wstring from = dragData_->path;
+        from.push_back(L'\0');
+        from.push_back(L'\0');
+        std::wstring to = dir;
+        if (to.empty() || to.back() != L'\\')
+            to.push_back(L'\\');
+        to.push_back(L'\0');
+        to.push_back(L'\0');
+        SHFILEOPSTRUCTW op{};
+        op.wFunc = copy ? FO_COPY : FO_MOVE;
+        op.pFrom = from.c_str();
+        op.pTo = to.c_str();
+        op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI;
+        const int r = SHFileOperationW(&op);
+        return r == 0 && !op.fAnyOperationsAborted;
+    }
+
+    bool OpenWithApp(const std::wstring& app)
+    {
+        if (!dragData_ || dragData_->path.empty() || app.empty())
+            return false;
+        const std::wstring arg = L"\"" + dragData_->path + L"\"";
+        const auto r = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, nullptr, app.c_str(), arg.c_str(), nullptr, SW_SHOWNORMAL));
+        return r > 32;
+    }
+
+    bool PlaceDragged(POINT deskPos)
+    {
+        auto grid = view.try_as<IFolderView2>();
+        if (!grid || downIndex < 0)
+            return false;
+        const std::wstring path = PathOf(downIndex);
+        PITEMID_CHILD child = nullptr;
+        if (grid->Item(downIndex, &child) != S_OK || !child)
+            return false;
+#pragma warning(push)
+#pragma warning(disable : 4090)
+        const ITEMIDLIST* ids[1] = {child};
+#pragma warning(pop)
+        POINT mine = deskPos;
+        const HRESULT r1 = grid->SelectAndPositionItems(1, ids, &mine, SVSI_POSITIONITEM);
+        POINT theirs = deskPos;
+        const HRESULT r2 = originalView ? originalView->SelectAndPositionItems(1, ids, &theirs, SVSI_POSITIONITEM) : E_FAIL;
+        if (!path.empty())
+            positions[path] = deskPos;
+        Log(L"fence drop: place item %d at %d,%d hr 0x%08x/0x%08x", downIndex, int(deskPos.x), int(deskPos.y), unsigned(r1), unsigned(r2));
+        CoTaskMemFree(child);
+        RefreshBounds();
+        return SUCCEEDED(r1);
+    }
+
+    // Puts the dragged icon between two others: it takes the slot it was dropped onto and the
+    // icons from there on move one cell along (column-major, like the desktop's own deal).
+    bool InsertAt(int k)
+    {
+        auto grid = view.try_as<IFolderView2>();
+        if (!grid || !originalView || !haveLattice || cell.x <= 0 || cell.y <= 0 || downIndex < 0)
+            return false;
+        const int m = int(visOrder_.size());
+        if (k < 0 || k > m)
+            k = m;
+        const int ox = int(lattice.x % cell.x), oy = int(lattice.y % cell.y);
+        if (m == 0)
+            return PlaceDragged(POINT{ox, oy});
+        std::vector<std::wstring> paths(m);
+        std::set<std::wstring, PathLess> ours;
+        for (int j = 0; j < m; ++j) {
+            paths[j] = PathOf(visOrder_[j].index);
+            ours.insert(paths[j]);
+        }
+        const std::wstring dragPath = PathOf(downIndex);
+        ours.insert(dragPath);
+        std::set<long long> busy;
+        int total = 0;
+        if (SUCCEEDED(originalView->ItemCount(SVGIO_ALLVIEW, &total))) {
+            for (int i = 0; i < total; ++i) {
+                PITEMID_CHILD pidl = nullptr;
+                if (originalView->Item(i, &pidl) != S_OK || !pidl)
+                    continue;
+                wchar_t buf[32768];
+                STRRET n{};
+                std::wstring path;
+                if (folder && SUCCEEDED(folder->GetDisplayNameOf(pidl, SHGDN_FORPARSING, &n)) && SUCCEEDED(StrRetToBufW(&n, pidl, buf, ARRAYSIZE(buf))))
+                    path = buf;
+                POINT p{};
+                if (!path.empty() && !ours.contains(path) && SUCCEEDED(originalView->GetItemPosition(pidl, &p)))
+                    busy.insert(SlotKey(p));
+                CoTaskMemFree(pidl);
+            }
+        }
+        for (int j = 0; j < k && j < m; ++j)
+            busy.insert(SlotKey(visOrder_[j].pos));
+        const int rows = std::max(1, (int(GetSystemMetrics(SM_CYSCREEN)) - oy) / int(cell.y));
+        const int cols = std::max(1, (int(GetSystemMetrics(SM_CXSCREEN)) - ox) / int(cell.x));
+        auto inv = [&](int slot) -> POINT { return POINT{ox + (slot / rows) * cell.x, oy + (slot % rows) * cell.y}; };
+        auto nextFree = [&](POINT cur) -> POINT {
+            const int c0 = std::clamp(int((cur.x - ox) / cell.x), 0, cols - 1);
+            const int r0 = std::clamp(int((cur.y - oy) / cell.y), 0, rows - 1);
+            for (int s = c0 * rows + r0 + 1; s < rows * cols; ++s) {
+                const POINT p = inv(s);
+                if (!busy.contains(SlotKey(p))) {
+                    busy.insert(SlotKey(p));
+                    return p;
+                }
+            }
+            return cur;
+        };
+        std::vector<POINT> newPos(m + 1);
+        for (int j = 0; j < k; ++j)
+            newPos[j] = visOrder_[j].pos;
+        if (k == m) {
+            newPos[m] = nextFree(visOrder_[m - 1].pos);
+        } else {
+            for (int j = m - 1; j >= k; --j)
+                newPos[j + 1] = nextFree(visOrder_[j].pos);
+            newPos[k] = visOrder_[k].pos;
+        }
+        std::vector<PCUITEMID_CHILD> ids;
+        std::vector<POINT> pts;
+        std::vector<std::wstring> got;
+        for (int j = 0; j <= m; ++j) {
+            const int index = j < k ? visOrder_[j].index : (j == k ? downIndex : visOrder_[j - 1].index);
+            PITEMID_CHILD child = nullptr;
+            if (grid->Item(index, &child) != S_OK || !child)
+                continue;
+            ids.push_back(child);
+            pts.push_back(newPos[j]);
+            got.push_back(j < k ? paths[j] : (j == k ? dragPath : paths[j - 1]));
+        }
+        if (ids.empty())
+            return false;
+        const HRESULT r1 = grid->SelectAndPositionItems(UINT(ids.size()), ids.data(), pts.data(), SVSI_POSITIONITEM);
+        const HRESULT r2 = originalView->SelectAndPositionItems(UINT(ids.size()), ids.data(), pts.data(), SVSI_POSITIONITEM);
+        for (size_t j = 0; j < ids.size(); ++j)
+            if (!got[j].empty())
+                positions[got[j]] = pts[j];
+        Log(L"fence insert: item %d -> slot %d of %d (hr 0x%08x/0x%08x, %d icons dealt)", downIndex, k, m + 1, unsigned(r1), unsigned(r2),
+            int(ids.size()));
+        for (auto c : ids)
+            CoTaskMemFree(const_cast<PITEMID_CHILD>(c));
+        RefreshBounds();
+        return SUCCEEDED(r1);
+    }
+
+    void LiftIcon(int index, std::wstring& path, std::wstring& label, HICON& icon)
     {
         POINT at{};
         RECT r{};
@@ -839,10 +1722,9 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         grab = POINT{downPt.x - at.x, downPt.y - at.y};
         originShell = POINT{at.x - shift.x, at.y - shift.y};
 
-        std::wstring path, label;
         auto grid = view.try_as<IFolderView2>();
         PITEMID_CHILD child = nullptr;
-        HICON icon = nullptr;
+        icon = nullptr;
         if (grid && grid->Item(index, &child) == S_OK && child) {
             POINT shellAt{};
             if (SUCCEEDED(grid->GetItemPosition(child, &shellAt)))
@@ -854,8 +1736,6 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             STRRET d{};
             if (folder && SUCCEEDED(folder->GetDisplayNameOf(child, SHGDN_NORMAL, &d)) && SUCCEEDED(StrRetToBufW(&d, child, buf, ARRAYSIZE(buf))))
                 label = buf;
-            // Virtual items (This PC, Recycle Bin) have no file path: ask the shell with the item's
-            // PIDL, otherwise the ghost is drawn without its picture and the icon seems to vanish.
             SHFILEINFOW pinfo{};
             if (SUCCEEDED(SHGetFileInfoW(reinterpret_cast<LPCWSTR>(child), 0, &pinfo, sizeof(pinfo), SHGFI_PIDL | SHGFI_ICON | SHGFI_LARGEICON)))
                 icon = pinfo.hIcon;
@@ -867,10 +1747,6 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             icon = info.hIcon;
         if (!icon)
             Log(L"fence lift: item %d has no icon (label=%s)", index, label.c_str());
-        ghost.Create(icon, label.c_str());
-        if (icon)
-            DestroyIcon(icon);
-        PlaceAt(index, POINT{-400, -400}, false); // the ghost stands in for it while it travels
     }
 
     void DropGhost(int index, POINT at, bool commit)
@@ -985,26 +1861,127 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         }
         dragging = true;
         lastPt = c;
-        ghostMoves = 0;
-        mmSeen = mmDrag = tickMoves = 0;
-        moveCost = moveMax = 0;
-        maxGap = 0;
         QueryPerformanceCounter(&dragT0);
         haveT0 = true;
-        lastMsgT.QuadPart = 0;
-        LARGE_INTEGER a{}, b{};
-        QueryPerformanceCounter(&a);
-        LiftIcon(downIndex);
-        QueryPerformanceCounter(&b);
-        liftMs = double(b.QuadPart - a.QuadPart) * 1000.0 / qpf();
+        KillTimer(h, 8);
+        std::wstring path, label;
+        HICON icon = nullptr;
+        LiftIcon(downIndex, path, label, icon);
         if (viewFlags & FWF_AUTOARRANGE) {
-            // Hold the layout still while the icon is in the air: left on, the shell would pack the
-            // parked icon straight back into its sorted cell under the ghost.
             if (auto g = view.try_as<IFolderView2>())
                 g->SetCurrentFolderFlags(FWF_AUTOARRANGE, 0);
             arrangePaused = true;
         }
-        StartPoller(h);
+        BuildVisOrder();
+        dropHandled = false;
+        dragData_ = winrt::make_self<FenceDragData>();
+        dragData_->path = path;
+        {
+            DROPDESCRIPTION dd{};
+            dd.type = DROPIMAGE_INVALID;
+            PushDropDescription(dd);
+        }
+        if (icon) {
+            HDC dc = nullptr;
+            HBITMAP dib = ComposeGhost(icon, label.c_str(), &dc);
+            if (dib && dc) {
+                // IDragSourceHelper wants a plain 32bpp bitmap: a DIB section is turned away with
+                // E_OUTOFMEMORY, so the same pixels are copied into a CreateBitmap one.
+                HBITMAP dragBmp = nullptr;
+                DIBSECTION ds{};
+                if (GetObjectW(dib, sizeof(ds), &ds) && ds.dsBm.bmBits) {
+                    HDC screen = GetDC(nullptr);
+                    dragBmp = CreateBitmap(kGhostW, kGhostH, 1, 32, nullptr);
+                    if (dragBmp && screen) {
+                        BITMAPINFO bi{};
+                        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+                        bi.bmiHeader.biWidth = kGhostW;
+                        bi.bmiHeader.biHeight = -kGhostH;
+                        bi.bmiHeader.biPlanes = 1;
+                        bi.bmiHeader.biBitCount = 32;
+                        bi.bmiHeader.biCompression = BI_RGB;
+                        SetDIBits(screen, dragBmp, 0, UINT(kGhostH), ds.dsBm.bmBits, &bi, DIB_RGB_COLORS);
+                    }
+                    if (screen)
+                        ReleaseDC(nullptr, screen);
+                }
+                if (dragBmp) {
+                    SHDRAGIMAGE sdi{};
+                    sdi.sizeDragImage.cx = kGhostW;
+                    sdi.sizeDragImage.cy = kGhostH;
+                    sdi.ptOffset.x = grab.x + (kGhostW - 48) / 2;
+                    sdi.ptOffset.y = grab.y + 6;
+                    sdi.hbmpDragImage = dragBmp;
+                    sdi.crColorKey = CLR_NONE;
+                    winrt::com_ptr<IDragSourceHelper> sourceHelper;
+                    const HRESULT ceSource = CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(sourceHelper.put()));
+                    if (SUCCEEDED(ceSource)) {
+                        winrt::com_ptr<IDragSourceHelper2> withText;
+                        const HRESULT qi2 = sourceHelper->QueryInterface(IID_PPV_ARGS(withText.put()));
+                        const HRESULT fl = SUCCEEDED(qi2) ? withText->SetFlags(DSH_ALLOWDROPDESCRIPTIONTEXT) : qi2;
+                        const HRESULT init = sourceHelper->InitializeFromBitmap(&sdi, dragData_.get());
+                        if (FAILED(init) || FAILED(fl))
+                            Log(L"fence drag: source helper 0x%08x qi2 0x%08x flags 0x%08x bitmap 0x%08x", unsigned(ceSource), unsigned(qi2),
+                                unsigned(fl), unsigned(init));
+                        if (FAILED(init)) {
+                            DeleteObject(dragBmp);
+                        } else {
+                            // The shell only draws the DROPDESCRIPTION text over a custom drag
+                            // image once the source says it is showing text (what the .NET
+                            // drag-drop helper does as well).
+                            SetDragBoolFormat(dragData_.get(), L"IsShowingText", true);
+                            SetDragBoolFormat(dragData_.get(), L"UsingDefaultDragImage", false);
+                        }
+                    } else {
+                        Log(L"fence drag: source helper 0x%08x", unsigned(ceSource));
+                        DeleteObject(dragBmp);
+                    }
+                }
+            }
+            if (dc)
+                DeleteDC(dc);
+            DestroyIcon(icon);
+        }
+        PlaceAt(downIndex, POINT{-400, -400}, false); // the drag image stands in for it while it travels
+        dropHelper_ = nullptr;
+        const HRESULT ceDrop = CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(dropHelper_.put()));
+        if (FAILED(ceDrop))
+            Log(L"fence drag: target helper 0x%08x", unsigned(ceDrop));
+        auto sink = winrt::make_self<FenceDropTarget>();
+        sink->sink = this;
+        dropTarget_ = nullptr;
+        dropTarget_.attach(sink.detach());
+        const HRESULT reg = RegisterDragDrop(icons, dropTarget_.get());
+        if (FAILED(reg))
+            Log(L"fence drag: RegisterDragDrop 0x%08x", unsigned(reg));
+        oleDrag = true;
+        auto source = winrt::make_self<FenceDropSource>();
+        DWORD out = 0;
+        const HRESULT hr = DoDragDrop(dragData_.get(), source.get(), DROPEFFECT_MOVE | DROPEFFECT_LINK | DROPEFFECT_COPY, &out);
+        oleDrag = false;
+        if (SUCCEEDED(reg))
+            RevokeDragDrop(icons);
+        Log(L"fence drag: OLE drop effect 0x%08x handled=%d hr=0x%08x", unsigned(out), dropHandled ? 1 : 0, unsigned(hr));
+        ClearHover();
+        if (!dropHandled)
+            PlaceAt(downIndex, originShell, false);
+        dropHelper_ = nullptr;
+        dropTarget_ = nullptr;
+        dragData_ = nullptr;
+        visOrder_.clear();
+        targetCache.clear();
+        down = false;
+        dragging = false;
+        onItem = false;
+        pressOwned = false;
+        startPosted = false;
+        downIndex = -1;
+        arrangePaused = false;
+        if (hiRes) {
+            timeEndPeriod(1);
+            hiRes = false;
+        }
+        RefreshBounds();
     }
     double maxGap = 0;
     LARGE_INTEGER lastMsgT{};
@@ -1014,6 +1991,8 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     // icon glued to the pointer.
     void TickDrag(HWND h)
     {
+        if (oleDrag)
+            return;
         if (!down) {
             FinishDrag(lastPt, false);
             return;
@@ -1272,6 +2251,8 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             // While the pointer is down on an icon, every move is ours: the list never sees it,
             // so it can never start its own OLE drag loop (which swallowed mouse moves and left
             // the ghost stepping on the timer at 20 Hz). The ghost moves straight from here.
+            if (oleDrag)
+                return 0;
             if (down) {
                 if (!onItem)
                     return 0; // wait for the posted hit test: a move handed to the list here starts its own OLE drag (the red no-drop cursor)
@@ -1309,7 +2290,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         }
         case WM_APP + 3: {
             // Posted by the cursor poller: (x, y) in screen coordinates.
-            if (!down || !onItem)
+            if (oleDrag || !down || !onItem)
                 return 0;
             POINT s{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
             POINT c = s;
@@ -1389,6 +2370,8 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             break;
         }
         case WM_CAPTURECHANGED:
+            if (oleDrag)
+                break; // the OLE drag loop takes the capture; our gesture is still on
             if (dragging) {
                 FinishDrag(lastPt, false);
                 down = false;
