@@ -833,7 +833,7 @@ bool WidgetSupports(WidgetKind kind, WidgetSize size)
 {
     switch (kind) {
     case WidgetKind::Battery: return size == WidgetSize::Small;
-    case WidgetKind::Music: return size != WidgetSize::Large;
+    case WidgetKind::Music:
     case WidgetKind::Bluetooth:
     case WidgetKind::Network:
     case WidgetKind::Clock:

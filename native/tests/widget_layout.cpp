@@ -281,6 +281,7 @@ TEST(ShelfGroupTest, OnlyTwoNearbyClicksOnTheSameItemOpenIt)
 TEST(ShelfGroupTest, OverflowReachesTheLastItemInEverySize)
 {
     std::vector<ShelfItem> items;
+    items.reserve(178);
     for (int i = 0; i < 178; ++i)
         items.push_back({L"Item", L"C:\\Root\\工作\\" + std::to_wstring(i), L"工作", ShelfKind::Document, 1, nullptr, true});
     WidgetWorld world;
@@ -300,9 +301,9 @@ TEST(ShelfGroupTest, OverflowReachesTheLastItemInEverySize)
 TEST(ShelfGroupTest, LegacyFreeOffsetsGiveWayToGridCells)
 {
     WidgetLayoutData layout;
-    ASSERT_TRUE(ParseWidgetLayoutJson(
-        LR"({"widgets":[{"kind":"deskapps","size":"small","col":3,"row":1,"freeX":42,"freeY":-33,"rolledUp":true},)"
-        LR"({"kind":"deskfiles","size":"medium","col":1,"row":4,"freeX":-17,"freeY":18}]})", L"primary", layout));
+    ASSERT_TRUE(ParseWidgetLayoutJson(LR"({"widgets":[{"kind":"deskapps","size":"small","col":3,"row":1,"freeX":42,"freeY":-33,"rolledUp":true},)"
+                                      LR"({"kind":"deskfiles","size":"medium","col":1,"row":4,"freeX":-17,"freeY":18}]})",
+                                      L"primary", layout));
     ASSERT_EQ(layout.widgets.size(), 2u);
     EXPECT_EQ(layout.widgets[0].kind, WidgetKind::DeskBox); // the two old box kinds are one now
     EXPECT_EQ(layout.widgets[1].kind, WidgetKind::DeskBox);

@@ -625,9 +625,7 @@ std::wstring DisplayPathBase(const std::wstring& id)
 
 bool DesktopWidgets::RebindStaleDisplays()
 {
-    auto present = [&](const std::wstring& id) {
-        return std::ranges::any_of(displays_, [&](const WidgetDisplay& d) { return d.id == id; });
-    };
+    auto present = [&](const std::wstring& id) { return std::ranges::any_of(displays_, [&](const WidgetDisplay& d) { return d.id == id; }); };
     bool changed = false;
     for (auto& wp : widgets_) {
         Widget& w = *wp;
@@ -723,9 +721,8 @@ bool DesktopWidgets::AddLoadedWidget(WidgetKind kind, WidgetSize size, int col, 
     if (kind == WidgetKind::DeskBox && w.content.shelfTitle.empty()) {
         const std::wstring base = Tr(L"Storage box");
         std::wstring name = base;
-        for (int n = 2; std::ranges::any_of(widgets_, [&](const auto& o) {
-                 return o->kind == WidgetKind::DeskBox && o.get() != &w && ShelfPathEqual(o->content.shelfTitle, name);
-             });
+        for (int n = 2; std::ranges::any_of(
+                 widgets_, [&](const auto& o) { return o->kind == WidgetKind::DeskBox && o.get() != &w && ShelfPathEqual(o->content.shelfTitle, name); });
              ++n)
             name = base + L" " + std::to_wstring(n);
         w.content.shelfTitle = name;

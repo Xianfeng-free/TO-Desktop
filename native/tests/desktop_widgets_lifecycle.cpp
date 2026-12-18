@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -19,10 +20,7 @@ struct DesktopWidgetsTestAccess {
     static bool HasHooks(const DesktopWidgets& dw) { return dw.hook_ || dw.minHook_ || dw.showHook_ || dw.uncloakHook_; }
     static bool ShowsFile(const DesktopWidgets& dw, const std::wstring& name)
     {
-        for (const auto& item : dw.shelfItems_)
-            if (item.stored && item.name == name)
-                return true;
-        return false;
+        return std::ranges::any_of(dw.shelfItems_, [&](const auto& item) { return item.stored && item.name == name; });
     }
     static HWND Host(const DesktopWidgets& dw) { return dw.host_; }
 };
@@ -67,8 +65,8 @@ TEST(DesktopWidgetsLifecycleTest, SetEnabledFalseStopsSourcesAndDestroysCleanly)
     fs::create_directories(desk);
     auto sample = std::to_wstring(GetCurrentProcessId()) + L".docx";
     std::ofstream(desk / sample) << "test";
-    ASSERT_TRUE(WriteTextFile(dir + L"\\organizer-rules.json", LR"({"automatic":true,"cells":[{"name":"Docs","patterns":"docx"}],"root":")" +
-                                                                   store.generic_wstring() + LR"("})"));
+    ASSERT_TRUE(WriteTextFile(dir + L"\\organizer-rules.json",
+                              LR"({"automatic":true,"cells":[{"name":"Docs","patterns":"docx"}],"root":")" + store.generic_wstring() + LR"("})"));
     DesktopWidgets widgets(GetModuleHandleW(nullptr));
     ASSERT_NE(DesktopWidgetsTestAccess::Host(widgets), nullptr);
 

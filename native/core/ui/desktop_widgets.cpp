@@ -512,9 +512,8 @@ bool DesktopWidgets::Add(WidgetKind kind, WidgetSize size, const std::wstring& d
     if (IsShelfBox(kind)) {
         const std::wstring base = Tr(L"Storage box");
         std::wstring name = base;
-        for (int n = 2; std::ranges::any_of(widgets_, [&](const auto& w) {
-                 return w->kind == kind && w.get() != &added && ShelfPathEqual(w->content.shelfTitle, name);
-             });
+        for (int n = 2;
+             std::ranges::any_of(widgets_, [&](const auto& w) { return w->kind == kind && w.get() != &added && ShelfPathEqual(w->content.shelfTitle, name); });
              ++n)
             name = base + L" " + std::to_wstring(n);
         added.content.shelfTitle = name;

@@ -1388,7 +1388,7 @@ bool DesktopWidgets::ShelfCommand(Widget& w, int cmd, const std::wstring& item)
         return true;
     }
     case kRevealFile: {
-        if (auto id = ILCreateFromPathW(item.c_str())) {
+        if (auto* id = ILCreateFromPathW(item.c_str())) {
             SHOpenFolderAndSelectItems(id, 0, nullptr, 0);
             CoTaskMemFree(id);
         }

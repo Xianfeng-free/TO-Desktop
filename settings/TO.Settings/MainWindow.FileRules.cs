@@ -1,10 +1,10 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Windows.Foundation;
 using Windows.Storage.Pickers;
 
@@ -96,7 +96,7 @@ public sealed partial class MainWindow
             catch (IOException) when (attempt < 2) { Thread.Sleep(20); }
             catch (IOException) { return boxes; }
             catch (UnauthorizedAccessException) { return boxes; }
-            catch (System.Text.Json.JsonException) { return boxes; }
+            catch (JsonException) { return boxes; }
         }
         return boxes;
     }
@@ -229,15 +229,17 @@ public sealed partial class MainWindow
         var root = new TextBox { Header = Loc.T("Storage folder"), Text = config.Root, HorizontalAlignment = HorizontalAlignment.Stretch };
         var auto = new ToggleSwitch { Header = Loc.T("Automatic sorting"), IsOn = config.Automatic, OnContent = Loc.T("On"), OffContent = Loc.T("Off") };
         var rows = new StackPanel { Spacing = 8 };
-        var noBoxes = new TextBlock { Text = Loc.T("No storage boxes on the desktop yet. Add one above, then set its rule here."), TextWrapping = TextWrapping.Wrap };
+        var noBoxes = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Text = Loc.T("No storage boxes on the desktop yet. Add one above, then set its rule here.")
+        };
         var box = new StackPanel { Spacing = 12, Margin = new Thickness(4, 6, 4, 22) };
         panel.Children.Add(box);
         box.Children.Add(new TextBlock { Text = Loc.T("Storage boxes and rules"), FontSize = 18 });
-        box.Children.Add(new TextBlock
-        {
-            Text = Loc.T("Each line is one box on the desktop, and its rule applies to that box only. Matching desktop files move into <storage folder>\\<box name>; an empty rule means the box only takes what is dropped on it. A box renamed on the desktop takes its rule with it. Choose a dedicated empty folder."),
-            TextWrapping = TextWrapping.Wrap,
-        });
+        string help =
+            Loc.T("Each line is one box on the desktop, and its rule applies to that box only. Matching desktop files move into <storage folder>\\<box name>; an empty rule means the box only takes what is dropped on it. A box renamed on the desktop takes its rule with it. Choose a dedicated empty folder.");
+        box.Children.Add(new TextBlock { Text = help, TextWrapping = TextWrapping.Wrap });
         box.Children.Add(root);
 
         static Button ActionButton(string text, Action run)
@@ -535,7 +537,9 @@ public sealed partial class MainWindow
             Render();
         };
 
-        box.Children.Add(Line(ActionButton(Loc.T("Choose folder…"), Choose), ActionButton(Loc.T("Reset storage folder"), () => { root.Text = SortingDefaults().Root; Apply(); })));
+        var chooseButton = ActionButton(Loc.T("Choose folder…"), Choose);
+        var resetButton = ActionButton(Loc.T("Reset storage folder"), () => { root.Text = SortingDefaults().Root; Apply(); });
+        box.Children.Add(Line(chooseButton, resetButton));
         box.Children.Add(auto);
         box.Children.Add(new TextBlock
         {

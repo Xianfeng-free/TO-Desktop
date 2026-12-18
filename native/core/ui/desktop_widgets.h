@@ -218,9 +218,9 @@ private:
     // Photos: a picture from the folder, read and scaled on a worker thread.
     void PickFolder(Widget& w);
     void PickShelfFiles(Widget& w); // the box's “+”: picked files move into the box's folder
-    void ShelfMenu(Widget& w, std::vector<MenuEntry>& entries, std::wstring& unpin) const;
+    void ShelfMenu(Widget& w, std::vector<MenuEntry>& entries, std::wstring& item) const;
     void KindMenu(Widget& w, std::vector<MenuEntry>& entries, std::wstring& unpin) const;
-    bool ShelfCommand(Widget& w, int cmd, const std::wstring& unpin);
+    bool ShelfCommand(Widget& w, int cmd, const std::wstring& item);
     void PickCity(Widget& w, POINT at);
     void LoadPhoto(Widget& w, bool another);
     void PhotoWorker();

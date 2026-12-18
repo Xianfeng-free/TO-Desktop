@@ -98,7 +98,7 @@ TEST_F(FileOrganizerTest, ParseCellsPatternsAndOrder)
     EXPECT_EQ(r.Cell(L"图纸42.xyz"), L"文档");
     EXPECT_EQ(r.Cell(L"图纸"), L"文档"); // patterns match the whole name
     EXPECT_TRUE(r.Cell(L"unknown.xyz").empty());
-    std::reverse(r.rules.begin(), r.rules.end());
+    std::ranges::reverse(r.rules.begin(), r.rules.end());
     EXPECT_EQ(r.Cell(L"one.Step"), L"第二");
     auto malformed = Rules();
     malformed.replace(malformed.find(L"文档"), 2, L"..");
@@ -120,10 +120,10 @@ TEST_F(FileOrganizerTest, MoveFilesAndShortcutsIntoTheirCells)
     File(desk / L"a.docx");
     File(desk / L"b.7z");
     File(desk / L"d.xyz");
-    for (auto name : {L"a.LNK", L"c.URL", L"b.ExE"})
+    for (const auto* name : {L"a.LNK", L"c.URL", L"b.ExE"})
         File(desk / name);
     File(desk / L"readme");
-    for (auto name : {L".ignore", L"~$edit.docx", L"Desktop.ini"})
+    for (const auto* name : {L".ignore", L"~$edit.docx", L"Desktop.ini"})
         File(desk / name);
     File(desk / L"hidden.txt");
     File(desk / L"system.txt");
@@ -236,7 +236,7 @@ TEST_F(FileOrganizerTest, RejectInvalidRootAndSkipLocked)
     EXPECT_TRUE(o.Sync(true).empty());
     root = base / L"valid";
     Apply();
-    auto f = CreateFileW((desk / L"a.docx").c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    auto* f = CreateFileW((desk / L"a.docx").c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
     ASSERT_NE(f, INVALID_HANDLE_VALUE);
     EXPECT_TRUE(o.Sync(true).empty());
     CloseHandle(f);

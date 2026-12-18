@@ -72,8 +72,7 @@ struct ShelfGrid {
     float Bottom() const { return top + float(rows) * cellH; }
 };
 
-constexpr float kHeaderH = 24.f; // the title's line and the air under it (kShelfBarHeight − pad)
-constexpr float kNameH = 18.f;   // a name under its icon (the icon container's name line)
+constexpr float kNameH = 18.f; // a name under its icon (the icon container's name line)
 
 ShelfGrid GridOf(WidgetKind, WidgetSize size, bool hideNames, float fw, float fh)
 {
@@ -223,16 +222,16 @@ void PaintShelfHeader(Canvas& c, WidgetKind, WidgetSize size, WidgetContent& con
         }
     } else {
         const auto& text = content.titleDraft;
-        constexpr float font = design::kTypeHeadline;
-        const float x = c.TextWidth(text.substr(0, content.caret), font);
+        constexpr float kFont = design::kTypeHeadline;
+        const float x = c.TextWidth(text.substr(0, content.caret), kFont);
         const float start = title.left - std::max(0.f, x - (right - title.left - 3));
         c.Fill(D2D1::RectF(title.left - 4, 7, right + 3, kShelfBarHeight - 7), 7, t.track);
         c.Clip(D2D1::RectF(title.left, 6, right, kShelfBarHeight - 6));
         if (content.anchor != kNoSelection && content.anchor != content.caret) {
-            const float a = c.TextWidth(text.substr(0, content.anchor), font);
+            const float a = c.TextWidth(text.substr(0, content.anchor), kFont);
             c.Fill(D2D1::RectF(start + std::min(a, x), mid - 9, start + std::max(a, x), mid + 9), 2, WidgetAlpha(t.accent, 0.33f));
         }
-        c.Text(text, D2D1::RectF(start, title.top, start + 2048, title.bottom), font, t.text);
+        c.Text(text, D2D1::RectF(start, title.top, start + 2048, title.bottom), kFont, t.text);
         const auto caret = D2D1::RectF(start + x, mid - 9, start + x + 1.5f, mid + 9);
         if (content.caretOn)
             c.Fill(caret, 0.75f, t.accent);
@@ -289,8 +288,8 @@ void PaintLiftedShelfIcon(Canvas& c, const Theme& t, const ShelfGrid& g, const S
     c.BeginGroup(0.92f, 1.12f, at.x, at.y);
     PaintShelfIcon(c, t, it, iconRect);
     if (g.names)
-        c.Text(it.name, D2D1::RectF(at.x - g.cellW / 2 + 2, iconRect.bottom + 3.f, at.x + g.cellW / 2 - 2, iconRect.bottom + kNameH),
-               design::kTypeCaption, t.text, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        c.Text(it.name, D2D1::RectF(at.x - g.cellW / 2 + 2, iconRect.bottom + 3.f, at.x + g.cellW / 2 - 2, iconRect.bottom + kNameH), design::kTypeCaption,
+               t.text, DWRITE_FONT_WEIGHT_NORMAL, 1);
     c.EndGroup();
 }
 
@@ -301,6 +300,44 @@ size_t ShelfDisplayIndex(size_t k, size_t fromIdx, int target)
         return k;
     const size_t rest = k < fromIdx ? k : k - 1;
     return rest >= size_t(target) ? rest + 1 : rest;
+}
+
+const ShelfItem* DraggedShelfItem(const std::vector<size_t>& shown, const WidgetWorld& world, const WidgetContent& content, size_t& fromIdx)
+{
+    if (content.dragPath.empty() || !world.shelf)
+        return nullptr;
+    for (size_t k = 0; k < shown.size(); ++k) {
+        if (ShelfPathEqual((*world.shelf)[shown[k]].path, content.dragPath)) {
+            fromIdx = k;
+            return &(*world.shelf)[shown[k]];
+        }
+    }
+    return nullptr;
+}
+
+bool PaintEmptyShelf(Canvas& c, WidgetSize size, WidgetContent& content, const Theme& t, const ShelfGrid& g, float fw, float fh, float bottom, bool empty,
+                     std::vector<WidgetHit>& hits)
+{
+    if (!empty || size == WidgetSize::Small)
+        return false;
+    const auto area = D2D1::RectF(kPad, g.top + 5, fw - kPad, bottom - 5);
+    c.Fill(area, design::kRadiusM, WidgetAlpha(t.track, 0.45f));
+    c.Text(Tr(L"Drop files here"), area, design::kTypeBody, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
+    hits.push_back({area, L"shelf-add"});
+    if (content.dropHover)
+        kit::DropTarget(c, t, D2D1::RectF(2, 2, fw - 2, fh - 2), kWidgetRadius - 2, 1);
+    return true;
+}
+
+void PaintShelfScrollbar(Canvas& c, const Theme& t, const ShelfGrid& g, const WidgetContent& content, float fw, float bottom, size_t count)
+{
+    const float total = std::ceil(float(count + 1) / float(g.cols)) * g.cellH;
+    const float view = bottom - g.top;
+    if (total <= view + 0.5f)
+        return;
+    const float h = std::max(14.f, view * view / total);
+    const float top = g.top + (view - h) * std::clamp(content.scroll / (total - view), 0.f, 1.f);
+    c.Fill(D2D1::RectF(fw - 8, top, fw - 5, top + h), 1.5f, WidgetAlpha(t.subtext, 0.66f));
 }
 
 } // namespace
@@ -320,28 +357,12 @@ void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& 
         return; // the desktop not read yet
     const ShelfGrid g = GridOf(kind, size, content.hideNames, fw, fh);
     const float bottom = g.Bottom();
-    if (shown.empty() && size != WidgetSize::Small) {
-        const auto area = D2D1::RectF(kPad, g.top + 5, fw - kPad, bottom - 5);
-        c.Fill(area, design::kRadiusM, WidgetAlpha(t.track, 0.45f));
-        c.Text(Tr(L"Drop files here"), area, design::kTypeBody, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
-        hits.push_back({area, L"shelf-add"});
-        if (content.dropHover)
-            kit::DropTarget(c, t, D2D1::RectF(2, 2, fw - 2, fh - 2), kWidgetRadius - 2, 1);
+    if (PaintEmptyShelf(c, size, content, t, g, fw, fh, bottom, shown.empty(), hits))
         return;
-    }
     const std::wstring* tip = nullptr;
     D2D1_RECT_F tipCell{};
     size_t fromIdx = SIZE_MAX;
-    const ShelfItem* draggedItem = nullptr;
-    if (!content.dragPath.empty()) {
-        for (size_t k = 0; k < shown.size(); ++k) {
-            if (ShelfPathEqual((*world.shelf)[shown[k]].path, content.dragPath)) {
-                fromIdx = k;
-                draggedItem = &(*world.shelf)[shown[k]];
-                break;
-            }
-        }
-    }
+    const ShelfItem* draggedItem = DraggedShelfItem(shown, world, content, fromIdx);
     const int gap = draggedItem ? (content.dragTarget >= 0 ? content.dragTarget : int(fromIdx)) : -1;
     TakeShelfDrop(content, g);
     const double dt = content.slideMs > 0 ? std::min(c.now - content.slideMs, 50.0) : 16.0;
@@ -382,20 +403,14 @@ void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& 
             c.Fill(cell, design::kRadiusM, kit::Plate(t, cs));
         PaintShelfIcon(c, t, it, icon);
         if (g.names)
-        c.Text(it.name, D2D1::RectF(x + 2, icon.bottom + 3.f, x + g.cellW - 2, icon.bottom + kNameH), design::kTypeCaption, t.text,
-               DWRITE_FONT_WEIGHT_NORMAL, 1);
+            c.Text(it.name, D2D1::RectF(x + 2, icon.bottom + 3.f, x + g.cellW - 2, icon.bottom + kNameH), design::kTypeCaption, t.text,
+                   DWRITE_FONT_WEIGHT_NORMAL, 1);
         else if (lit)
             tip = &it.name, tipCell = cell;
         hits.push_back({hit, L"shelf:" + it.path});
     }
     c.Unclip();
-    const float total = std::ceil(float(shown.size() + 1) / float(g.cols)) * g.cellH;
-    const float view = bottom - g.top;
-    if (total > view + 0.5f) {
-        const float h = std::max(14.f, view * view / total);
-        const float top = g.top + (view - h) * std::clamp(content.scroll / (total - view), 0.f, 1.f);
-        c.Fill(D2D1::RectF(fw - 8, top, fw - 5, top + h), 1.5f, WidgetAlpha(t.subtext, 0.66f));
-    }
+    PaintShelfScrollbar(c, t, g, content, fw, bottom, shown.size());
     KeepSliding(c, content, moving);
     if (draggedItem && content.dragAt)
         PaintLiftedShelfIcon(c, t, g, *draggedItem, *content.dragAt);
@@ -408,8 +423,7 @@ void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& 
 bool ShelfDoubleClick(std::wstring_view previous, std::wstring_view current, DWORD first, DWORD now, POINT start, POINT end)
 {
     return first && !current.empty() && now - first <= GetDoubleClickTime() && ShelfPathEqual(previous, current) &&
-           std::abs(end.x - start.x) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2 &&
-           std::abs(end.y - start.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+           std::abs(end.x - start.x) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2 && std::abs(end.y - start.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
 }
 
 bool ShelfPathEqual(std::wstring_view a, std::wstring_view b)
@@ -427,10 +441,7 @@ std::wstring ShelfCellName(const WidgetContent& content)
 namespace {
 
 // A box's items are the stored files of its cell folder (named as the box).
-bool ShelfOwns(const WidgetContent& content, const ShelfItem& item)
-{
-    return item.stored && ShelfPathEqual(item.cell, ShelfCellName(content));
-}
+bool ShelfOwns(const WidgetContent& content, const ShelfItem& item) { return item.stored && ShelfPathEqual(item.cell, ShelfCellName(content)); }
 
 } // namespace
 

@@ -1,3 +1,5 @@
+// Desktop storage cells: the rules that sort desktop files into folders, the moves
+// (and their undo/journal) behind the boxes, and the restore path back to the desktop.
 #pragma once
 #include <filesystem>
 #include <map>
@@ -55,13 +57,20 @@ private:
     std::map<Path, std::wstring> excluded_;
     std::set<Path> failed_;
     bool loaded_ = false, active_ = false, blocked_ = false;
-    void Load();
-    void Save();
+    bool Load();
+    bool Save();
     void Report(const std::wstring& message);
     bool Transfer(Entry& entry, const Path& target, bool restore);
     void Restore(bool all, const Path& selected, bool remember);
     void MoveToCell(const std::wstring& path, const std::wstring& cell);
     void RenameCell(const std::wstring& from, const std::wstring& to);
-    std::vector<Path> Refresh(bool enabled, const std::vector<FileRequest>& requests);
+    void MergeCellFolders(const Path& oldDir, const Path& newDir);
+    bool RewriteCellRule(const std::wstring& from, const std::wstring& to);
+    bool LoadRules(bool& changed);
+    void ApplyRequests(const std::vector<FileRequest>& requests);
+    void FollowStorageRoot();
+    void AutoCollect();
+    void CollectFiles(std::vector<Path>& files);
+    bool Refresh(bool enabled, const std::vector<FileRequest>& requests, std::vector<Path>& files);
 };
 } // namespace to
