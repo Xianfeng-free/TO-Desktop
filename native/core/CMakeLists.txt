@@ -110,8 +110,13 @@ add_library(to_core_lib STATIC
     shell/shell_launch.cpp
     shell/jump_list.cpp
     shell/folder_stacks.cpp
+    shell/desktop_fence.cpp
     shell/desktop_icons.cpp
     shell/desktop_shelf.cpp
+    shell/organize/organize_dispatch.cpp
+    shell/organize/organize_input.cpp
+    shell/organize/organize_ole.cpp
+    shell/organize/organize_paint.cpp
     shell/wechat_source.cpp
     shell/wechat_db.cpp
     shell/feishu_source.cpp

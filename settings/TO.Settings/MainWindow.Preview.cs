@@ -651,6 +651,7 @@ public sealed partial class MainWindow
 
     // A widget on the map: where it is in the core's grid, its card (its glass and its face), and
     // what the face was drawn for.
+    private readonly record struct GroupPreview(string? Title, bool RolledUp, bool HideNames);
     private sealed class MapCard
     {
         public required (string Kind, string Size, int Col, int Row) Cell;
@@ -662,6 +663,7 @@ public sealed partial class MainWindow
         public long Stamp;
         public string Material = "";
         public string Cities = "";
+        public GroupPreview Group;
         public string LocationKey = "";
     }
 
@@ -671,7 +673,7 @@ public sealed partial class MainWindow
 
     // The new layout against the shown one: the same widget in the same place stays; one of the same
     // kind elsewhere (moved, resized) glides there; the others pop in or shrink away, as on the desktop.
-    private void PlaceMapCards(List<GlassTile> tiles, List<(string Kind, string Size, IReadOnlyList<string> Cities)> faces,
+    private void PlaceMapCards(List<GlassTile> tiles, List<(string Kind, string Size, IReadOnlyList<string> Cities, GroupPreview Group)> faces,
                                List<(string Kind, string Size, int Col, int Row)> cells, TileFrame frame, double pad)
     {
         var old = new List<MapCard>(_mapCards);
@@ -695,7 +697,7 @@ public sealed partial class MainWindow
         for (int i = 0; i < tiles.Count; i++)
         {
             var t = tiles[i];
-            var (kind, size, cities) = faces[i];
+            var (kind, size, cities, group) = faces[i];
             var card = next[i];
             bool added = card == null;
             if (card == null)
@@ -715,9 +717,11 @@ public sealed partial class MainWindow
                 $"{CurrentSettings.WidgetLocationMode}|{CurrentSettings.WidgetLocationCountry}|{CurrentSettings.WidgetLocationRegion}|" +
                 $"{CurrentSettings.WidgetLocationCity}|{CurrentSettings.WidgetLocationCoords}|{CurrentSettings.WidgetLocationTimezone}";
             if (added || moved.Contains(card) || card.Dark != dark || card.Stamp != stamp || card.Material != material ||
-                card.Cities != cityList || card.LocationKey != locationKey)
+                card.Group != group || card.Cities != cityList || card.LocationKey != locationKey)
             {
-                card.Face.Child = WidgetFaces.Face(kind, size, dark, PhotoBrush(), material, cities, CurrentSettings);
+                card.Face.Child = WidgetFaces.Face(kind, size, dark, PhotoBrush(), material, cities, CurrentSettings,
+                                                   group.Title, group.RolledUp, group.HideNames);
+                card.Group = group;
                 card.Cities = cityList;
                 card.LocationKey = locationKey;
                 ContinuousCorners.Install(card.Face);
@@ -868,19 +872,23 @@ public sealed partial class MainWindow
 
         // The tiles where the core puts them, then the bar along its edge for scale; all glass.
         var tiles = new List<GlassTile>();
-        var faces = new List<(string Kind, string Size, IReadOnlyList<string> Cities)>();
+        var faces = new List<(string Kind, string Size, IReadOnlyList<string> Cities, GroupPreview Group)>();
         var cells = new List<(string Kind, string Size, int Col, int Row)>();
         double step = WCell + WGap;
-        foreach (var (kind, size, col, row, cities) in RefitMapWidgets(rawWidgets, cols, rows))
+        // The desktop organizer is off: its boxes stay off the desktop, so they stay off the map too.
+        var shownWidgets = rawWidgets;
+        if (!CurrentSettings.DesktopOrganizer) shownWidgets = [.. rawWidgets.Where(w => w.Kind is not ("deskfiles" or "deskapps"))];
+        foreach (var (kind, size, col, row, cities, group) in RefitMapWidgets(shownWidgets, cols, rows))
         {
             var (wc, wr) = WidgetSpan(size);
             double w = wc * WCell + (wc - 1) * WGap, h = wr * WCell + (wr - 1) * WGap;
+            if (group.RolledUp) h = WidgetFaces.GroupBarHeight;
             double left = CurrentSettings.WidgetsOnRight
                 ? waRight - WMargin - col * step - w
                 : waLeft + WMargin + col * step;
             double top = waTop + WMargin + row * step;
             tiles.Add(new GlassTile(left * k, top * kh, w * k, h * kh, Design.RadiusXl * Math.Min(k, kh)));
-            faces.Add((kind, size, cities));
+            faces.Add((kind, size, cities, group));
             cells.Add((kind, size, col, row));
         }
         var bar = WidgetMapBarTile(edge, stageW, WidgetStage.Height, k, kh);
@@ -931,7 +939,7 @@ public sealed partial class MainWindow
     private static bool WidgetSizeSupported(string kind, string size) => kind switch
     {
         "battery" => size == "small",
-        "deskfiles" => size == "large",
+        "deskfiles" => size != "small",
         "music" or "bluetooth" or "network" or "clock" or "digital" or "system" => size != "large",
         _ => true,
     };
@@ -968,8 +976,8 @@ public sealed partial class MainWindow
         return settings.StageOnRight;
     }
 
-    private static List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities)> RefitMapWidgets(
-        List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities)> raw, int cols, int rows)
+    private static List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities, GroupPreview Group)> RefitMapWidgets(
+        List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities, GroupPreview Group)> raw, int cols, int rows)
     {
         cols = Math.Max(1, cols);
         rows = Math.Max(1, rows);
@@ -1027,11 +1035,11 @@ public sealed partial class MainWindow
             resolved[i] = (bestC, bestR, true);
             placed.Add(i);
         }
-        var outList = new List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities)>(placed.Count);
+        var outList = new List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities, GroupPreview Group)>(placed.Count);
         for (int i = 0; i < count; i++)
         {
             if (resolved[i].Visible)
-                outList.Add((raw[i].Kind, raw[i].Size, resolved[i].Col, resolved[i].Row, raw[i].Cities));
+                outList.Add((raw[i].Kind, raw[i].Size, resolved[i].Col, resolved[i].Row, raw[i].Cities, raw[i].Group));
         }
         return outList;
     }
@@ -1052,7 +1060,8 @@ public sealed partial class MainWindow
         return new GlassTile((stageW - bw) / 2, by, bw, bh, bh / 2);
     }
 
-    private static bool TryReadWidgets(string? displayId, out List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities)> widgets)
+    private static bool TryReadWidgets(string? displayId,
+                                       out List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities, GroupPreview Group)> widgets)
     {
         widgets = [];
         if (!File.Exists(WidgetsPath)) return true;
@@ -1077,7 +1086,10 @@ public sealed partial class MainWindow
                     IReadOnlyList<string> cities = o["cities"] is JsonArray a
                         ? [.. a.Select(c => c is JsonValue v && v.TryGetValue(out string? s) ? s : "")]
                         : [];
-                    widgets.Add((kind, size, col, row, cities));
+                    GroupPreview group = kind is "deskfiles" or "deskapps"
+                        ? new((string?)o["groupTitle"], (bool?)o["rolledUp"] ?? false, (bool?)o["hideNames"] ?? false)
+                        : default;
+                    widgets.Add((kind, size, col, row, cities, group));
                 }
                 return true;
             }

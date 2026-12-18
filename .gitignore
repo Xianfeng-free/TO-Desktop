@@ -23,3 +23,7 @@ devshots/
 
 # The specimen photo behind the settings previews: a copyrighted wallpaper, kept local
 assets/specimen/
+
+# Local portable app and release archives
+/TO/
+/releases/

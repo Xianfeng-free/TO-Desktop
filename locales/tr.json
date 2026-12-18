@@ -2,6 +2,13 @@
  "schema": 1,
  "language": "tr",
  "strings": {
+  "Rename group": "Grubu yeniden adlandır",
+  "Collect desktop apps automatically": "Masaüstü uygulamalarını otomatik topla",
+  "Collect desktop files automatically": "Masaüstü dosyalarını otomatik topla",
+  "Restore excluded items": "Çıkarılan öğeleri geri yükle",
+  "Drop items here or click to add": "Buraya sürükleyin veya eklemek için tıklayın",
+  "Drag items between groups. Click a title to collapse or expand. Right-click to rename.": "Öğeleri gruplar arasında sürükleyin. Daraltmak veya genişletmek için başlığa tıklayın. Adını değiştirmek için sağ tıklayın.",
+  "Move out of group": "Gruptan çıkar",
   "Registry Editor": "Kayıt Defteri Düzenleyicisi",
   "Edit the system environment variables": "Sistem ortam değişkenlerini düzenle",
   "Per-app volume on the taskbar": "Görev çubuğunda uygulama ses düzeyi",

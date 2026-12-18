@@ -169,6 +169,7 @@ internal sealed partial class BarSettings
     public bool BarBadges { get; set; } = true;        // unread count badges on taskbar icons
     public bool Bar { get; set; } = true;              // the glass bar module (off: Windows' taskbar and banners)
     public bool Widgets { get; set; } = true;          // desktop widgets (their layout is the core's widgets.json)
+    public bool DesktopOrganizer { get; set; } = true; // desktop organizer: the boxes that gather the desktop's files and shortcuts
     public string WidgetDisplayMode { get; set; } = "all"; // all | desktop
     public bool WidgetsOnRight { get; set; }
     public string WidgetBackdrop { get; set; } = "desktop"; // desktop (captured live) | wallpaper (the files, least work)
@@ -325,7 +326,7 @@ internal sealed partial class BarSettings
         Moonrise == o.Moonrise && MoonriseGameHide == o.MoonriseGameHide &&
         MoonClickThrough == o.MoonClickThrough && MoonNoAutoFall == o.MoonNoAutoFall &&
         MoonQuality == o.MoonQuality && MoonEdge == o.MoonEdge &&
-        BarBadges == o.BarBadges && Bar == o.Bar && Widgets == o.Widgets &&
+        BarBadges == o.BarBadges && Bar == o.Bar && Widgets == o.Widgets && DesktopOrganizer == o.DesktopOrganizer &&
         WidgetDisplayMode == o.WidgetDisplayMode && WidgetsOnRight == o.WidgetsOnRight && WidgetBackdrop == o.WidgetBackdrop &&
         StageManager == o.StageManager && StageDisplayMode == o.StageDisplayMode && StageOnRight == o.StageOnRight && StageOuterEdge == o.StageOuterEdge &&
         StageAutoHide == o.StageAutoHide && StageMinimize == o.StageMinimize &&

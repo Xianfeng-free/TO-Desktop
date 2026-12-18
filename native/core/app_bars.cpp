@@ -251,6 +251,7 @@ void ApplyDesktopAndSystemSettings(const Settings& s)
     g_app.widgets->SetLocation(widgetLoc);
     g_app.widgets->SetEnabled(s.widgets);
     g_app.widgetsOn = s.widgets;
+    g_app.widgets->SetOrganizerEnabled(s.desktopOrganizer);
     ApplyDesktopIcons(s, displays);
 
     const bool keyStart = s.bar && s.winKeyStart && !LowIntegrity(), keyNumbers = s.bar && s.winNumbers && !LowIntegrity();

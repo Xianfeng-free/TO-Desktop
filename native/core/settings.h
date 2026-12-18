@@ -190,6 +190,7 @@ struct Settings {
     // desktop widgets and Stage Manager. Any of them may run alone.
     bool bar = true;                 // the glass bar; off: Windows' own taskbar and banners stay in charge
     bool widgets = true;             // desktop widgets (their layout is widgets.json)
+    bool desktopOrganizer = true;    // desktop organizer: the boxes that gather the desktop's files and shortcuts; off: plain desktop
     std::wstring widgetDisplayMode = L"all"; // all (every connected display) | desktop (desktopDisplay only)
     bool widgetsOnRight = false;     // mirror the logical grid without rewriting widgets.json
     std::wstring widgetBackdrop = L"desktop"; // the widgets' glass: desktop (captured live, D38) | wallpaper (the files, least work)

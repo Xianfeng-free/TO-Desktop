@@ -70,7 +70,7 @@ public sealed partial class MainWindow : Window, IDisposable
         Loc.T("Material"), Loc.T("Shape"), Loc.T("Taskbar"), Loc.T("Notifications"), Loc.T("Widgets"),
         Loc.T("Stage Manager"), Loc.T("Displays"), Loc.T("System"), Loc.T("Design language"), Loc.T("About"),
         Loc.T("Start menu"), Loc.T("Tray"), Loc.T("Status bar"), Loc.T("Time"), Loc.T("Input method"), Loc.T("Now Playing"), Loc.T("File Stacks"),
-        Loc.T("Launchpad"), Loc.T("Menu bar"), Loc.T("Spotlight"),
+        Loc.T("Launchpad"), Loc.T("Menu bar"), Loc.T("Spotlight"), Loc.T("Desktop organizer"),
     ];
 
     private readonly CoreClient _client = new();
@@ -196,12 +196,14 @@ public sealed partial class MainWindow : Window, IDisposable
             MainMaterial, MainShape, MainDock, MainNotify, MainWidgets, MainStage, MainDisplays, MainSystem, DesignStack, MainAbout,
             MainStart, MainTray, MainStatus, MainClock, MainIme, ExtrasPage(NowPlayingPage), ExtrasPage(StacksPage), ExtrasPage(LaunchpadPage), MainMenuBar,
             ExtrasPage(SpotlightPage),
+            OrganizerMain(),
         ];
         _sides =
         [
             SideMaterial, SideShape, SideDock, SideNotify, SideWidgets, SideStage, null, null, null, null,
             SideStart, SideTray, SideStatus, SideClock, SideIme, ExtrasSide(NowPlayingPage), ExtrasSide(StacksPage), ExtrasSide(LaunchpadPage), SideMenuBar,
             ExtrasSide(SpotlightPage),
+            OrganizerSidePanel(),
         ];
         InitDisplays();
         InitUpdates();
@@ -220,6 +222,7 @@ public sealed partial class MainWindow : Window, IDisposable
             if (_page == 5) ShowStagePreview(false);
             if (_page >= 10) ShowModulePreview(_page);
             if (MaterialScenePage >= 0) ShowModulePreview(MaterialScenePage);
+            if (_page == OrganizerPage) ShowOrganizerMap();
         };
         MainAbout.PathLabel.Text = CoreClient.SettingsPath;
         var v = typeof(MainWindow).Assembly.GetName().Version;
@@ -270,6 +273,8 @@ public sealed partial class MainWindow : Window, IDisposable
         _settingsWatcher = null;
         _widgetWatcher?.Dispose();
         _widgetWatcher = null;
+        _orgWatcher?.Dispose();
+        _orgWatcher = null;
         _client.Dispose();
     }
 
@@ -455,6 +460,7 @@ public sealed partial class MainWindow : Window, IDisposable
         BarSwitch.IsOn = CurrentSettings.Bar;
         UpdateBarModule();
         SideWidgets.Load(CurrentSettings);
+        LoadOrganizer();
         SideStage.Load(CurrentSettings);
         RebuildExcluded();
         MainSystem.Load(CurrentSettings);

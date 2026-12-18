@@ -131,7 +131,9 @@ TEST(DesktopShelfTest, WorkerObservesTempDirectoryAndStopsCleanly)
             const std::vector<ShelfItem> items = shelf.Latest();
             if (std::ranges::any_of(items, [](const ShelfItem& it) { return it.name == L"added.txt"; })) {
                 foundAdded = true;
-                break;
+                // Latest() is published before PostMessage. Wait for both observations.
+                if (win.notifications.load(std::memory_order_relaxed) > beforeNotes)
+                    break;
             }
         }
         EXPECT_TRUE(foundAdded);

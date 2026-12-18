@@ -1,5 +1,8 @@
 #include "shell/desktop_fence.h"
 
+#include "shell/organize/organize_dispatch.h"
+#include "shell/organize/organize_ole.h"
+
 #include "log.h"
 #include <commctrl.h>
 #include <mmsystem.h>
@@ -28,6 +31,17 @@
 #include <vector>
 
 namespace to {
+
+// The OLE surfaces (drag data/source/target, the drop sink) and the message protocol live in
+// shell/organize: this file holds the view and its policy, not the COM plumbing.
+using organize::DropDescriptionFormat;
+using organize::FenceDragData;
+using organize::FenceDropSink;
+using organize::FenceDropSource;
+using organize::FenceDropTarget;
+using organize::SetDragBoolFormat;
+namespace msg = organize::msg;
+namespace timer = organize::timer;
 
 namespace {
 
@@ -217,263 +231,6 @@ void DragGhost::Destroy()
     }
 }
 
-// ---- OLE drag: the shell's own feedback ------------------------------------------------
-// 360 (and Explorer) give drag feedback through a real OLE drag loop: DoDragDrop with
-// CF_HDROP in the data object, the shell drag-image manager (IDropTargetHelper) driving the
-// drag picture, and DROPDESCRIPTION text in the data object ("移动到 xx" over a folder,
-// "用 xx 打开" over a program). The grouped desktop view drags the same way.
-
-CLIPFORMAT DropDescriptionFormat()
-{
-    static const CLIPFORMAT f = CLIPFORMAT(RegisterClipboardFormatW(CFSTR_DROPDESCRIPTION));
-    return f;
-}
-
-struct FenceDragData : winrt::implements<FenceDragData, IDataObject> {
-    std::wstring path; // empty for shell-virtual items (This PC, Recycle Bin)
-    struct Entry {
-        FORMATETC fe{};
-        HGLOBAL mem = nullptr;
-        IStream* stream = nullptr;
-    };
-    std::vector<Entry> extra; // blobs the drag helpers put in (drag image bits, drop description)
-    ~FenceDragData()
-    {
-        for (auto& e : extra) {
-            if (e.mem)
-                GlobalFree(e.mem);
-            if (e.stream)
-                e.stream->Release();
-        }
-    }
-
-    static bool SameFormat(const FORMATETC& a, const FORMATETC& b)
-    {
-        return a.cfFormat == b.cfFormat && a.dwAspect == b.dwAspect && a.lindex == b.lindex;
-    }
-    static HGLOBAL CloneGlobal(HGLOBAL src)
-    {
-        const SIZE_T n = GlobalSize(src);
-        if (!n)
-            return nullptr;
-        HGLOBAL dst = GlobalAlloc(GMEM_MOVEABLE, n);
-        if (!dst)
-            return nullptr;
-        void* a = GlobalLock(src);
-        void* b = GlobalLock(dst);
-        if (a && b)
-            memcpy(b, a, n);
-        if (b)
-            GlobalUnlock(dst);
-        if (a)
-            GlobalUnlock(src);
-        return dst;
-    }
-    HGLOBAL MakeHdrop() const
-    {
-        HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DROPFILES) + (path.size() + 2) * sizeof(wchar_t));
-        if (!h)
-            return nullptr;
-        if (auto* df = static_cast<DROPFILES*>(GlobalLock(h))) {
-            df->pFiles = sizeof(DROPFILES);
-            df->fWide = TRUE;
-            memcpy(reinterpret_cast<char*>(df) + sizeof(DROPFILES), path.c_str(), (path.size() + 1) * sizeof(wchar_t));
-            GlobalUnlock(h);
-        }
-        return h;
-    }
-    struct FmtEnum : winrt::implements<FmtEnum, IEnumFORMATETC> {
-        std::vector<FORMATETC> all;
-        size_t at = 0;
-        HRESULT STDMETHODCALLTYPE Next(ULONG c, FORMATETC* out, ULONG* got) override
-        {
-            ULONG n = 0;
-            while (n < c && at < all.size())
-                out[n++] = all[at++];
-            if (got)
-                *got = n;
-            return n == c ? S_OK : S_FALSE;
-        }
-        HRESULT STDMETHODCALLTYPE Skip(ULONG c) override
-        {
-            at = std::min(all.size(), at + size_t(c));
-            return at < all.size() ? S_OK : S_FALSE;
-        }
-        HRESULT STDMETHODCALLTYPE Reset() override
-        {
-            at = 0;
-            return S_OK;
-        }
-        HRESULT STDMETHODCALLTYPE Clone(IEnumFORMATETC** p) override
-        {
-            auto c = winrt::make_self<FmtEnum>();
-            c->all = all;
-            c->at = at;
-            *p = c.detach();
-            return S_OK;
-        }
-    };
-    HRESULT STDMETHODCALLTYPE GetData(FORMATETC* fe, STGMEDIUM* med) override
-    {
-        if (!fe || !med)
-            return E_INVALIDARG;
-        med->pUnkForRelease = nullptr;
-        med->tymed = TYMED_NULL;
-        med->hGlobal = nullptr;
-        if (fe->cfFormat == CF_HDROP && fe->dwAspect == DVASPECT_CONTENT && !path.empty() && (fe->tymed & TYMED_HGLOBAL)) {
-            med->tymed = TYMED_HGLOBAL;
-            med->hGlobal = MakeHdrop();
-            return med->hGlobal ? S_OK : E_OUTOFMEMORY;
-        }
-        for (const auto& e : extra)
-            if (SameFormat(e.fe, *fe)) {
-                if (e.mem && (fe->tymed & TYMED_HGLOBAL)) {
-                    med->tymed = TYMED_HGLOBAL;
-                    med->hGlobal = CloneGlobal(e.mem);
-                    return med->hGlobal ? S_OK : E_OUTOFMEMORY;
-                }
-                if (e.stream && (fe->tymed & TYMED_ISTREAM)) {
-                    e.stream->AddRef();
-                    med->tymed = TYMED_ISTREAM;
-                    med->pstm = e.stream;
-                    return S_OK;
-                }
-            }
-        return DV_E_FORMATETC;
-    }
-    HRESULT STDMETHODCALLTYPE GetDataHere(FORMATETC*, STGMEDIUM*) override { return E_NOTIMPL; }
-    HRESULT STDMETHODCALLTYPE QueryGetData(FORMATETC* fe) override
-    {
-        if (!fe)
-            return E_INVALIDARG;
-        if (fe->cfFormat == CF_HDROP && fe->dwAspect == DVASPECT_CONTENT && !path.empty() && (fe->tymed & TYMED_HGLOBAL))
-            return S_OK;
-        for (const auto& e : extra)
-            if (SameFormat(e.fe, *fe))
-                return S_OK;
-        return DV_E_FORMATETC;
-    }
-    HRESULT STDMETHODCALLTYPE GetCanonicalFormatEtc(FORMATETC* in, FORMATETC* out) override
-    {
-        if (!out)
-            return E_INVALIDARG;
-        *out = *in;
-        out->ptd = nullptr;
-        return DATA_S_SAMEFORMATETC;
-    }
-    HRESULT STDMETHODCALLTYPE SetData(FORMATETC* fe, STGMEDIUM* med, BOOL release) override
-    {
-        if (!fe || !med)
-            return E_INVALIDARG;
-        void* blob = nullptr;
-        IStream* strm = nullptr;
-        if (med->tymed == TYMED_HGLOBAL && med->hGlobal)
-            blob = CloneGlobal(med->hGlobal);
-        else if (med->tymed == TYMED_ISTREAM && med->pstm) {
-            med->pstm->AddRef();
-            strm = med->pstm;
-        }
-        if (release)
-            ReleaseStgMedium(med);
-        if (!blob && !strm)
-            return S_OK; // a medium that is not carried: declined quietly
-        for (auto& e : extra)
-            if (SameFormat(e.fe, *fe)) {
-                if (e.mem)
-                    GlobalFree(e.mem);
-                if (e.stream)
-                    e.stream->Release();
-                e.mem = static_cast<HGLOBAL>(blob);
-                e.stream = strm;
-                e.fe.tymed = blob ? TYMED_HGLOBAL : TYMED_ISTREAM;
-                return S_OK;
-            }
-        Entry e;
-        e.fe = *fe;
-        e.fe.ptd = nullptr;
-        e.fe.tymed = blob ? TYMED_HGLOBAL : TYMED_ISTREAM;
-        e.mem = static_cast<HGLOBAL>(blob);
-        e.stream = strm;
-        extra.push_back(e);
-        return S_OK;
-    }
-    HRESULT STDMETHODCALLTYPE EnumFormatEtc(DWORD dir, IEnumFORMATETC** out) override
-    {
-        if (dir != DATADIR_GET || !out)
-            return E_NOTIMPL;
-        auto e = winrt::make_self<FmtEnum>();
-        if (!path.empty())
-            e->all.push_back(FORMATETC{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL});
-        e->all.push_back(FORMATETC{DropDescriptionFormat(), nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL});
-        for (const auto& x : extra)
-            e->all.push_back(x.fe);
-        *out = e.detach();
-        return S_OK;
-    }
-    HRESULT STDMETHODCALLTYPE DAdvise(FORMATETC*, DWORD, IAdviseSink*, DWORD*) override { return OLE_E_ADVISENOTSUPPORTED; }
-    HRESULT STDMETHODCALLTYPE DUnadvise(DWORD) override { return OLE_E_ADVISENOTSUPPORTED; }
-    HRESULT STDMETHODCALLTYPE EnumDAdvise(IEnumSTATDATA**) override { return OLE_E_ADVISENOTSUPPORTED; }
-};
-
-void SetDragBoolFormat(IDataObject* data, const wchar_t* name, bool value)
-{
-    if (!data)
-        return;
-    const CLIPFORMAT cf = CLIPFORMAT(RegisterClipboardFormatW(name));
-    FORMATETC fe{cf, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
-    STGMEDIUM med{};
-    med.tymed = TYMED_HGLOBAL;
-    med.hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DWORD));
-    if (!med.hGlobal)
-        return;
-    if (auto* p = static_cast<DWORD*>(GlobalLock(med.hGlobal))) {
-        *p = value ? 1u : 0u;
-        GlobalUnlock(med.hGlobal);
-    }
-    data->SetData(&fe, &med, TRUE);
-}
-
-struct FenceDropSource : winrt::implements<FenceDropSource, IDropSource> {
-    DWORD lastKeys = 0xFFFFFFFF;
-    BOOL lastEsc = FALSE;
-    HRESULT STDMETHODCALLTYPE QueryContinueDrag(BOOL escape, DWORD keys) override
-    {
-        if (escape != lastEsc || keys != lastKeys) {
-            lastEsc = escape;
-            lastKeys = keys;
-            Log(L"fence drag qcd: esc=%d keys=0x%x", escape ? 1 : 0, unsigned(keys));
-        }
-        if (escape)
-            return DRAGDROP_S_CANCEL;
-        if (!(keys & (MK_LBUTTON | MK_RBUTTON)))
-            return DRAGDROP_S_DROP;
-        return S_OK;
-    }
-    HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) override { return DRAGDROP_S_USEDEFAULTCURSORS; }
-};
-
-struct FenceDropSink {
-    virtual ~FenceDropSink() = default;
-    virtual HRESULT OnOleDragEnter(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) = 0;
-    virtual HRESULT OnOleDragOver(DWORD keys, POINTL pt, DWORD* effect) = 0;
-    virtual HRESULT OnOleDragLeave() = 0;
-    virtual HRESULT OnOleDrop(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) = 0;
-};
-
-struct FenceDropTarget : winrt::implements<FenceDropTarget, IDropTarget> {
-    FenceDropSink* sink = nullptr;
-    HRESULT STDMETHODCALLTYPE DragEnter(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) override
-    {
-        return sink->OnOleDragEnter(data, keys, pt, effect);
-    }
-    HRESULT STDMETHODCALLTYPE DragOver(DWORD keys, POINTL pt, DWORD* effect) override { return sink->OnOleDragOver(keys, pt, effect); }
-    HRESULT STDMETHODCALLTYPE DragLeave() override { return sink->OnOleDragLeave(); }
-    HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD keys, POINTL pt, DWORD* effect) override
-    {
-        return sink->OnOleDrop(data, keys, pt, effect);
-    }
-};
-
 // A separate Windows Shell view. Filter at enumeration time so grouped objects
 // never take a cell in this view. The Explorer list is left intact underneath.
 struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, winrt::non_agile>, FenceDropSink {
@@ -650,7 +407,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     POINT originDesk{}; // the dragged icon's slot in the desktop's coordinates
     bool down = false, dragging = false;
     bool startPosted = false;
-    bool onItem = false; // the press began on an icon (checked by WM_APP + 2)
+    bool onItem = false; // the press began on an icon (checked by msg::kHitTest)
     bool pressOwned = false; // the press on an icon never reached the list (no native OLE drag)
     bool pressDbl = false;
     std::vector<RECT> itemBounds;
@@ -1057,7 +814,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
                 POINT s{};
                 if (GetCursorPos(&s) && (s.x != last.x || s.y != last.y)) {
                     last = s;
-                    PostMessageW(h, WM_APP + 3, 0, MAKELPARAM(s.x, s.y));
+                    PostMessageW(h, msg::kPollCursor, 0, MAKELPARAM(s.x, s.y));
                 }
                 Sleep(3);
             }
@@ -1793,7 +1550,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         dragCost += ms, dragMax = (ms > dragMax ? ms : dragMax), ++dragCount;
         Log(L"fence drop copy: item %d settled %d,%d hr=0x%08x %.1fms", index, int(here.x), int(here.y), unsigned(r1), ms);
         CoTaskMemFree(child);
-        PostMessageW(icons, WM_APP + 4, WPARAM(index), MAKELPARAM(desk.x, desk.y));
+        PostMessageW(icons, msg::kSettleItem, WPARAM(index), MAKELPARAM(desk.x, desk.y));
     }
 
     // One way out of a drag. Everything that can end a drag goes through here, so a ghost can
@@ -1801,7 +1558,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     void FinishDrag(POINT at, bool commit)
     {
         polling = false;
-        KillTimer(icons, 8);
+        KillTimer(icons, timer::kDragBeat);
         if (hiRes) {
             timeEndPeriod(1);
             hiRes = false;
@@ -1856,14 +1613,14 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         downIndex = ItemAt(downPt);
         if (downIndex < 0) {
             down = false;
-            KillTimer(h, 8);
+            KillTimer(h, timer::kDragBeat);
             return;
         }
         dragging = true;
         lastPt = c;
         QueryPerformanceCounter(&dragT0);
         haveT0 = true;
-        KillTimer(h, 8);
+        KillTimer(h, timer::kDragBeat);
         std::wstring path, label;
         HICON icon = nullptr;
         LiftIcon(downIndex, path, label, icon);
@@ -2174,7 +1931,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         if (msg == LVM_DELETEALLITEMS || msg == LVM_DELETEITEM || msg == LVM_INSERTITEM) {
             paintMuted = true;
             muteUntil = GetTickCount64() + 250; // a blank moment is shorter than a wrong one
-            PostMessageW(h, WM_APP + 5, 0, 0);
+            PostMessageW(h, msg::kMirror, 0, 0);
         }
         switch (msg) {
         case WM_LBUTTONDOWN:
@@ -2198,23 +1955,23 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
                 timeBeginPeriod(1);
                 hiRes = true;
             }
-            SetTimer(h, 8, 4, nullptr); // 4 ms beats: the timer is the pacing for the ghost
+            SetTimer(h, timer::kDragBeat, 4, nullptr); // 4 ms beats: the timer is the pacing for the ghost
             RefreshBounds();             // the shell may have re-flowed the view since the last drop
             if (HitBounds(p)) {
                 onItem = true, pressOwned = true;
                 return 0;
             }
-            PostMessageW(h, WM_APP + 2, 0, 0);
+            PostMessageW(h, msg::kHitTest, 0, 0);
             break;
         }
-        case WM_APP + 2: {
+        case msg::kHitTest: {
             // Safe context for the hit test: the press message has returned.
             if (!down)
                 return 0;
             onItem = ItemAt(downPt) >= 0;
             if (!onItem) {
                 down = false; // empty desktop: leave the marquee and clicks to the list
-                KillTimer(h, 8);
+                KillTimer(h, timer::kDragBeat);
                 if (hiRes) {
                     timeEndPeriod(1);
                     hiRes = false;
@@ -2222,27 +1979,27 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             }
             return 0;
         }
-        case WM_APP + 5: {
+        case msg::kMirror: {
             MirrorPositions();
             return 0;
         }
         case WM_TIMER: {
-            if (wp == 8) {
+            if (wp == timer::kDragBeat) {
                 TickDrag(h);
                 return 0;
             }
-            if (wp == 7) {
-                KillTimer(h, 7);
+            if (wp == timer::kRelook) {
+                KillTimer(h, timer::kRelook);
                 LogIcons();
-                PostMessageW(h, WM_APP + 5, 0, 0);
+                PostMessageW(h, msg::kMirror, 0, 0);
                 return 0;
             }
-            if (wp == 9) {
+            if (wp == timer::kFlagPoll) {
                 PollFlags();
                 // Only after a rebuild: the layout work re-enters the list and is not worth doing
                 // while nothing has changed.
                 if (paintMuted)
-                    PostMessageW(h, WM_APP + 5, 0, 0);
+                    PostMessageW(h, msg::kMirror, 0, 0);
                 return 0;
             }
             break;
@@ -2269,13 +2026,13 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
                 }
                 if (!dragging && !startPosted && std::abs(c.x - downPt.x) + std::abs(c.y - downPt.y) > 4) {
                     startPosted = true;
-                    PostMessageW(h, WM_APP + 1, 0, 0);
+                    PostMessageW(h, msg::kBeginDrag, 0, 0);
                 }
                 return 0;
             }
             break;
         }
-        case WM_APP + 1: {
+        case msg::kBeginDrag: {
             startPosted = false;
             if (down && onItem && !dragging) {
                 POINT s{};
@@ -2288,7 +2045,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             }
             return 0;
         }
-        case WM_APP + 3: {
+        case msg::kPollCursor: {
             // Posted by the cursor poller: (x, y) in screen coordinates.
             if (oleDrag || !down || !onItem)
                 return 0;
@@ -2311,7 +2068,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
                 FinishDrag(c, true);
             return 0;
         }
-        case WM_APP + 4: {
+        case msg::kSettleItem: {
             // Desktop sync after the icon is already back on screen: wp = item, lp = desktop slot.
             const int index = int(wp);
             POINT desk{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
@@ -2405,8 +2162,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             // the list is rebuilt, an IME callback after a focus change). Handing the same message
             // straight back to DefSubclassProc hit the fault a second time, and that one took the
             // process down with 0xC000041D. Drop the message and put the view back in step.
-            Log(L"fence mouse: seh 0x%08x msg 0x%04x wp 0x%llx lp 0x%llx", GetExceptionCode(), unsigned(msg),
-                (unsigned long long)wp, (unsigned long long)lp);
+            organize::LogSehDrop(GetExceptionCode(), msg, wp, lp);
             self->RecoverAfterFault(h);
             return 0;
         }
@@ -2423,9 +2179,9 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             timeEndPeriod(1);
             hiRes = false;
         }
-        KillTimer(h, 8);
+        KillTimer(h, timer::kDragBeat);
         polling = false;
-        PostMessageW(h, WM_APP + 5, 0, 0);
+        PostMessageW(h, msg::kMirror, 0, 0);
     }
 
     void HookIcons()
@@ -2449,9 +2205,9 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         if (icons)
             PollFlags(true);
         if (icons)
-            SetTimer(icons, 7, 4000, nullptr); // items arrive after the view is up; look again then
+            SetTimer(icons, timer::kRelook, 4000, nullptr); // items arrive after the view is up; look again then
         if (icons)
-            SetTimer(icons, 9, 400, nullptr); // the right-click View submenu edits this view's flags
+            SetTimer(icons, timer::kFlagPoll, 400, nullptr); // the right-click View submenu edits this view's flags
     }
 
     void LogIcons()

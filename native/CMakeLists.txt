@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(to_native VERSION 1.1.0 LANGUAGES CXX RC)
+project(to_native VERSION 1.2.0 LANGUAGES CXX RC)
 option(TO_DEVELOPMENT "Run without changing installed-app registration or Windows startup" ON)
 option(TO_ASAN "Build with AddressSanitizer" OFF)
 

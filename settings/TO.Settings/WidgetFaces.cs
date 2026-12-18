@@ -128,10 +128,13 @@ internal static partial class WidgetFaces
         return (t, Loc.F(template, offset));
     }
 
+    public const double GroupBarHeight = 40;
     public static FrameworkElement Face(string kind, string size, bool darkInk, Brush? photo = null, string material = "glass",
-                                        IReadOnlyList<string>? cities = null, BarSettings? location = null)
+                                        IReadOnlyList<string>? cities = null, BarSettings? location = null,
+                                        string? groupTitle = null, bool rolledUp = false, bool hideNames = false)
     {
         var (w, h) = Size(size);
+        if (rolledUp) h = GroupBarHeight;
         var c = new Canvas { Width = w, Height = h, IsHitTestVisible = false };
         var p = material switch
         {
@@ -372,19 +375,27 @@ internal static partial class WidgetFaces
                            (Icon.Photo, "Screenshot.png", 0x8CD3FF, 0x3A8DDE), (Icon.File, "Slides.pptx", 0xFF7A70, 0xE5383B)];
                     // GridOf (widget_extra_faces.cpp): whole cells inside the widgets' 16 of padding.
                     const double Edge = 16;
-                    double top = Edge, icon;
+                    double top = GroupBarHeight, icon;
                     int cols, rows;
-                    bool names = true;
+                    bool names = !hideNames;
+                    bool tiny = size == "small";
+                    double left = tiny ? 12 : Edge, right = w - left, end = right - (tiny || rolledUp ? 0 : 26);
+                    string groupLabel = string.IsNullOrEmpty(groupTitle) ? Loc.T(kind == "deskapps" ? "Desktop Apps" : "Desktop Files") : groupTitle;
+                    DrawIcon(c, rolledUp ? Icon.ChevronRight : Icon.ChevronDown, left - 6, 6, left + 16, 34, IconSize.Sm, p.Sub);
+                    Text(c, groupLabel, left + 20, 6, end - 27, 34, tiny ? Design.TypeFootnote : Design.TypeBody, p.Text, 2, 0, p);
+                    Fill(c, end - 22, 11, end, 29, 9, p.Track);
+                    Text(c, "8", end - 22, 11, end, 29, Design.TypeCaption, p.Text, 0, 1, p);
+                    if (rolledUp) break;
+                    if (!tiny) DrawIcon(c, Icon.Plus, right - 22, 9, right, 31, IconSize.Sm, p.Text);
+                    Fill(c, left, 35.5, right, 36.5, 0, p.Track);
                     if (kind == "deskfiles")
                     {
-                        Text(c, Loc.T("Desktop Files"), Edge + 1, Edge - 2, w - Edge - 40, Edge + 16, Design.TypeBody, p.Sub, 2, 0, p);
-                        Text(c, "8", w - Edge - 40, Edge - 1, w - Edge - 1, Edge + 16, Design.TypeCaption, p.Sub, 0, 2, p);
-                        top += 26;
                         if (size == "large")
                         {
                             double x = Edge;
                             const double PillH = Design.ControlButtonHeightSmall;
-                            foreach (var (label, on) in new[] { ("All", true), ("Documents", false), ("Pictures", false), ("Folders", false) })
+                            foreach (var (label, on) in new[] { ("All", true), ("Documents", false), ("Pictures", false),
+                                                                 ("Folders", false), ("Others", false) })
                             {
                                 string t = Loc.T(label);
                                 double pw = TextWidth(t, Design.TypeFootnote, on ? "TitleFont" : "TextFont") + 2 * Design.ControlButtonPadXSmall;
@@ -400,10 +411,10 @@ internal static partial class WidgetFaces
                     else
                     {
                         cols = size == "small" ? 3 : 4;
-                        icon = size == "small" ? 36 : size == "large" ? 48 : 40;
-                        names = size != "small";
+                        icon = tiny ? 30 : size == "large" ? 42 : 32;
+                        names = !tiny && !hideNames;
                     }
-                    double room = h - Edge - top;
+                    double room = h - 10 - top;
                     rows = size == "small" && kind == "deskapps" ? 3 : Math.Max(1, (int)(room / (icon + (names ? 22 : 12))));
                     double cellW = (w - 2 * Edge) / cols, cellH = room / rows;
                     int count = Math.Min(items.Length, cols * rows - 1); // the last cell adds (PaintAddCell)

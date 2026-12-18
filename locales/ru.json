@@ -2,6 +2,13 @@
  "schema": 1,
  "language": "ru",
  "strings": {
+  "Rename group": "Переименовать группу",
+  "Collect desktop apps automatically": "Автосбор приложений с рабочего стола",
+  "Collect desktop files automatically": "Автосбор файлов с рабочего стола",
+  "Restore excluded items": "Вернуть исключённые элементы",
+  "Drop items here or click to add": "Перетащите сюда или нажмите для добавления",
+  "Drag items between groups. Click a title to collapse or expand. Right-click to rename.": "Перетаскивайте значки между группами. Щёлкните заголовок для сворачивания, правой кнопкой — для переименования.",
+  "Move out of group": "Убрать из группы",
   "Registry Editor": "Редактор реестра",
   "Edit the system environment variables": "Изменение системных переменных среды",
   "Per-app volume on the taskbar": "Громкость приложений на панели задач",

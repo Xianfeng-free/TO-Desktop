@@ -183,7 +183,15 @@ Under Notifications → Notification position in Settings, choose Follow taskbar
   <img src="docs/images/readme/widgets.jpg" alt="Widgets on the desktop" width="100%">
 </p>
 
-Eleven kinds — clock, digital clock, calendar (with the lunar calendar), weather, battery, Bluetooth devices, network, system monitor, notes, reminders and photos — in three sizes. The medium clock and digital clock show the time in a few cities; right-click and choose 更改城市… (Change city) to swap any of them. They snap to a grid wherever you drop them; hover one and an arc appears at its lower corner, drag it to resize. Widgets sit below all windows and come to the top when you press Win + D.
+Fourteen kinds — clock, digital clock, calendar (with the lunar calendar), weather, battery, Bluetooth devices, network, system monitor, notes, reminders, photos, music, desktop files and desktop apps — in three sizes. The medium clock and digital clock show the time in a few cities; right-click and choose 更改城市… (Change city) to swap any of them. They snap to a grid wherever you drop them; hover one and an arc appears at its lower corner, drag it to resize. Widgets sit below all windows and come to the top when you press Win + D.
+
+**Desktop groups**　Under Widgets → Desktop, add Desktop Files or Desktop Apps. The first group of each kind collects matching items automatically. Additional groups start empty. Drag icons to reorder them, move them between groups or release them onto the desktop. Click a title to roll up the group. Right-click to rename it or change automatic collection. Scroll to see more items.
+
+<p align="center">
+  <img src="docs/images/readme/desktop-groups.png" alt="Desktop groups with sample files, apps and a rolled-up group" width="100%">
+</p>
+
+Single-click to select a grouped item and double-click to open it. A separate Windows Shell view lists only ungrouped icons, freeing their former cells without changing file paths or attributes. Closing the groups or exiting TO restores Explorer's own layout. Changes to icon positions in the separate view stay local to that session. TO skips the view switch while 360 Desktop Lite is running.
 
 With several displays, each display has widgets of its own: a display seen for the first time starts with a copy of the main display's widgets (contents included), and from then on each set is its own. Drag a widget to another display and it belongs there; a display that is unplugged keeps its widgets, and they come back with it. Settings can put them back on a single display.
 

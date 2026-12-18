@@ -2,6 +2,13 @@
  "schema": 1,
  "language": "zh-Hans",
  "strings": {
+  "Rename group": "重命名分组",
+  "Collect desktop apps automatically": "自动收纳桌面应用",
+  "Collect desktop files automatically": "自动收纳桌面文件",
+  "Restore excluded items": "重新收纳已移出的项目",
+  "Drop items here or click to add": "拖到这里，或点击添加",
+  "Drag items between groups. Click a title to collapse or expand. Right-click to rename.": "拖动图标可以换组，点击标题收起或展开，右键可重命名。",
+  "Move out of group": "移出分组",
   "Registry Editor": "注册表编辑器",
   "Edit the system environment variables": "编辑系统环境变量",
   "Per-app volume on the taskbar": "任务栏应用音量",

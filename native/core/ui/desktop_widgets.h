@@ -29,7 +29,11 @@
 namespace to {
 
 class MediaSessionWatcher;
+class DesktopFence;
 struct WidgetStackPlan;
+namespace organize {
+class EditHost; // the OLE-backed text field (shell/organize/organize_input.h)
+}
 
 struct WidgetLocationConfig {
     bool manual = false;
@@ -100,6 +104,9 @@ public:
     DesktopWidgets& operator=(const DesktopWidgets&) = delete;
 
     void SetEnabled(bool on);
+    // The desktop organizer (the boxes that gather the desktop's files and shortcuts): off hides
+    // the organizer boxes and leaves the plain desktop with every icon where Windows puts it.
+    void SetOrganizerEnabled(bool on);
     void SetStatus(const SystemStatus& status);
     void SetOnRight(bool onRight);
     // Connected displays with per-display stage side and bar edge, the resolved desktop display ID,
@@ -144,6 +151,7 @@ private:
     void EnsureDisplays();
     void Load();
     bool SeedActiveDisplays();
+    bool SeedCategoryBoxes(); // one locked files box per kind, the first time the desktop shows any
     bool AddLoadedWidget(WidgetKind kind, WidgetSize size, int col, int row, const std::wstring& display, const WidgetContent& content);
     bool LoadFromJson(const std::wstring& text);
     void LoadDefaults();
@@ -204,6 +212,9 @@ private:
     // Notes and reminders: a click starts typing, keys edit, losing the focus ends it.
     void Click(Widget& w, POINT content);
     void StartEdit(Widget& w, int item);
+    // The organizers' rename field: the input area of the hybrid shell (organize_input's OLE-backed
+    // rich edit over the self-drawn header). False: no rich edit, the custom editor below takes over.
+    bool StartTitleEdit(Widget& w);
     void EndEdit(Widget& w, bool restoreForeground = true);
     bool Key(Widget& w, UINT m, WPARAM wp);
     bool HandleKeyDown(Widget& w, std::wstring& text, WPARAM wp, bool& changed);
@@ -229,6 +240,12 @@ private:
     void SampleSystem();
     void OnMedia(LPARAM lp);       // a new snapshot of the session (WM_WIDGET_MEDIA)
     void UpdateSources();          // the media session and the desktop read only while their widgets show
+    std::vector<ShelfGroup> ShelfGroups(bool activeOnly = false);
+    void SyncFence();
+    void ShelfChanged();
+    void ToggleShelf(Widget& w);
+    Widget* ShelfAt(POINT pt) const;
+    void HoverShelfTarget(Widget& source, Widget* target);
     bool ActivateHit(Widget& w);   // a music widget's control, an organizer's item or filter: true when one was hit
 
     friend struct DesktopWidgetsTestAccess;
@@ -245,12 +262,15 @@ private:
     HINSTANCE instance_;
     HWND host_ = nullptr; // timers, the menu's owner
     HWND editHost_ = nullptr; // card-sized click-through focus/IME proxy while editing
+    std::unique_ptr<organize::EditHost> titleEdit_; // the organizers' rename field (input area, OLE-backed)
+    Theme editTheme_{}; // the ink of the last painted frame: the rename field's text colour
     HWND prevForeground_ = nullptr;
     Widget* editingWidget_ = nullptr;
     HWND zSentinel_ = nullptr; // dedicated invisible 0x0 bottom sentinel
     HWND topmostFloor_ = nullptr; // dedicated invisible 0x0 topmost-band anchor
     HWINEVENTHOOK hook_ = nullptr, minHook_ = nullptr, showHook_ = nullptr, uncloakHook_ = nullptr;
     bool enabled_ = false;
+    bool organizerOn_ = true; // the desktop organizer module (Settings::desktopOrganizer)
     bool onRight_ = false;
     bool allDisplays_ = false;
     std::wstring desktopDisplayId_;
@@ -271,6 +291,7 @@ private:
     MediaSnapshot mediaSnap_;
     uint64_t mediaArtVersion_ = 0;
     std::unique_ptr<DesktopShelf> shelf_;        // the desktop's items, while an organizer shows
+    std::unique_ptr<DesktopFence> fence_;        // Explorer cells represented by these groups
     std::vector<ShelfItem> shelfItems_;
     ChineseCalendar lunar_;
     int lastMinute_ = -1;

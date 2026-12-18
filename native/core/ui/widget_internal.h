@@ -40,6 +40,9 @@ struct DesktopWidgets::Widget {
     std::vector<WidgetHit> hits; // of the last paint
     winrt::com_ptr<IDropTarget> dropTarget;
     std::wstring shelfDragPath;
+    DWORD shelfClickTime = 0;
+    POINT shelfClickPoint{};
+    bool shelfSecondClick = false;
     bool shelfDragging = false;
     int shelfPending = -1;   // the gap the pointer rests over, taken after kShelfRestMs
     double shelfPendingMs = 0;

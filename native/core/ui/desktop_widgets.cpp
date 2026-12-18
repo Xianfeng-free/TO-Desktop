@@ -7,8 +7,10 @@
 #include "log.h"
 #include "motion.h"
 #include "../posted.h"
+#include "shell/desktop_fence.h"
 #include "shell/displays.h"
 #include "shell/media_session.h"
+#include "shell/organize/organize_input.h" // complete EditHost for titleEdit_'s destructor
 #include "ui/now_playing_card.h"
 
 #include <ole2.h>
@@ -53,7 +55,7 @@ std::vector<std::wstring> ReadDropPaths(IDataObject* data)
     STGMEDIUM sm{};
     if (FAILED(data->GetData(&fe, &sm)))
         return paths;
-    if (auto* drop = static_cast<HDROP>(GlobalLock(sm.hGlobal))) {
+    if (auto drop = static_cast<HDROP>(sm.hGlobal)) {
         const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
         for (UINT i = 0; i < count && i < kMaxShelfPins; ++i) {
             if (const UINT len = DragQueryFileW(drop, i, nullptr, 0); len > 0) {
@@ -64,7 +66,6 @@ std::vector<std::wstring> ReadDropPaths(IDataObject* data)
                 }
             }
         }
-        GlobalUnlock(sm.hGlobal);
     }
     ReleaseStgMedium(&sm);
     return paths;
@@ -253,6 +254,7 @@ DesktopWidgets::~DesktopWidgets()
     photoCv_.notify_one();
     if (photoWorker_.joinable())
         photoWorker_.join();
+    fence_.reset();
     shelf_.reset();
     media_.reset();
     beat_.reset();
@@ -285,6 +287,7 @@ void DesktopWidgets::SetEnabled(bool on)
         SetTimer(host_, kSafetyTimer, kSafetyNormalMs, nullptr);
         Build();
         Tick();
+        SyncFence();
         const DWORD flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
         hook_ = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, OnWinEvent, 0, 0, flags);
         minHook_ = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, nullptr, OnWinEvent, 0, 0, flags);
@@ -318,6 +321,42 @@ void DesktopWidgets::SetEnabled(bool on)
         ParkTopmostFloor();
         Log(L"widgets: off");
     }
+}
+
+void DesktopWidgets::SetOrganizerEnabled(bool on)
+{
+    if (on == organizerOn_)
+        return;
+    organizerOn_ = on;
+    if (!enabled_)
+        return;
+    for (auto& w : widgets_) {
+        if (!IsShelfBox(w->kind))
+            continue;
+        if (w->content.editing)
+            EndEdit(*w, false);
+        if (!on) {
+            DetachDropTarget(*w);
+            w->glideMs = 0;
+            if (w->surface && w->surface->Visible())
+                w->surface->Hide(false);
+        } else if (!w->surface) {
+            BuildWidget(*w);
+        } else {
+            AttachDropTarget(*w);
+            Place(*w, false);
+        }
+    }
+    if (on) {
+        UpdateSources();
+        SyncFence();
+        Restack();
+    } else {
+        fence_.reset(); // the desktop's own icons show again, exactly as Explorer laid them out
+        UpdateSources();
+        Restack();
+    }
+    Log(L"organizer: %s", on ? L"on" : L"off");
 }
 
 void DesktopWidgets::ClearAddTarget()
@@ -383,6 +422,8 @@ void DesktopWidgets::BuildWidget(Widget& w)
 {
     if (w.surface || !w.displayActive)
         return;
+    if (IsShelfBox(w.kind) && !organizerOn_)
+        return; // the desktop organizer is off: its boxes stay away until it is turned on again
     // All widget surfaces stay WS_EX_NOACTIVATE; inline editing routes keyboard/IME via editHost_.
     w.surface = std::make_unique<Surface>(instance_, L"TO Widget", false, 14.f, true);
     w.surface->SetRadius(kWidgetRadius);
@@ -448,11 +489,13 @@ void DesktopWidgets::OnShelfDropFiles(Widget* w, const std::vector<std::wstring>
     if (!Has(w) || (w->kind != WidgetKind::DeskFiles && w->kind != WidgetKind::DeskApps))
         return;
     w->content.dropHover = false;
-    if (ShelfAddPaths(w->kind, w->content, paths, kMaxShelfPins)) {
-        w->content.scroll = 0;
-        Save();
-        UpdateSources();
-        Log(L"widgets: dropped %zu item(s) onto %s", paths.size(), NameOf(w->kind));
+    std::vector<ShelfPin> pins;
+    for (const auto& path : paths)
+        pins.push_back({path, {}});
+    if (MoveToShelf(ShelfGroups(), {w->kind, &w->content}, pins, kMaxShelfPins)) {
+        if (w->content.rolledUp)
+            ToggleShelf(*w);
+        ShelfChanged();
     }
     if (w->surface)
         w->surface->Invalidate();
@@ -461,7 +504,7 @@ void DesktopWidgets::OnShelfDropFiles(Widget* w, const std::vector<std::wstring>
 void DesktopWidgets::Place(Widget& w, bool glide)
 {
     const WidgetDisplay* display = w.displayActive ? FindActiveDisplay(w.display) : nullptr;
-    if (!display || w.overflowHidden) {
+    if (!display || w.overflowHidden || (IsShelfBox(w.kind) && !organizerOn_)) {
         if (w.content.editing)
             EndEdit(w, false);
         w.glideMs = 0;
@@ -473,6 +516,13 @@ void DesktopWidgets::Place(Widget& w, bool glide)
     if (!w.surface)
         return;
     RECT to = WidgetDisplayCellRect(*display, w.col, w.row, w.size, onRight_);
+    if (w.content.freeX != 0.f || w.content.freeY != 0.f) {
+        const float fs = WidgetDisplayScale(*display);
+        const float fx = w.content.freeX * fs, fy = w.content.freeY * fs;
+        OffsetRect(&to, LONG(std::lround(fx)), LONG(std::lround(fy)));
+    }
+    if (IsShelfBox(w.kind) && w.content.rolledUp)
+        to.bottom = to.top + LONG(std::lround(kShelfBarHeight * WidgetDisplayScale(*display)));
     if (!w.surface->Visible()) {
         w.surface->Show(to, false, POINT{(to.left + to.right) / 2, (to.top + to.bottom) / 2}, true);
         Restack();
@@ -538,8 +588,10 @@ void DesktopWidgets::RefitToGrid(bool glide)
             Place(w, glide && wasVisible);
         }
     }
-    if (visibilityChanged)
+    if (visibilityChanged) {
         Tick();
+        SyncFence();
+    }
     if (anyRestored)
         Restack();
 }
@@ -595,12 +647,21 @@ bool DesktopWidgets::Add(WidgetKind kind, WidgetSize size, const std::wstring& d
         Log(L"widgets: no room for another");
         return false;
     }
-    Create(kind, size, c, r, target->id);
+    const bool another = IsShelfBox(kind) && std::ranges::any_of(widgets_, [kind](const auto& w) { return w->kind == kind; });
+    Widget& added = Create(kind, size, c, r, target->id);
+    if (IsShelfBox(kind)) {
+        added.content.autoCollect = !another;
+        added.content.members.emplace();
+    }
     if (std::ranges::find(seededDisplays_, target->id) == seededDisplays_.end())
         seededDisplays_.push_back(target->id);
     if (enabled_)
         Build();
     Save();
+    if (IsShelfBox(kind)) {
+        UpdateSources();
+        SyncFence();
+    }
     Log(L"widgets: added %s %s at %d,%d", NameOf(kind), SizeName(size), c, r);
     return true;
 }
@@ -622,6 +683,10 @@ void DesktopWidgets::RemoveNow(Widget& w)
     if (gone->surface)
         gone->surface->Hide(false);
     Save();
+    if (IsShelfBox(gone->kind)) {
+        UpdateSources();
+        SyncFence();
+    }
     Log(L"widgets: removed %s", NameOf(gone->kind));
 }
 
@@ -897,8 +962,7 @@ LRESULT CALLBACK DesktopWidgets::HostProc(HWND h, UINT m, WPARAM w, LPARAM l)
     case WM_WIDGET_SHELF:
         self->shelfItems_ = self->shelf_->Latest();
         self->world_.shelf = self->shelf_->Read() ? &self->shelfItems_ : nullptr;
-        self->InvalidateKind(WidgetKind::DeskFiles);
-        self->InvalidateKind(WidgetKind::DeskApps);
+        self->SyncFence();
         return 0;
     case WM_WIDGET_BLUETOOTH:
         self->world_.bluetooth = self->bluetooth_->Latest();
@@ -958,7 +1022,11 @@ void DesktopWidgets::Tick()
 void DesktopWidgets::UpdateSources()
 {
     auto shows = [&](WidgetKind kind) {
-        return enabled_ && std::ranges::any_of(widgets_, [&](const auto& w) { return w->displayActive && !w->overflowHidden && w->kind == kind; });
+        if (!enabled_)
+            return false;
+        if (IsShelfBox(kind) && !organizerOn_)
+            return false;
+        return std::ranges::any_of(widgets_, [&](const auto& w) { return w->displayActive && !w->overflowHidden && w->kind == kind; });
     };
     if (shows(WidgetKind::Music) && !media_) {
         // The player's level, sampled as for the bar's entry: the bars move with it, and wake after a quiet.
@@ -984,6 +1052,47 @@ void DesktopWidgets::UpdateSources()
         if (w->displayActive && !w->overflowHidden && (w->kind == WidgetKind::DeskFiles || w->kind == WidgetKind::DeskApps))
             pins.insert(pins.end(), w->content.pins.begin(), w->content.pins.end());
     shelf_->SetPins(std::move(pins));
+    if (!shows(WidgetKind::DeskFiles) && !shows(WidgetKind::DeskApps))
+        fence_.reset();
+}
+
+std::vector<ShelfGroup> DesktopWidgets::ShelfGroups(bool activeOnly)
+{
+    std::vector<ShelfGroup> result;
+    if (activeOnly && !organizerOn_)
+        return result;
+    for (const auto& w : widgets_)
+        if (IsShelfBox(w->kind) && (!activeOnly || (enabled_ && w->displayActive && !w->overflowHidden && w->surface && w->surface->Visible())))
+            result.push_back({w->kind, &w->content});
+    return result;
+}
+
+void DesktopWidgets::SyncFence()
+{
+    if (!organizerOn_ || !enabled_) {
+        fence_.reset(); // no filtered view: every desktop icon stays in Explorer's hands
+        return;
+    }
+    const auto groups = ShelfGroups(true);
+    AssignShelfItems(groups, shelfItems_);
+    std::vector<std::wstring> paths;
+    for (const auto& group : groups)
+        for (size_t i : *group.content->members)
+            if (!shelfItems_[i].pinned)
+                paths.push_back(shelfItems_[i].path);
+    if (!paths.empty() && !fence_)
+        fence_ = std::make_unique<DesktopFence>();
+    if (fence_)
+        fence_->SetPlan(std::move(paths));
+    InvalidateKind(WidgetKind::DeskFiles);
+    InvalidateKind(WidgetKind::DeskApps);
+}
+
+void DesktopWidgets::ShelfChanged()
+{
+    Save();
+    UpdateSources();
+    SyncFence();
 }
 
 void DesktopWidgets::OnMedia(LPARAM lp)
@@ -1113,6 +1222,7 @@ float DesktopWidgets::GlideScroll(Widget& w, Canvas& c)
 
 void DesktopWidgets::Paint(Widget& w, Canvas& c)
 {
+    editTheme_ = c.theme; // the ink of this frame: the rename field (organize_input) reads it
     RECT rect = w.surface->Rect();
     const float width = float(rect.right - rect.left) / c.scale, height = float(rect.bottom - rect.top) / c.scale;
     const auto bounds = D2D1::RectF(0, 0, width, height);
@@ -1130,6 +1240,8 @@ void DesktopWidgets::Paint(Widget& w, Canvas& c)
         w.content.scroll = std::clamp(w.content.scroll, 0.f, ReminderScrollMax(w.content, w.size));
     if (w.kind == WidgetKind::Music)
         StepBars(w, c);
+    if (IsShelfBox(w.kind))
+        w.content.scroll = std::clamp(w.content.scroll, 0.f, ShelfScrollMax(w.kind, w.size, w.content, world_));
     const float scrollTo = w.content.scroll;
     if (w.kind == WidgetKind::DeskFiles || w.kind == WidgetKind::DeskApps) {
         PruneWidgetShelfKeys(w.shelfKeys, *w.surface, w.kind, w.content, world_);
@@ -1137,7 +1249,7 @@ void DesktopWidgets::Paint(Widget& w, Canvas& c)
     }
     PaintWidget(c, w.kind, w.size, material_, w.content, world_, w.hits);
     w.content.scroll = scrollTo;
-    if (Resizable(w.kind)) {
+    if (Resizable(w.kind) && !(IsShelfBox(w.kind) && w.content.rolledUp)) {
         // Both corners use the same quiet arc; either can be dragged to resize.
         const float a = w.gripFade.Step((w.hover || w.resizing) && !w.dragging, c.now);
         if (w.gripFade.moving)

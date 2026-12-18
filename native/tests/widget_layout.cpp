@@ -1,4 +1,5 @@
 #include "shell/desktop_shelf.h"
+#include "shell/desktop_fence.h"
 #include "ui/desktop_widgets.h"
 #include "ui/now_playing_card.h"
 #include "ui/widget_faces.h"
@@ -48,7 +49,12 @@ TEST(WidgetLayoutTest, ShelfRowsFillTheirCell)
                 continue;
             for (bool hideNames : {false, true}) {
                 const float row = ShelfRowHeight(kind, size, hideNames), h = WidgetHeight(size);
-                EXPECT_GT(row, 40.f);
+                if (size == WidgetSize::Small) {
+                    EXPECT_GT(row, 30.f);
+                    EXPECT_FLOAT_EQ(row * 3, h - kShelfBarHeight - 10.f);
+                } else {
+                    EXPECT_GT(row, 40.f);
+                }
                 EXPECT_LE(row, h - 32);
             }
         }
@@ -320,4 +326,96 @@ TEST(WidgetMultiDisplayTest, CrossDisplayDropTargetChoiceAndFullDisplayFallback)
     // Mode "desktop" (only disp-left active): releasing over disp-right stays on disp-left.
     WidgetDropTarget desktopOnly = ResolveWidgetDropTarget({left}, L"disp-left", 1, 1, WidgetSize::Small, dropAtRightCell0, releaseRight0, false, {});
     EXPECT_EQ(desktopOnly.display, L"disp-left");
+}
+
+TEST(DesktopFenceTest, OnlyTwoNearbyClicksOnTheSameItemOpenIt)
+{
+    const POINT p{100, 100};
+    EXPECT_FALSE(ShelfDoubleClick(L"a", L"a", 0, 100, p, p));
+    EXPECT_FALSE(ShelfDoubleClick(L"a", L"b", 100, 101, p, p));
+    EXPECT_FALSE(ShelfDoubleClick(L"a", L"a", 100, 101 + GetDoubleClickTime(), p, p));
+    EXPECT_FALSE(ShelfDoubleClick(L"a", L"a", 100, 101, p, {101 + GetSystemMetrics(SM_CXDOUBLECLK), 100}));
+    EXPECT_TRUE(ShelfDoubleClick(L"a", L"A", 100, 101, p, p));
+}
+
+TEST(DesktopFenceTest, OneOwnerRegardlessOfFilterRollupAndDropDirection)
+{
+    const std::vector<ShelfItem> items{
+        {L"Note", L"C:\\Desktop\\note.txt", false, ShelfKind::Document, 1, nullptr},
+        {L"Mail", L"C:\\Desktop\\mail.lnk", false, ShelfKind::App, 1, nullptr},
+        {L"Pin", L"shell:AppsFolder\\Id", true, ShelfKind::App, 1, nullptr},
+    };
+    WidgetContent files, apps, custom;
+    custom.autoCollect = false;
+    apps.pins = {{items[2].path, items[2].name}};
+    const std::vector<ShelfGroup> groups{{WidgetKind::DeskFiles, &files}, {WidgetKind::DeskApps, &apps}, {WidgetKind::DeskApps, &custom}};
+    AssignShelfItems(groups, items);
+    EXPECT_EQ(*files.members, (std::vector<size_t>{0}));
+    EXPECT_EQ(*apps.members, (std::vector<size_t>{1, 2}));
+    EXPECT_TRUE(custom.members->empty());
+    ASSERT_TRUE(MoveToShelf(groups, groups[2], {{L"c:\\desktop\\NOTE.txt", L"Note"}, {items[2].path, L"Pin"}}, 2));
+    ASSERT_FALSE(MoveToShelf(groups, groups[2], {{items[1].path, L"Mail"}}, 2));
+    custom.rolledUp = true;
+    AssignShelfItems(groups, items);
+    EXPECT_TRUE(files.members->empty());
+    EXPECT_TRUE(apps.pins.empty());
+    EXPECT_EQ(*apps.members, (std::vector<size_t>{1}));
+    EXPECT_EQ(*custom.members, (std::vector<size_t>{0, 2}));
+    ASSERT_TRUE(MoveToShelf(groups, groups[0], {{items[1].path, L"Mail"}}, 2));
+    files.text = L"pic";
+    AssignShelfItems(groups, items);
+    EXPECT_EQ(*files.members, (std::vector<size_t>{1}));
+    EXPECT_TRUE(ShelfVisibleItems(groups[0].kind, files, items).empty());
+    EXPECT_TRUE(apps.members->empty());
+    ReleaseFromShelves(groups, items[1].path, true);
+    AssignShelfItems(groups, items);
+    EXPECT_TRUE(files.members->empty());
+    EXPECT_TRUE(apps.members->empty());
+    ASSERT_TRUE(MoveToShelf(groups, groups[1], {{items[1].path, L"Mail"}}, 2));
+    AssignShelfItems(groups, items);
+    EXPECT_EQ(*apps.members, (std::vector<size_t>{1}));
+}
+
+TEST(DesktopFenceTest, OverflowReachesTheLastItemInEverySize)
+{
+    std::vector<ShelfItem> items;
+    for (int i = 0; i < 178; ++i)
+        items.push_back({L"Item", L"C:\\Desktop\\" + std::to_wstring(i), false, ShelfKind::App, 1, nullptr});
+    WidgetWorld world;
+    world.shelf = &items;
+    WidgetContent c;
+    for (auto kind : {WidgetKind::DeskFiles, WidgetKind::DeskApps}) {
+        for (auto& it : items)
+            it.kind = kind == WidgetKind::DeskFiles ? ShelfKind::Document : ShelfKind::App;
+        AssignShelfItems({{kind, &c}}, items);
+        for (auto size : {WidgetSize::Small, WidgetSize::Medium, WidgetSize::Large}) {
+            if (!WidgetSupports(kind, size))
+                continue;
+            c.scroll = ShelfScrollMax(kind, size, c, world);
+            EXPECT_GT(c.scroll, 0.f);
+            EXPECT_EQ(ShelfSlotAt(kind, size, c, items.size(), {WidgetWidth(size) - 20, WidgetHeight(size) - 20}), 177);
+        }
+    }
+}
+
+TEST(DesktopFenceTest, PersistGroupAndMigrateLegacyDuplicateCollectors)
+{
+    WidgetLayoutData layout;
+    ASSERT_TRUE(ParseWidgetLayoutJson(LR"({"widgets":[{"kind":"deskapps"},{"kind":"deskapps"}]})", L"primary", layout));
+    ASSERT_EQ(layout.widgets.size(), 2u);
+    EXPECT_TRUE(layout.widgets[0].content.autoCollect);
+    auto& group = layout.widgets[1].content;
+    EXPECT_FALSE(group.autoCollect);
+    group.shelfTitle = L"工作 📌";
+    group.rolledUp = true;
+    group.titleDraft = L"temporary";
+    group.members = std::vector<size_t>{1};
+    const auto data = SerializeWidgetLayoutJson(layout);
+    ASSERT_TRUE(ParseWidgetLayoutJson(data, L"primary", layout));
+    const auto& loaded = layout.widgets[1].content;
+    EXPECT_EQ(loaded.shelfTitle, L"工作 📌");
+    EXPECT_TRUE(loaded.rolledUp);
+    EXPECT_TRUE(loaded.titleDraft.empty());
+    EXPECT_FALSE(loaded.autoCollect);
+    EXPECT_FALSE(loaded.members);
 }

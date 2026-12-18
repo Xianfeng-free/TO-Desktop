@@ -420,6 +420,7 @@ public sealed partial class MainWindow
         LoadIntoControls();
         UpdateButtons();
         if (WidgetMapShown) ShowWidgetMap();
+        if (_page == OrganizerPage) ShowOrganizerMap();
         if (_page == 5) ShowStagePreview(true);
         if (_session.HasUnsavedChanges && !_session.HasPinOverflow) SchedulePreview(); // the edits made here, over the new state
     }

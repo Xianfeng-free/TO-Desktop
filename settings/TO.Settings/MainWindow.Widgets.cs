@@ -79,15 +79,20 @@ public sealed partial class MainWindow
             section.Visibility = category == "All" || category == name ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // The gallery only adds while the widgets are on.
+    // The gallery only adds while the widgets are on; the boxes of the desktop organizer are only
+    // added while that module is on too (its switch lives on its own page).
+    private readonly List<Button> _desktopGalleryButtons = [];
+
     private void UpdateGallery()
     {
         bool on = SideWidgets.WidgetsOn;
+        bool desktop = on && CurrentSettings.DesktopOrganizer;
         WidgetGallery.Opacity = on ? 1 : Design.ControlDisabledContent;
         WidgetGallery.IsHitTestVisible = on;
-        // Only why the gallery does not answer: the widgets are off.
-        WidgetHint.Text = Loc.T("Turn on Desktop widgets first.");
-        WidgetHint.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var button in _desktopGalleryButtons) button.IsEnabled = desktop;
+        // Only why the gallery does not answer: the widgets are off, or the module that shows the boxes is.
+        WidgetHint.Text = Loc.T(!on ? "Turn on Desktop widgets first." : "Turn on the desktop organizer on its page to add boxes.");
+        WidgetHint.Visibility = on && desktop ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // A gallery card: the widget on a piece of the bar's glass over the picture, rendered like the hero.
@@ -138,13 +143,14 @@ public sealed partial class MainWindow
         AutomationProperties.SetName(button, c.Size == "small" ? Loc.F("Add {0} (small)", c.Name)
             : c.Size == "medium" ? Loc.F("Add {0} (medium)", c.Name) : Loc.F("Add {0} (large)", c.Name));
         ToolTipService.SetToolTip(button, c.Note);
+        if (c.Category == "Desktop") _desktopGalleryButtons.Add(button);
         button.Click += (_, _) => OnWidgetCardClick(button, c);
         return button;
     }
 
     private async void OnWidgetCardClick(Button button, WidgetChoice choice)
     {
-        if (_addingWidget || _tilesStopped) return;
+        if (_addingWidget || _tilesStopped || (choice.Category == "Desktop" && !CurrentSettings.DesktopOrganizer)) return;
         _addingWidget = true;
         button.IsEnabled = false;
         try
@@ -152,7 +158,9 @@ public sealed partial class MainWindow
             string? error = await _client.AddWidgetAsync(choice.Kind, choice.Size);
             if (_tilesStopped || _session.Closed) return;
             WidgetHint.Text = error == null
-                ? Loc.F("Added “{0}” to the desktop.", choice.Name)
+                ? choice.Category == "Desktop"
+                    ? Loc.T("Drag items between groups. Click a title to collapse or expand. Right-click to rename.")
+                    : Loc.F("Added “{0}” to the desktop.", choice.Name)
                 : error.Contains("room", StringComparison.OrdinalIgnoreCase)
                     ? Loc.T("No room on the desktop: remove or shrink a widget first.")
                     : Loc.F("Not added: {0}", error);

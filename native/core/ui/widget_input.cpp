@@ -4,6 +4,9 @@
 #include "localization.h"
 #include "log.h"
 #include "shell/media_session.h"
+#include "shell/organize/organize_input.h"
+#include "shell/organize/organize_model.h"
+#include "shell/organize/organize_paint.h"
 #include "shell/shell_launch.h"
 #include "shell/shell_taskbar.h"
 
@@ -83,7 +86,7 @@ void LaunchWeatherAsync()
 
 int DesktopWidgets::GripAt(const Widget& w, POINT screen) const
 {
-    if (!w.surface || !Resizable(w.kind))
+    if (!w.surface || !Resizable(w.kind) || (IsShelfBox(w.kind) && w.content.rolledUp))
         return 0;
     RECT r = w.surface->Rect();
     int g = int(std::lround(kGrip * w.surface->Scale()));
@@ -159,7 +162,10 @@ bool DesktopWidgets::UpdateCursor(const Widget& w, LPARAM lp, LRESULT& r) const
     return true;
 }
 
-bool DesktopWidgets::ShouldStayVisible(const Widget& w) const { return enabled_ && w.displayActive && !w.overflowHidden && w.surface && w.surface->Visible(); }
+bool DesktopWidgets::ShouldStayVisible(const Widget& w) const
+{
+    return enabled_ && (organizerOn_ || !IsShelfBox(w.kind)) && w.displayActive && !w.overflowHidden && w.surface && w.surface->Visible();
+}
 
 void DesktopWidgets::RequestRestack()
 {
@@ -195,6 +201,8 @@ bool DesktopWidgets::OnWindowPosChanging(Widget& w, WINDOWPOS* pos)
 bool DesktopWidgets::OnMouseWheel(Widget& w, WPARAM wp) const
 {
     if (w.kind == WidgetKind::DeskFiles || w.kind == WidgetKind::DeskApps) {
+        if (w.content.rolledUp)
+            return true;
         // Row by row, so the box never stops on part of one.
         const float row = ShelfRowHeight(w.kind, w.size, w.content.hideNames);
         const float to = w.content.scroll - std::round(float(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA) * row;
@@ -224,10 +232,13 @@ bool DesktopWidgets::OnMouseLeave(Widget& w) const
 bool DesktopWidgets::OnLButtonDown(Widget& w)
 {
     EndAnyEdit(&w);
+    if (IsShelfBox(w.kind) && w.content.editing)
+        EndEdit(w);
     w.down = true;
     w.dragging = false;
     w.shelfDragPath.clear();
     w.shelfDragging = false;
+    w.shelfSecondClick = false;
     GetCursorPos(&w.downAt);
     w.downRect = w.surface->Rect();
     int grip = GripAt(w, w.downAt);
@@ -247,6 +258,12 @@ bool DesktopWidgets::OnLButtonDown(Widget& w)
                 w.shelfDragPath = h.id.substr(6);
                 break;
             }
+        const DWORD now = DWORD(GetMessageTime());
+        w.shelfSecondClick = ShelfDoubleClick(w.content.selectedPath, w.shelfDragPath, w.shelfClickTime, now, w.shelfClickPoint, w.downAt);
+        w.content.selectedPath = w.shelfDragPath;
+        w.shelfClickPoint = w.downAt;
+        w.shelfClickTime = w.shelfSecondClick || w.shelfDragPath.empty() ? 0 : now;
+        w.surface->Invalidate();
     } else if (w.kind == WidgetKind::Reminders && w.content.editing) {
         const POINT c = w.surface->ScreenToContent(w.downAt);
         const D2D1_POINT_2F p = D2D1::Point2F(float(c.x) / w.surface->Scale(), float(c.y) / w.surface->Scale());
@@ -306,7 +323,12 @@ bool DesktopWidgets::OnMouseMove(Widget& w)
             const POINT c = w.surface->ScreenToContent(p);
             w.content.dragPath = w.shelfDragPath;
             w.content.dragAt = D2D1::Point2F(float(c.x) / s, float(c.y) / s);
-            UpdateShelfTarget(w, ClockMs());
+            const bool inside = PtInRect(&w.downRect, p) != FALSE;
+            HoverShelfTarget(w, inside ? nullptr : ShelfAt(p));
+            if (inside)
+                UpdateShelfTarget(w, ClockMs());
+            else
+                w.shelfPending = -1, w.shelfEdge = 0, w.content.dragTarget = -1;
             SetTimer(host_, kShelfDragTimer, 30, nullptr);
             w.surface->Invalidate();
         }
@@ -331,6 +353,7 @@ void DesktopWidgets::FinishResize(Widget& w)
         w.savedCol = w.col;
         w.savedRow = w.row;
         w.overflowHidden = false;
+        w.content.freeX = w.content.freeY = 0.f; // a new size belongs to its cell again
         if (w.kind == WidgetKind::Photos)
             LoadPhoto(w, false); // the same photo, cropped for the new size
         Save();
@@ -341,7 +364,9 @@ void DesktopWidgets::FinishResize(Widget& w)
 void DesktopWidgets::FinishDrag(Widget& w)
 {
     // Snaps to the nearest free place on the release display (or returns if none) and glides there.
-    const RECT cur = w.surface->Rect();
+    RECT cur = w.surface->Rect();
+    if (IsShelfBox(w.kind) && w.content.rolledUp)
+        cur.bottom = cur.top + LONG(std::lround(WidgetHeight(w.size) * w.surface->Scale()));
     POINT releasePt{};
     GetCursorPos(&releasePt);
     std::vector<WidgetDisplay> active;
@@ -361,6 +386,22 @@ void DesktopWidgets::FinishDrag(Widget& w)
     w.savedCol = w.col;
     w.savedRow = w.row;
     w.overflowHidden = false;
+    // Where it was let go is where it stays: the offset off its cell is what makes boxes free like a
+    // 360 organizer's, kept inside the work area instead of snapping back to the grid.
+    if (const WidgetDisplay* home = FindDisplay(w.display)) {
+        const RECT base = WidgetDisplayCellRect(*home, w.col, w.row, w.size, onRight_);
+        const RECT wa = WidgetDisplayWorkArea(*home);
+        const LONG bw = cur.right - cur.left, bh = cur.bottom - cur.top;
+        const LONG left = std::clamp<LONG>(cur.left, wa.left, std::max<LONG>(wa.left, wa.right - bw));
+        const LONG top = std::clamp<LONG>(cur.top, wa.top, std::max<LONG>(wa.top, wa.bottom - bh));
+        const float fs = WidgetDisplayScale(*home);
+        if (IsShelfBox(w.kind)) {
+            w.content.freeX = float(left - base.left) / fs;
+            w.content.freeY = float(top - base.top) / fs;
+        } else {
+            w.content.freeX = w.content.freeY = 0.f;
+        }
+    }
     Place(w, true);
     if (displayChanged && w.kind == WidgetKind::Photos)
         LoadPhoto(w, false);
@@ -431,6 +472,36 @@ void DesktopWidgets::ShelfDragTick()
         KillTimer(host_, kShelfDragTimer);
 }
 
+DesktopWidgets::Widget* DesktopWidgets::ShelfAt(POINT pt) const
+{
+    const HWND hit = WindowFromPoint(pt);
+    for (const auto& w : widgets_) {
+        if (!IsShelfBox(w->kind) || !ShouldStayVisible(*w) || hit != w->surface->Hwnd())
+            continue;
+        const RECT r = w->surface->Rect();
+        if (PtInRect(&r, pt))
+            return w.get();
+    }
+    return nullptr;
+}
+
+void DesktopWidgets::HoverShelfTarget(Widget& source, Widget* target)
+{
+    for (const auto& w : widgets_)
+        if (w.get() != &source && IsShelfBox(w->kind) && w->surface && w->content.dropHover != (target == w.get())) {
+            w->content.dropHover = target == w.get();
+            w->surface->Invalidate();
+        }
+}
+
+void DesktopWidgets::ToggleShelf(Widget& w)
+{
+    w.content.rolledUp = !w.content.rolledUp;
+    Place(w, true);
+    w.surface->Invalidate();
+    Save();
+}
+
 void DesktopWidgets::FinishShelfDrag(Widget& w)
 {
     const std::wstring dragPath = std::move(w.shelfDragPath);
@@ -444,7 +515,36 @@ void DesktopWidgets::FinishShelfDrag(Widget& w)
     w.content.dragPath.clear();
     w.content.dragAt.reset();
     w.content.dragTarget = -1;
-    if (world_.shelf && targetIdx >= 0 && !dragPath.empty()) {
+    POINT pt{};
+    GetCursorPos(&pt);
+    const RECT source = w.surface->Rect();
+    if (world_.shelf && !PtInRect(&source, pt)) {
+        // A cancelled drag or release over an application always returns home.
+        const auto it = std::ranges::find_if(*world_.shelf, [&](const auto& item) { return ShelfPathEqual(item.path, dragPath); });
+        if (it != world_.shelf->end()) {
+            bool moved = false;
+            if (Widget* to = ShelfAt(pt)) {
+                moved = MoveToShelf(ShelfGroups(), {to->kind, &to->content}, {{it->path, it->name}}, kMaxShelfPins);
+                if (moved && to->content.rolledUp)
+                    ToggleShelf(*to);
+            } else {
+                const HWND hit = WindowFromPoint(pt);
+                wchar_t name[64]{}, parent[64]{};
+                GetClassNameW(hit, name, ARRAYSIZE(name));
+                GetClassNameW(GetParent(hit), parent, ARRAYSIZE(parent));
+                if ((wcscmp(name, L"SysListView32") == 0 && wcscmp(parent, L"SHELLDLL_DefView") == 0) || wcscmp(name, L"SHELLDLL_DefView") == 0 ||
+                    wcscmp(name, L"Progman") == 0 || wcscmp(name, L"WorkerW") == 0) {
+                    ReleaseFromShelves(ShelfGroups(), dragPath, !it->pinned);
+                    moved = true;
+                }
+            }
+            if (moved) {
+                w.content.dropPath.clear();
+                w.content.dropFrom.reset();
+                ShelfChanged();
+            }
+        }
+    } else if (world_.shelf && targetIdx >= 0 && !dragPath.empty()) {
         const auto shown = ShelfVisibleItems(w.kind, w.content, *world_.shelf);
         std::vector<std::wstring> visiblePaths;
         visiblePaths.reserve(shown.size());
@@ -479,7 +579,10 @@ bool DesktopWidgets::OnLButtonUpOrCapture(Widget& w, UINT m, LPARAM lp)
         w.hover = false; // let go outside it (its WM_MOUSELEAVE came while it was held)
         w.surface->Invalidate();
     }
+    if (shelfDragged || resized || dragged || m == WM_CAPTURECHANGED)
+        w.shelfClickTime = 0;
     if (shelfDragged) {
+        HoverShelfTarget(w, nullptr);
         if (m == WM_LBUTTONUP)
             FinishShelfDrag(w);
         else {
@@ -587,11 +690,18 @@ bool DesktopWidgets::ActivateHit(Widget& w)
         w.surface->Invalidate();
         return true;
     }
+    if (id == L"shelf-toggle") {
+        ToggleShelf(w);
+        return true;
+    }
     if (id == L"shelf-add") {
         AddToShelf(w);
         return true;
     }
     if (id.starts_with(L"shelf:")) {
+        if (!w.shelfSecondClick || !ShelfPathEqual(w.content.selectedPath, id.substr(6)))
+            return true;
+        w.shelfSecondClick = false;
         w.surface->Ripple(x, y);
         LaunchRequest req;
         req.target = id.substr(6);
@@ -633,10 +743,7 @@ void DesktopWidgets::Activate(Widget& w)
             media_->ActivateApp();
         break;
     case WidgetKind::DeskFiles:
-    case WidgetKind::DeskApps:
-        open = L"shell:Desktop";
-        kind = LaunchTargetKind::Folder;
-        break;
+    case WidgetKind::DeskApps: return; // empty space is a handle, not a shortcut
     case WidgetKind::Network: open = L"ms-settings:network-status"; break; // 网络和 Internet: the adapters, their speeds and their usage
     case WidgetKind::Photos:
         if (w.content.photo.empty()) {
@@ -756,6 +863,7 @@ bool DesktopWidgets::EnsureEditHost()
 
 void DesktopWidgets::DestroyEditHost()
 {
+    titleEdit_.reset(); // the rename field lives above this proxy; it goes first
     if (!editHost_)
         return;
     HWND hw = std::exchange(editHost_, nullptr);
@@ -784,6 +892,47 @@ void DesktopWidgets::EndAnyEdit(const Widget* except)
         editingWidget_ = nullptr;
 }
 
+// The organizers' rename field: the input area of the hybrid shell — a stock rich edit with OLE
+// inside (organize_input), standing over the self-drawn header. Enter or leaving commits through
+// EndEdit; Esc drops the draft. False: no rich edit on this machine, the custom editor takes over.
+bool DesktopWidgets::StartTitleEdit(Widget& w)
+{
+    if (!titleEdit_) {
+        titleEdit_ = std::make_unique<organize::EditHost>();
+        if (!titleEdit_->Create(host_, instance_, false, unsigned(organize::kMaxTitle))) {
+            titleEdit_.reset();
+            return false;
+        }
+        titleEdit_->onCommit = [this] {
+            if (editingWidget_ && Has(editingWidget_) && editingWidget_->content.editing)
+                EndEdit(*editingWidget_);
+        };
+    }
+    if (!titleEdit_->Valid())
+        return false;
+    WidgetContent& c = w.content;
+    c.oleEdit = true;
+    editingWidget_ = &w;
+    const RECT card = w.surface->Rect();
+    const float s = w.surface->Scale();
+    // Over the header strip the shell paints (its plate stays, the field draws the text).
+    RECT head{card.left, card.top, card.right, card.top + std::max(1L, LONG(kShelfBarHeight * s))};
+    titleEdit_->SetBounds(head);
+    titleEdit_->SetFont(L"MiSans", organize::Skin::titleType * s, true);
+    const D2D1_COLOR_F ink = editTheme_.text;
+    titleEdit_->SetTextColor(RGB(BYTE(ink.r * 255.f + 0.5f), BYTE(ink.g * 255.f + 0.5f), BYTE(ink.b * 255.f + 0.5f)));
+    titleEdit_->SetText(c.titleDraft);
+    titleEdit_->Show(true);
+    const HWND fg = GetForegroundWindow();
+    if (fg && fg != titleEdit_->Hwnd() && !IsOurs(fg))
+        prevForeground_ = fg;
+    titleEdit_->Focus();
+    titleEdit_->SelectAll();
+    if (w.surface)
+        w.surface->Invalidate();
+    return true;
+}
+
 void DesktopWidgets::StartEdit(Widget& w, int item)
 {
     EndAnyEdit(&w);
@@ -800,8 +949,12 @@ void DesktopWidgets::StartEdit(Widget& w, int item)
         return;
     c.editing = true;
     c.item = item;
-    c.caret = w.kind == WidgetKind::Notes ? c.text.size() : c.items[size_t(item)].text.size();
-    c.anchor = kNoSelection;
+    if (IsShelfBox(w.kind))
+        c.titleDraft = c.shelfTitle.empty() ? Tr(w.kind == WidgetKind::DeskApps ? L"Desktop Apps" : L"Desktop Files") : c.shelfTitle;
+    if (IsShelfBox(w.kind) && StartTitleEdit(w))
+        return; // the input area's OLE host took over (organize_input)
+    c.caret = IsShelfBox(w.kind) ? c.titleDraft.size() : w.kind == WidgetKind::Notes ? c.text.size() : c.items[size_t(item)].text.size();
+    c.anchor = IsShelfBox(w.kind) ? 0 : kNoSelection;
     c.place.reset();
     c.caretOn = true;
     if (w.kind == WidgetKind::Reminders) {
@@ -835,6 +988,15 @@ void DesktopWidgets::EndEdit(Widget& w, bool restoreForeground)
         return;
     }
     c.editing = false;
+    if (IsShelfBox(w.kind)) {
+        if (c.oleEdit && titleEdit_ && titleEdit_->Valid())
+            c.titleDraft = titleEdit_->GetText(); // the input area holds the draft while editing
+        c.shelfTitle = organize::CommitTitle(c.titleDraft);
+        c.titleDraft.clear();
+        c.oleEdit = false;
+        if (titleEdit_)
+            titleEdit_->Show(false);
+    }
     if (w.kind == WidgetKind::Reminders && c.item >= 0 && c.item < int(c.items.size()) && c.items[size_t(c.item)].text.empty())
         c.items.erase(c.items.begin() + c.item); // nothing was typed
     c.item = -1;
@@ -844,7 +1006,8 @@ void DesktopWidgets::EndEdit(Widget& w, bool restoreForeground)
     Save();
     if (w.surface)
         w.surface->Invalidate();
-    const bool wasFg = restoreForeground && editHost_ && GetForegroundWindow() == editHost_;
+    const bool fieldFg = titleEdit_ && titleEdit_->Valid() && GetForegroundWindow() == titleEdit_->Hwnd();
+    const bool wasFg = restoreForeground && ((editHost_ && GetForegroundWindow() == editHost_) || fieldFg);
     if (editHost_ && IsWindow(editHost_))
         ShowWindow(editHost_, SW_HIDE);
     if (wasFg) {
@@ -861,9 +1024,11 @@ void DesktopWidgets::EndEdit(Widget& w, bool restoreForeground)
 void DesktopWidgets::Insert(Widget& w, const std::wstring& s)
 {
     WidgetContent& c = w.content;
-    std::wstring& text = w.kind == WidgetKind::Notes ? c.text : c.items[size_t(c.item)].text;
-    const size_t limit = w.kind == WidgetKind::Notes ? kMaxNoteText : kMaxReminderText;
+    std::wstring& text = IsShelfBox(w.kind) ? c.titleDraft : w.kind == WidgetKind::Notes ? c.text : c.items[size_t(c.item)].text;
+    const size_t limit = IsShelfBox(w.kind) ? kMaxShelfTitle : w.kind == WidgetKind::Notes ? kMaxNoteText : kMaxReminderText;
     std::wstring add = s;
+    if (IsShelfBox(w.kind))
+        std::ranges::replace_if(add, [](wchar_t ch) { return ch < 32; }, L' ');
     if (w.kind == WidgetKind::Reminders) // one line
         std::ranges::replace_if(add, [](wchar_t ch) { return ch == L'\r' || ch == L'\n'; }, L' ');
     else
@@ -879,7 +1044,7 @@ bool DesktopWidgets::HandleKeyDown(Widget& w, std::wstring& text, WPARAM wp, boo
 {
     WidgetContent& c = w.content;
     size_t& at = c.caret;
-    if (w.kind == WidgetKind::Notes && (wp == VK_LEFT || wp == VK_RIGHT || wp == VK_HOME || wp == VK_END)) {
+    if ((IsShelfBox(w.kind) || w.kind == WidgetKind::Notes) && (wp == VK_LEFT || wp == VK_RIGHT || wp == VK_HOME || wp == VK_END)) {
         const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
         if (shift && c.anchor == kNoSelection)
             c.anchor = at; // Shift: the caret moves, the selection's start stays
@@ -933,10 +1098,11 @@ bool DesktopWidgets::EraseSelection(Widget& w)
 {
     WidgetContent& c = w.content;
     const size_t anchor = std::exchange(c.anchor, kNoSelection);
-    if (w.kind != WidgetKind::Notes || anchor == kNoSelection || anchor == c.caret)
+    if ((!IsShelfBox(w.kind) && w.kind != WidgetKind::Notes) || anchor == kNoSelection || anchor == c.caret)
         return false;
-    const size_t from = std::min({anchor, c.caret, c.text.size()}), to = std::min(std::max(anchor, c.caret), c.text.size());
-    c.text.erase(from, to - from);
+    auto& value = IsShelfBox(w.kind) ? c.titleDraft : c.text;
+    const size_t from = std::min({anchor, c.caret, value.size()}), to = std::min(std::max(anchor, c.caret), value.size());
+    value.erase(from, to - from);
     c.caret = from;
     return to > from;
 }
@@ -944,10 +1110,11 @@ bool DesktopWidgets::EraseSelection(Widget& w)
 bool DesktopWidgets::CopySelection(Widget& w) const
 {
     const WidgetContent& c = w.content;
-    if (w.kind != WidgetKind::Notes || c.anchor == kNoSelection || c.anchor == c.caret)
+    if ((!IsShelfBox(w.kind) && w.kind != WidgetKind::Notes) || c.anchor == kNoSelection || c.anchor == c.caret)
         return false;
-    const size_t from = std::min({c.anchor, c.caret, c.text.size()}), to = std::min(std::max(c.anchor, c.caret), c.text.size());
-    std::wstring copy = c.text.substr(from, to - from);
+    const auto& value = IsShelfBox(w.kind) ? c.titleDraft : c.text;
+    const size_t from = std::min({c.anchor, c.caret, value.size()}), to = std::min(std::max(c.anchor, c.caret), value.size());
+    std::wstring copy = value.substr(from, to - from);
     // The clipboard's text keeps Windows' line breaks.
     for (size_t i = copy.find(L'\n'); i != std::wstring::npos; i = copy.find(L'\n', i + 2))
         copy.insert(i, 1, L'\r');
@@ -1008,13 +1175,19 @@ bool DesktopWidgets::HandleEnter(Widget& w, std::wstring& text, bool& changed)
 bool DesktopWidgets::HandleKeyChar(Widget& w, std::wstring& text, wchar_t ch, bool& changed)
 {
     size_t& at = w.content.caret;
+    if (IsShelfBox(w.kind) && (ch == 27 || ch == L'\r')) {
+        if (ch == 27)
+            w.content.titleDraft = w.content.shelfTitle;
+        EndEdit(w);
+        return false;
+    }
     if (ch == 27) { // Esc
         EndEdit(w);
         return false;
     }
     if (ch == L'\r')
         return HandleEnter(w, text, changed);
-    if (w.kind == WidgetKind::Notes && ch == 1) { // Ctrl+A
+    if ((IsShelfBox(w.kind) || w.kind == WidgetKind::Notes) && ch == 1) { // Ctrl+A
         w.content.anchor = 0;
         at = text.size();
         return true;
@@ -1054,7 +1227,7 @@ bool DesktopWidgets::Key(Widget& w, UINT m, WPARAM wp)
     WidgetContent& c = w.content;
     if (w.kind == WidgetKind::Reminders && (c.item < 0 || c.item >= int(c.items.size())))
         return false;
-    std::wstring& text = w.kind == WidgetKind::Notes ? c.text : c.items[size_t(c.item)].text;
+    std::wstring& text = IsShelfBox(w.kind) ? c.titleDraft : w.kind == WidgetKind::Notes ? c.text : c.items[size_t(c.item)].text;
     c.caret = std::min(c.caret, text.size());
     bool changed = false;
     if (m == WM_KEYDOWN) {
@@ -1229,7 +1402,7 @@ void DesktopWidgets::Menu(Widget& w)
 
 namespace {
 
-constexpr int kShelfAdd = 40, kShelfNames = 41, kShelfUnpin = 42;
+constexpr int kShelfAdd = 40, kShelfNames = 41, kShelfUnpin = 42, kShelfRename = 43, kShelfCollect = 44, kShelfReset = 45;
 constexpr std::wstring_view kAppsFolder = L"shell:AppsFolder\\";
 
 // A catalog app as a pin (its shortcut, or its place in AppsFolder), and back to the catalog's id.
@@ -1243,6 +1416,11 @@ void DesktopWidgets::ShelfMenu(Widget& w, std::vector<MenuEntry>& entries, std::
     if (w.kind != WidgetKind::DeskApps && w.kind != WidgetKind::DeskFiles)
         return;
     entries.push_back({Tr(w.kind == WidgetKind::DeskApps ? L"Add apps\u2026" : L"Add files\u2026"), kShelfAdd});
+    entries.push_back({Tr(L"Rename group"), kShelfRename});
+    entries.push_back({Tr(w.kind == WidgetKind::DeskApps ? L"Collect desktop apps automatically" : L"Collect desktop files automatically"), kShelfCollect,
+                       w.content.autoCollect});
+    if (!w.content.hidden.empty() && w.content.autoCollect)
+        entries.push_back({Tr(L"Restore excluded items"), kShelfReset});
     // The small apps' box has no room for names: they show under the pointer only.
     const bool compact = w.kind == WidgetKind::DeskApps && w.size == WidgetSize::Small; // not `small`: rpcndr.h defines it
     entries.push_back({Tr(L"Show names"), kShelfNames, !compact && !w.content.hideNames, compact});
@@ -1253,7 +1431,7 @@ void DesktopWidgets::ShelfMenu(Widget& w, std::vector<MenuEntry>& entries, std::
     for (const WidgetHit& h : w.hits)
         if (h.id.starts_with(L"shelf:") && x >= h.rect.left && x < h.rect.right && y >= h.rect.top && y < h.rect.bottom) {
             unpin = h.id.substr(6);
-            entries.push_back({Tr(L"Remove from this box"), kShelfUnpin});
+            entries.push_back({Tr(L"Move out of group"), kShelfUnpin});
             break;
         }
     entries.push_back({});
@@ -1263,6 +1441,16 @@ bool DesktopWidgets::ShelfCommand(Widget& w, int cmd, const std::wstring& unpin)
 {
     switch (cmd) {
     case kShelfAdd: AddToShelf(w); return true;
+    case kShelfRename: StartEdit(w, -1); return true;
+    case kShelfCollect:
+        w.content.autoCollect = !w.content.autoCollect;
+        if (w.content.autoCollect)
+            for (auto& other : widgets_)
+                if (other.get() != &w && other->kind == w.kind)
+                    other->content.autoCollect = false;
+        w.content.scroll = 0;
+        break;
+    case kShelfReset: w.content.hidden.clear(); break;
     case kShelfNames:
         w.content.hideNames = !w.content.hideNames;
         w.content.scroll = 0;
@@ -1270,14 +1458,12 @@ bool DesktopWidgets::ShelfCommand(Widget& w, int cmd, const std::wstring& unpin)
     case kShelfUnpin: {
         const bool isDesktop =
             world_.shelf && std::ranges::any_of(*world_.shelf, [&](const ShelfItem& it) { return !it.pinned && ShelfPathEqual(it.path, unpin); });
-        ShelfRemoveItem(w.content, unpin, isDesktop, kMaxShelfPins);
+        ReleaseFromShelves(ShelfGroups(), unpin, isDesktop);
         break;
     }
     default: return false;
     }
-    Save();
-    UpdateSources();
-    w.surface->Invalidate();
+    ShelfChanged();
     return true;
 }
 
@@ -1298,16 +1484,12 @@ void DesktopWidgets::AddToShelf(Widget& w)
     onPickApps(chosen, [this, target](const std::vector<CatalogApp>& picked) {
         if (!Has(target))
             return;
+        std::vector<ShelfPin> pins;
+        for (const auto& app : picked)
+            pins.push_back({PinPath(app), app.name});
         target->content.pins.clear();
-        for (const CatalogApp& app : picked) {
-            const std::wstring p = PinPath(app);
-            std::erase_if(target->content.hidden, [&](const std::wstring& h) { return ShelfPathEqual(h, p); });
-            if (target->content.pins.size() < kMaxShelfPins)
-                target->content.pins.push_back({p, app.name});
-        }
-        Save();
-        UpdateSources();
-        target->surface->Invalidate();
+        MoveToShelf(ShelfGroups(), {target->kind, &target->content}, pins, kMaxShelfPins);
+        ShelfChanged();
         Log(L"widgets: %zu apps in a box", target->content.pins.size());
     });
 }
@@ -1337,12 +1519,7 @@ void DesktopWidgets::PickShelfFiles(Widget& w)
         pickedPaths.emplace_back(path);
         CoTaskMemFree(path);
     }
-    if (ShelfAddPaths(WidgetKind::DeskFiles, wp->content, pickedPaths, kMaxShelfPins)) {
-        wp->content.scroll = 0;
-        Save();
-        UpdateSources();
-        wp->surface->Invalidate();
-    }
+    OnShelfDropFiles(wp, pickedPaths);
 }
 
 } // namespace to

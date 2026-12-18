@@ -124,6 +124,11 @@ public sealed partial class MainWindow
             else StageRenderGlass(StageCanvas.Width, StageCanvas.Height);
         }
         if (_page >= 10) ShowModulePreview(_page);
+        if (_page == OrganizerPage)
+        {
+            RefreshOrganizer();
+            if (fromLoad) ShowOrganizerMap();
+        }
     }
 
     private void ActivatePageAfterLoad(int index)
@@ -137,6 +142,7 @@ public sealed partial class MainWindow
         {
             if (WidgetGallery.Children.Count == 0) BuildWidgetGallery(); // built when first shown
             else RefreshGallery();
+            UpdateGallery();
             ShowWidgetMap();
         }
         if (_mains[index] == MainNotify) ShowNotifyPreview(true);
@@ -149,6 +155,7 @@ public sealed partial class MainWindow
         if (_mains[index] == MainDisplays) RefreshDisplays();
         if (_mains[index] == MainSystem) EnsureAdminCard();
         if (_mains[index] == MainMenuBar) RefreshMenuBarPreview();
+        if (_mains[index] == _orgMain) ShowOrganizerMap();
         if (index >= 10) EnterModulePage(index);
         else LeaveModulePages();
         if (index == MaterialPage) ShowMaterialPreview();

@@ -71,6 +71,7 @@
                     <ListViewItem Tag="2" AutomationProperties.Name="Taskbar"><local:NavLabel Icon="LayoutBottombar" Text="Taskbar" /></ListViewItem>
                     <ListViewItem Tag="18" AutomationProperties.Name="Menu bar"><local:NavLabel Icon="LayoutNavbar" Text="Menu bar" /></ListViewItem>
                     <ListViewItem Tag="4" AutomationProperties.Name="Widgets"><local:NavLabel Icon="LayoutDashboard" Text="Widgets" /></ListViewItem>
+                    <ListViewItem Tag="20" AutomationProperties.Name="Desktop organizer"><local:NavLabel Icon="LayoutGrid" Text="Desktop organizer" /></ListViewItem>
                     <ListViewItem Tag="5" AutomationProperties.Name="Stage Manager"><local:NavLabel Icon="WindowStack" Text="Stage Manager" /></ListViewItem>
                     <ListViewItem Style="{StaticResource NavHeaderStyle}"><TextBlock Text="General" /></ListViewItem>
                     <ListViewItem Tag="6" AutomationProperties.Name="Displays"><local:NavLabel Icon="DeviceDesktop" Text="Displays" /></ListViewItem>

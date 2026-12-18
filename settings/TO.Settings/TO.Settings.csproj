@@ -24,7 +24,7 @@
     <DefineConstants Condition="'$(TODevelopment)' == 'true'">$(DefineConstants);TO_DEVELOPMENT</DefineConstants>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\to.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>TO-Desktop</Product>
     <Copyright>MIT License</Copyright>
     <SatelliteResourceLanguages>zh-Hans;en;ru;tr</SatelliteResourceLanguages>
