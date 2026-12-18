@@ -51,4 +51,7 @@
     <Content Include="..\..\assets\fonts\*.otf;..\..\assets\fonts\README.md" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\organizer-defaults.json" LogicalName="organizer-defaults.json" />
+  </ItemGroup>
 </Project>

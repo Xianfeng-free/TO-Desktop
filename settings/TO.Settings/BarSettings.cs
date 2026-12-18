@@ -103,7 +103,6 @@ internal sealed partial class BarSettings
     public bool BarDodge { get; set; }                  // Visible / Full screen: also hide whenever a window overlaps the bar
     public bool BarReserve { get; set; } = true;        // always shown: the bar keeps its strip, maximized windows end before it
     public bool BarFullscreenHide { get; set; } = true; // always shown: a full-screen app in front (a video, F11) has the screen
-    public bool DesktopIconsAvoid { get; set; }         // desktop icons where the bar may be move to the next free places
     public string BarEdge { get; set; } = "bottom"; // bottom | top | left | right
     public string StatusStyle { get; set; } = "ring"; // ring | icons (network, volume, battery as on the Windows taskbar)
     public bool MenuBar { get; set; }                        // the menu bar at the top of the main display
@@ -312,7 +311,6 @@ internal sealed partial class BarSettings
         FolderStackFiles.SequenceEqual(o.FolderStackFiles, StringComparer.OrdinalIgnoreCase) &&
         TextColor == o.TextColor && Language == o.Language && AutoHide == o.AutoHide &&
         BarDodge == o.BarDodge && BarReserve == o.BarReserve && BarFullscreenHide == o.BarFullscreenHide &&
-        DesktopIconsAvoid == o.DesktopIconsAvoid &&
         BarEdge == o.BarEdge && StatusStyle == o.StatusStyle && MenuBar == o.MenuBar && MenuBarStyle == o.MenuBarStyle &&
         MenuBarMonochrome == o.MenuBarMonochrome && MenuBarItems.SequenceEqual(o.MenuBarItems) && MenuBarApps.SequenceEqual(o.MenuBarApps) &&
         ControlRows.SequenceEqual(o.ControlRows) && ControlButtonSize == o.ControlButtonSize && NotifyTimeout == o.NotifyTimeout &&

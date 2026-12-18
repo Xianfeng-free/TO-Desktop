@@ -875,11 +875,9 @@ public sealed partial class MainWindow
         var faces = new List<(string Kind, string Size, IReadOnlyList<string> Cities, GroupPreview Group)>();
         var cells = new List<(string Kind, string Size, int Col, int Row)>();
         double step = WCell + WGap;
-        // The desktop organizer is off: its boxes stay off the desktop, so they stay off the map too.
-        var shownWidgets = rawWidgets;
-        if (!CurrentSettings.DesktopOrganizer) shownWidgets = [.. rawWidgets.Where(w => w.Kind is not ("deskfiles" or "deskapps"))];
-        foreach (var (kind, size, col, row, cities, group) in RefitMapWidgets(shownWidgets, cols, rows))
+        foreach (var (kind, size, col, row, cities, group) in RefitMapWidgets(rawWidgets, cols, rows))
         {
+            if (kind == "deskbox") continue; // the organizer's boxes have their own page
             var (wc, wr) = WidgetSpan(size);
             double w = wc * WCell + (wc - 1) * WGap, h = wr * WCell + (wr - 1) * WGap;
             if (group.RolledUp) h = WidgetFaces.GroupBarHeight;
@@ -939,7 +937,6 @@ public sealed partial class MainWindow
     private static bool WidgetSizeSupported(string kind, string size) => kind switch
     {
         "battery" => size == "small",
-        "deskfiles" => size != "small",
         "music" or "bluetooth" or "network" or "clock" or "digital" or "system" => size != "large",
         _ => true,
     };
@@ -1081,12 +1078,13 @@ public sealed partial class MainWindow
                         continue;
                     string kind = ((string?)o["kind"] ?? "").ToLowerInvariant();
                     if (kind.Length == 0) continue;
+                    if (kind is "deskfiles" or "deskapps") kind = "deskbox"; // the two old organizer kinds are one
                     string size = NormalizeWidgetSize(kind, ((string?)o["size"] ?? "small").ToLowerInvariant());
                     int col = (int?)(double?)o["col"] ?? 0, row = (int?)(double?)o["row"] ?? 0;
                     IReadOnlyList<string> cities = o["cities"] is JsonArray a
                         ? [.. a.Select(c => c is JsonValue v && v.TryGetValue(out string? s) ? s : "")]
                         : [];
-                    GroupPreview group = kind is "deskfiles" or "deskapps"
+                    GroupPreview group = kind == "deskbox"
                         ? new((string?)o["groupTitle"], (bool?)o["rolledUp"] ?? false, (bool?)o["hideNames"] ?? false)
                         : default;
                     widgets.Add((kind, size, col, row, cities, group));

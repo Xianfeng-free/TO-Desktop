@@ -110,13 +110,8 @@ add_library(to_core_lib STATIC
     shell/shell_launch.cpp
     shell/jump_list.cpp
     shell/folder_stacks.cpp
-    shell/desktop_fence.cpp
-    shell/desktop_icons.cpp
+    shell/file_organizer.cpp
     shell/desktop_shelf.cpp
-    shell/organize/organize_dispatch.cpp
-    shell/organize/organize_input.cpp
-    shell/organize/organize_ole.cpp
-    shell/organize/organize_paint.cpp
     shell/wechat_source.cpp
     shell/wechat_db.cpp
     shell/feishu_source.cpp
@@ -201,6 +196,12 @@ add_library(to_core_lib STATIC
     render/wifi_glyph.cpp)
 add_dependencies(to_core_lib to_shaders)
 # C++/WinRT headers come with the Windows SDK.
+set(organizer_defaults "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/organizer-defaults.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${organizer_defaults}")
+file(READ "${organizer_defaults}" organizer_json)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/organizer_defaults.h"
+    CONTENT "inline constexpr wchar_t kOrganizerDefaults[] = LR\"json(@organizer_json@)json\";\n" @ONLY)
+target_include_directories(to_core_lib PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_include_directories(to_core_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${shader_out})
 target_compile_definitions(to_core_lib PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
 if(TO_DEVELOPMENT)

@@ -1,5 +1,4 @@
 #include "shell/desktop_shelf.h"
-#include "shell/desktop_fence.h"
 #include "ui/desktop_widgets.h"
 #include "ui/now_playing_card.h"
 #include "ui/widget_faces.h"
@@ -37,26 +36,17 @@ TEST(WidgetLayoutTest, NowPlayingLayoutFitsTheMediumCell)
 // The organizers' rows divide what their header leaves exactly: whole rows, no part of one.
 TEST(WidgetLayoutTest, ShelfRowsFillTheirCell)
 {
-    EXPECT_FALSE(WidgetSupports(WidgetKind::DeskFiles, WidgetSize::Small));
-    EXPECT_TRUE(WidgetSupports(WidgetKind::DeskFiles, WidgetSize::Medium));
-    EXPECT_TRUE(WidgetSupports(WidgetKind::DeskFiles, WidgetSize::Large));
-    EXPECT_TRUE(WidgetSupports(WidgetKind::DeskApps, WidgetSize::Small));
-    EXPECT_TRUE(WidgetSupports(WidgetKind::DeskApps, WidgetSize::Medium));
-    EXPECT_TRUE(WidgetSupports(WidgetKind::DeskApps, WidgetSize::Large));
-    for (WidgetKind kind : {WidgetKind::DeskFiles, WidgetKind::DeskApps}) {
-        for (WidgetSize size : {WidgetSize::Small, WidgetSize::Medium, WidgetSize::Large}) {
-            if (!WidgetSupports(kind, size))
-                continue;
-            for (bool hideNames : {false, true}) {
-                const float row = ShelfRowHeight(kind, size, hideNames), h = WidgetHeight(size);
-                if (size == WidgetSize::Small) {
-                    EXPECT_GT(row, 30.f);
-                    EXPECT_FLOAT_EQ(row * 3, h - kShelfBarHeight - 10.f);
-                } else {
-                    EXPECT_GT(row, 40.f);
-                }
-                EXPECT_LE(row, h - 32);
+    for (WidgetSize size : {WidgetSize::Small, WidgetSize::Medium, WidgetSize::Large}) {
+        EXPECT_TRUE(WidgetSupports(WidgetKind::DeskBox, size)); // one box kind, all three sizes
+        for (bool hideNames : {false, true}) {
+            const float row = ShelfRowHeight(WidgetKind::DeskBox, size, hideNames), h = WidgetHeight(size);
+            if (size == WidgetSize::Small) {
+                EXPECT_GT(row, 30.f);
+                EXPECT_FLOAT_EQ(row * 3, h - kShelfBarHeight - 10.f);
+            } else {
+                EXPECT_GT(row, 40.f);
             }
+            EXPECT_LE(row, h - 32);
         }
     }
 }
@@ -73,94 +63,47 @@ TEST(DesktopShelfTest, SortsTheDesktopByKind)
     EXPECT_EQ(ShelfKindOf(L"Projects.zip", true), ShelfKind::Folder); // a folder whatever its name
 }
 
-TEST(DesktopShelfTest, ShelfRemoveAndRestoreDesktopAndPinnedItems)
+TEST(DesktopShelfTest, ShelfShowsTheStoredFilesOfItsOwnCell)
 {
     const std::vector<ShelfItem> shelf{
-        {L"Notes", L"C:\\Users\\Demo\\Desktop\\notes.txt", false, ShelfKind::Document, 1, nullptr},
-        {L"Photo", L"C:\\Users\\Demo\\Desktop\\pic.png", false, ShelfKind::Picture, 1, nullptr},
-        {L"Tool", L"C:\\Users\\Demo\\Desktop\\Tool.lnk", false, ShelfKind::App, 1, nullptr},
-        {L"Report", L"D:\\Work\\report.docx", true, ShelfKind::Document, 1, nullptr},
+        {L"a.docx", L"D:\\Root\\工作\\a.docx", L"工作", ShelfKind::Document, 1, nullptr, true},
+        {L"b.png", L"D:\\Root\\工作\\b.png", L"工作", ShelfKind::Picture, 1, nullptr, true},
+        {L"c.docx", L"D:\\Root\\资料\\c.docx", L"资料", ShelfKind::Document, 1, nullptr, true},
+        {L"live.docx", L"C:\\Users\\Demo\\Desktop\\live.docx", L"", ShelfKind::Document, 1, nullptr, false},
     };
-    WidgetContent content;
-    content.pins.push_back({L"D:\\Work\\report.docx", L"Report"});
-
-    auto vis = ShelfVisibleItems(WidgetKind::DeskFiles, content, shelf);
-    ASSERT_EQ(vis.size(), 3u);
-    EXPECT_EQ(vis[0], 0u);
-    EXPECT_EQ(vis[1], 1u);
-    EXPECT_EQ(vis[2], 3u);
-
-    // Removing a desktop item records it in `hidden`; removing a pinned external item erases it from `pins`.
-    ShelfRemoveItem(content, L"c:\\users\\demo\\desktop\\notes.txt", true, 200);
-    ShelfRemoveItem(content, L"d:\\work\\report.docx", false, 200);
-    EXPECT_TRUE(content.pins.empty());
-    ASSERT_EQ(content.hidden.size(), 1u);
-
-    vis = ShelfVisibleItems(WidgetKind::DeskFiles, content, shelf);
-    ASSERT_EQ(vis.size(), 1u);
-    EXPECT_EQ(vis[0], 1u);
-
-    // Re-adding the hidden desktop item clears `hidden` and restores it.
-    EXPECT_TRUE(ShelfAddPaths(WidgetKind::DeskFiles, content, {L"C:\\Users\\Demo\\Desktop\\notes.txt"}, 200));
-    EXPECT_TRUE(content.hidden.empty());
-    vis = ShelfVisibleItems(WidgetKind::DeskFiles, content, shelf);
-    ASSERT_EQ(vis.size(), 2u);
+    WidgetContent work;
+    work.shelfTitle = L"工作";
+    EXPECT_EQ(ShelfVisibleItems(WidgetKind::DeskBox, work, shelf), (std::vector<size_t>{0u, 1u}));
+    WidgetContent other;
+    other.shelfTitle = L"资料";
+    EXPECT_EQ(ShelfVisibleItems(WidgetKind::DeskBox, other, shelf), (std::vector<size_t>{2u}));
+    WidgetContent unnamed; // desktop items are never claimed: only moved into a box's folder
+    EXPECT_FALSE(ShelfCellName(unnamed).empty());
+    EXPECT_TRUE(ShelfVisibleItems(WidgetKind::DeskBox, unnamed, shelf).empty());
 }
 
-TEST(DesktopShelfTest, ShelfDropAddsCrossBoxItemsAndClearsBlockingFilter)
+TEST(DesktopShelfTest, ShelfDragReorderPersistsOrder)
 {
     const std::vector<ShelfItem> shelf{
-        {L"App", L"C:\\Users\\Demo\\Desktop\\App.lnk", false, ShelfKind::App, 1, nullptr},
-        {L"Spec", L"C:\\Users\\Demo\\Desktop\\spec.md", false, ShelfKind::Document, 1, nullptr},
-        {L"Photo", L"D:\\Media\\shot.jpg", true, ShelfKind::Picture, 1, nullptr},
-    };
-
-    WidgetContent filesBox;
-    filesBox.text = L"pic"; // active Pictures filter
-    EXPECT_TRUE(ShelfAddPaths(WidgetKind::DeskFiles, filesBox, {L"D:\\Media\\shot.jpg", L"d:\\media\\shot.jpg"}, 200));
-    EXPECT_EQ(filesBox.pins.size(), 1u);
-    EXPECT_EQ(filesBox.text, L"pic"); // compatible item preserves filter
-
-    // Dropping a desktop .lnk (Other under DeskFiles filters) clears an incompatible filter and pins cross-box.
-    EXPECT_TRUE(ShelfAddPaths(WidgetKind::DeskFiles, filesBox, {L"C:\\Users\\Demo\\Desktop\\App.lnk"}, 200));
-    EXPECT_TRUE(filesBox.text.empty());
-    auto filesVis = ShelfVisibleItems(WidgetKind::DeskFiles, filesBox, shelf);
-    EXPECT_EQ(filesVis.size(), 3u);
-
-    WidgetContent appsBox;
-    EXPECT_TRUE(ShelfAddPaths(WidgetKind::DeskApps, appsBox, {L"C:\\Users\\Demo\\Desktop\\spec.md"}, 200));
-    auto appsVis = ShelfVisibleItems(WidgetKind::DeskApps, appsBox, shelf);
-    EXPECT_EQ(appsVis.size(), 2u);
-}
-
-TEST(DesktopShelfTest, ShelfDragReorderPersistsOrderAndPreservesHiddenFilterItems)
-{
-    const std::vector<ShelfItem> shelf{
-        {L"DocA", L"C:\\Desktop\\a.docx", false, ShelfKind::Document, 1, nullptr},
-        {L"PicB", L"C:\\Desktop\\b.png", false, ShelfKind::Picture, 1, nullptr},
-        {L"DocC", L"C:\\Desktop\\c.docx", false, ShelfKind::Document, 1, nullptr},
-        {L"DocD", L"C:\\Desktop\\d.docx", false, ShelfKind::Document, 1, nullptr},
+        {L"DocA", L"C:\\Root\\工作\\a.docx", L"工作", ShelfKind::Document, 1, nullptr, true},
+        {L"PicB", L"C:\\Root\\工作\\b.png", L"工作", ShelfKind::Picture, 1, nullptr, true},
+        {L"DocC", L"C:\\Root\\工作\\c.docx", L"工作", ShelfKind::Document, 1, nullptr, true},
+        {L"DocD", L"C:\\Root\\工作\\d.docx", L"工作", ShelfKind::Document, 1, nullptr, true},
     };
     WidgetContent content;
-    content.order = {L"C:\\Desktop\\b.png", L"C:\\Desktop\\d.docx", L"C:\\Desktop\\a.docx", L"C:\\Desktop\\c.docx"};
-    content.text = L"doc";
+    content.shelfTitle = L"工作";
+    content.order = {L"C:\\Root\\工作\\b.png", L"C:\\Root\\工作\\d.docx", L"C:\\Root\\工作\\a.docx", L"C:\\Root\\工作\\c.docx"};
+    auto vis = ShelfVisibleItems(WidgetKind::DeskBox, content, shelf);
+    ASSERT_EQ(vis, (std::vector<size_t>{1u, 3u, 0u, 2u}));
 
-    auto vis = ShelfVisibleItems(WidgetKind::DeskFiles, content, shelf);
-    ASSERT_EQ(vis, (std::vector<size_t>{3u, 0u, 2u}));
     std::vector<std::wstring> visiblePaths;
     visiblePaths.reserve(vis.size());
     for (size_t idx : vis)
         visiblePaths.push_back(shelf[idx].path);
-
-    // Move first visible item (DocD) to last slot (index 2).
+    // Move the first visible item (PicB) to the third slot.
     ShelfReorder(content.order, visiblePaths, 0, 2, 400);
-    vis = ShelfVisibleItems(WidgetKind::DeskFiles, content, shelf);
-    EXPECT_EQ(vis, (std::vector<size_t>{0u, 2u, 3u}));
-
-    // Switching back to All keeps PicB preserved in `order`.
-    content.text.clear();
-    const auto allVis = ShelfVisibleItems(WidgetKind::DeskFiles, content, shelf);
-    EXPECT_EQ(allVis, (std::vector<size_t>{0u, 2u, 3u, 1u}));
+    vis = ShelfVisibleItems(WidgetKind::DeskBox, content, shelf);
+    EXPECT_EQ(vis, (std::vector<size_t>{3u, 0u, 1u, 2u}));
 }
 
 namespace {
@@ -204,15 +147,14 @@ TEST(WidgetMultiDisplayTest, SeedingCopiesContentsOnceAndCompactsToSmallerGrid)
     WidgetContent clockContent;
     clockContent.cities = {L"Beijing", L"Tokyo", L"London", L"New York"};
     WidgetContent shelfContent;
-    shelfContent.pins = {{L"C:\\Work\\spec.md", L"spec"}};
-    shelfContent.hidden = {L"C:\\Desktop\\skip.txt"};
-    shelfContent.order = {L"C:\\Work\\spec.md"};
+    shelfContent.shelfTitle = L"工作";
+    shelfContent.order = {L"D:\\Root\\工作\\spec.md"};
     shelfContent.hideNames = true;
 
     std::vector<WidgetRecord> widgets{
         {WidgetKind::Notes, WidgetSize::Small, 0, 0, L"disp-main", noteContent},   {WidgetKind::Reminders, WidgetSize::Medium, 1, 0, L"disp-main", remContent},
         {WidgetKind::Photos, WidgetSize::Small, 9, 4, L"disp-main", photoContent}, // outside smallDisp grid
-        {WidgetKind::Clock, WidgetSize::Medium, 0, 1, L"disp-main", clockContent}, {WidgetKind::DeskFiles, WidgetSize::Large, 2, 1, L"disp-main", shelfContent},
+        {WidgetKind::Clock, WidgetSize::Medium, 0, 1, L"disp-main", clockContent}, {WidgetKind::DeskBox, WidgetSize::Large, 2, 1, L"disp-main", shelfContent},
     };
     std::vector<std::wstring> seeded{L"disp-main"};
     const std::vector<WidgetDisplay> displays{mainDisp, smallDisp};
@@ -242,9 +184,7 @@ TEST(WidgetMultiDisplayTest, SeedingCopiesContentsOnceAndCompactsToSmallerGrid)
     EXPECT_GE(widgets[7].row, 0);
     EXPECT_LT(widgets[7].row, smallRows);
     EXPECT_EQ(widgets[8].content.cities, clockContent.cities);
-    ASSERT_EQ(widgets[9].content.pins.size(), 1u);
-    EXPECT_EQ(widgets[9].content.pins[0].path, L"C:\\Work\\spec.md");
-    EXPECT_EQ(widgets[9].content.hidden, shelfContent.hidden);
+    EXPECT_EQ(widgets[9].content.shelfTitle, L"工作");
     EXPECT_EQ(widgets[9].content.order, shelfContent.order);
     EXPECT_TRUE(widgets[9].content.hideNames);
 }
@@ -328,7 +268,7 @@ TEST(WidgetMultiDisplayTest, CrossDisplayDropTargetChoiceAndFullDisplayFallback)
     EXPECT_EQ(desktopOnly.display, L"disp-left");
 }
 
-TEST(DesktopFenceTest, OnlyTwoNearbyClicksOnTheSameItemOpenIt)
+TEST(ShelfGroupTest, OnlyTwoNearbyClicksOnTheSameItemOpenIt)
 {
     const POINT p{100, 100};
     EXPECT_FALSE(ShelfDoubleClick(L"a", L"a", 0, 100, p, p));
@@ -338,84 +278,67 @@ TEST(DesktopFenceTest, OnlyTwoNearbyClicksOnTheSameItemOpenIt)
     EXPECT_TRUE(ShelfDoubleClick(L"a", L"A", 100, 101, p, p));
 }
 
-TEST(DesktopFenceTest, OneOwnerRegardlessOfFilterRollupAndDropDirection)
-{
-    const std::vector<ShelfItem> items{
-        {L"Note", L"C:\\Desktop\\note.txt", false, ShelfKind::Document, 1, nullptr},
-        {L"Mail", L"C:\\Desktop\\mail.lnk", false, ShelfKind::App, 1, nullptr},
-        {L"Pin", L"shell:AppsFolder\\Id", true, ShelfKind::App, 1, nullptr},
-    };
-    WidgetContent files, apps, custom;
-    custom.autoCollect = false;
-    apps.pins = {{items[2].path, items[2].name}};
-    const std::vector<ShelfGroup> groups{{WidgetKind::DeskFiles, &files}, {WidgetKind::DeskApps, &apps}, {WidgetKind::DeskApps, &custom}};
-    AssignShelfItems(groups, items);
-    EXPECT_EQ(*files.members, (std::vector<size_t>{0}));
-    EXPECT_EQ(*apps.members, (std::vector<size_t>{1, 2}));
-    EXPECT_TRUE(custom.members->empty());
-    ASSERT_TRUE(MoveToShelf(groups, groups[2], {{L"c:\\desktop\\NOTE.txt", L"Note"}, {items[2].path, L"Pin"}}, 2));
-    ASSERT_FALSE(MoveToShelf(groups, groups[2], {{items[1].path, L"Mail"}}, 2));
-    custom.rolledUp = true;
-    AssignShelfItems(groups, items);
-    EXPECT_TRUE(files.members->empty());
-    EXPECT_TRUE(apps.pins.empty());
-    EXPECT_EQ(*apps.members, (std::vector<size_t>{1}));
-    EXPECT_EQ(*custom.members, (std::vector<size_t>{0, 2}));
-    ASSERT_TRUE(MoveToShelf(groups, groups[0], {{items[1].path, L"Mail"}}, 2));
-    files.text = L"pic";
-    AssignShelfItems(groups, items);
-    EXPECT_EQ(*files.members, (std::vector<size_t>{1}));
-    EXPECT_TRUE(ShelfVisibleItems(groups[0].kind, files, items).empty());
-    EXPECT_TRUE(apps.members->empty());
-    ReleaseFromShelves(groups, items[1].path, true);
-    AssignShelfItems(groups, items);
-    EXPECT_TRUE(files.members->empty());
-    EXPECT_TRUE(apps.members->empty());
-    ASSERT_TRUE(MoveToShelf(groups, groups[1], {{items[1].path, L"Mail"}}, 2));
-    AssignShelfItems(groups, items);
-    EXPECT_EQ(*apps.members, (std::vector<size_t>{1}));
-}
-
-TEST(DesktopFenceTest, OverflowReachesTheLastItemInEverySize)
+TEST(ShelfGroupTest, OverflowReachesTheLastItemInEverySize)
 {
     std::vector<ShelfItem> items;
     for (int i = 0; i < 178; ++i)
-        items.push_back({L"Item", L"C:\\Desktop\\" + std::to_wstring(i), false, ShelfKind::App, 1, nullptr});
+        items.push_back({L"Item", L"C:\\Root\\工作\\" + std::to_wstring(i), L"工作", ShelfKind::Document, 1, nullptr, true});
     WidgetWorld world;
     world.shelf = &items;
     WidgetContent c;
-    for (auto kind : {WidgetKind::DeskFiles, WidgetKind::DeskApps}) {
-        for (auto& it : items)
-            it.kind = kind == WidgetKind::DeskFiles ? ShelfKind::Document : ShelfKind::App;
-        AssignShelfItems({{kind, &c}}, items);
-        for (auto size : {WidgetSize::Small, WidgetSize::Medium, WidgetSize::Large}) {
-            if (!WidgetSupports(kind, size))
-                continue;
-            c.scroll = ShelfScrollMax(kind, size, c, world);
-            EXPECT_GT(c.scroll, 0.f);
-            EXPECT_EQ(ShelfSlotAt(kind, size, c, items.size(), {WidgetWidth(size) - 20, WidgetHeight(size) - 20}), 177);
-        }
+    c.shelfTitle = L"工作";
+    c.members.emplace();
+    for (size_t i = 0; i < items.size(); ++i)
+        c.members->push_back(i);
+    for (auto size : {WidgetSize::Small, WidgetSize::Medium, WidgetSize::Large}) {
+        c.scroll = ShelfScrollMax(WidgetKind::DeskBox, size, c, world);
+        EXPECT_GT(c.scroll, 0.f);
+        EXPECT_EQ(ShelfSlotAt(WidgetKind::DeskBox, size, c, items.size(), {WidgetWidth(size) - 20, WidgetHeight(size) - 20}), 177);
     }
 }
 
-TEST(DesktopFenceTest, PersistGroupAndMigrateLegacyDuplicateCollectors)
+TEST(ShelfGroupTest, LegacyFreeOffsetsGiveWayToGridCells)
 {
     WidgetLayoutData layout;
-    ASSERT_TRUE(ParseWidgetLayoutJson(LR"({"widgets":[{"kind":"deskapps"},{"kind":"deskapps"}]})", L"primary", layout));
+    ASSERT_TRUE(ParseWidgetLayoutJson(
+        LR"({"widgets":[{"kind":"deskapps","size":"small","col":3,"row":1,"freeX":42,"freeY":-33,"rolledUp":true},)"
+        LR"({"kind":"deskfiles","size":"medium","col":1,"row":4,"freeX":-17,"freeY":18}]})", L"primary", layout));
     ASSERT_EQ(layout.widgets.size(), 2u);
-    EXPECT_TRUE(layout.widgets[0].content.autoCollect);
+    EXPECT_EQ(layout.widgets[0].kind, WidgetKind::DeskBox); // the two old box kinds are one now
+    EXPECT_EQ(layout.widgets[1].kind, WidgetKind::DeskBox);
+    EXPECT_EQ(layout.widgets[0].col, 3);
+    EXPECT_EQ(layout.widgets[0].row, 1);
+    EXPECT_TRUE(layout.widgets[0].content.rolledUp);
+    EXPECT_EQ(layout.widgets[1].col, 1);
+    EXPECT_EQ(layout.widgets[1].row, 4);
+    const auto saved = SerializeWidgetLayoutJson(layout);
+    EXPECT_EQ(saved.find(L"freeX"), std::wstring::npos);
+    EXPECT_EQ(saved.find(L"freeY"), std::wstring::npos);
+    EXPECT_EQ(saved.find(L"deskbox"), saved.find(L"deskbox")); // saved under the one kind name
+    EXPECT_NE(saved.find(L"deskbox"), std::wstring::npos);
+}
+
+TEST(ShelfGroupTest, PersistBoxTitleOrderAndSize)
+{
+    WidgetLayoutData layout;
+    ASSERT_TRUE(ParseWidgetLayoutJson(LR"({"widgets":[{"kind":"deskfiles"},{"kind":"deskapps"}]})", L"primary", layout));
+    ASSERT_EQ(layout.widgets.size(), 2u);
+    EXPECT_EQ(layout.widgets[0].kind, WidgetKind::DeskBox);
+    EXPECT_EQ(layout.widgets[1].kind, WidgetKind::DeskBox);
     auto& group = layout.widgets[1].content;
-    EXPECT_FALSE(group.autoCollect);
     group.shelfTitle = L"工作 📌";
     group.rolledUp = true;
+    group.hideNames = true;
     group.titleDraft = L"temporary";
+    group.order = {L"D:\\Root\\工作\\a.docx"};
     group.members = std::vector<size_t>{1};
     const auto data = SerializeWidgetLayoutJson(layout);
     ASSERT_TRUE(ParseWidgetLayoutJson(data, L"primary", layout));
     const auto& loaded = layout.widgets[1].content;
     EXPECT_EQ(loaded.shelfTitle, L"工作 📌");
     EXPECT_TRUE(loaded.rolledUp);
+    EXPECT_TRUE(loaded.hideNames);
     EXPECT_TRUE(loaded.titleDraft.empty());
-    EXPECT_FALSE(loaded.autoCollect);
+    EXPECT_EQ(loaded.order, (std::vector<std::wstring>{L"D:\\Root\\工作\\a.docx"}));
     EXPECT_FALSE(loaded.members);
 }

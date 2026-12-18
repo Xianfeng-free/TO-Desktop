@@ -21,7 +21,6 @@
 #include "settings_server.h"
 #include "shell/app_catalog.h"
 #include "shell/desktop_agent_client.h"
-#include "shell/desktop_icons.h"
 #include "shell/feishu_source.h"
 #include "shell/jump_list.h"
 #include "shell/notification_listener.h"
@@ -159,14 +158,7 @@ void BindNoteAndWidgetCallbacks()
 {
     g_app.widgets->onStatusRequest = UpdateStatus;
     g_app.widgets->menu = g_app.menu.get();
-    g_app.widgets->onAddWidgets = [] { OpenSettings(L"widgets"); };
-    g_app.widgets->onPickApps = [](const std::vector<std::wstring>& chosen, std::function<void(const std::vector<CatalogApp>&)> done) {
-        if (g_app.extras)
-            g_app.extras->PickApps(Tr(L"Add apps to the box"), chosen, [done = std::move(done)](const std::optional<std::vector<CatalogApp>>& picked) {
-                if (picked)
-                    done(*picked);
-            });
-    };
+    g_app.widgets->onAddWidgets = [](bool organizer) { OpenSettings(organizer ? L"organizer" : L"widgets"); };
     g_app.widgets->onCalendar = [] {
         if (!g_app.calendar->Visible())
             ToggleCalendar();
@@ -779,7 +771,6 @@ void ShutdownApp(HANDLE mutex, std::thread& startupThread)
     g_app.lifecycle.reset(), g_app.server.reset(), g_app.updates.reset(), g_app.listener.reset();
     g_app.wechat.reset(), g_app.feishu.reset(), g_app.usb.reset();
     g_app.notes.reset(), g_app.widgets.reset(), g_app.calendar.reset(), g_app.control.reset();
-    g_app.desktopIcons.reset();
     g_app.trayPanel.reset(), g_app.tray.reset(), g_app.start.reset();
     StopAppMenuJumpWorker();
     g_app.menu.reset(), g_app.preview.reset();

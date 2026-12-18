@@ -217,7 +217,7 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             if (!_windowLoaded) return;
             if (WidgetMapShown) ShowWidgetMap();
-            if (_page == 4) RefreshGallery();
+            if (_page is 4 or OrganizerPage) RefreshGallery();
             if (_page == 3) ShowNotifyPreview(false);
             if (_page == 5) ShowStagePreview(false);
             if (_page >= 10) ShowModulePreview(_page);
@@ -252,8 +252,8 @@ public sealed partial class MainWindow : Window, IDisposable
                 ShowWidgetMap();
                 Changed();
             },
-            () => { Changed(); if (WidgetMapShown) ShowWidgetMap(); if (_page == 4) RefreshGallery(); },
-            () => { Changed(); if (WidgetMapShown) ShowWidgetMap(); if (_page == 4) RefreshGallery(); },
+            () => { Changed(); if (WidgetMapShown) ShowWidgetMap(); if (_page is 4 or OrganizerPage) RefreshGallery(); },
+            () => { Changed(); if (WidgetMapShown) ShowWidgetMap(); if (_page is 4 or OrganizerPage) RefreshGallery(); },
             Changed);
     }
 
@@ -472,7 +472,6 @@ public sealed partial class MainWindow : Window, IDisposable
         BarDodgeSwitch.Visibility = CurrentSettings.AutoHide != "always" ? Visibility.Visible : Visibility.Collapsed;
         BarReserveSwitch.IsOn = CurrentSettings.BarReserve;
         BarFullscreenHideSwitch.IsOn = CurrentSettings.BarFullscreenHide;
-        DesktopIconsAvoidSwitch.IsOn = CurrentSettings.DesktopIconsAvoid;
         VisibleOptions.Visibility = CurrentSettings.AutoHide == "never" ? Visibility.Visible : Visibility.Collapsed;
         (CurrentSettings.BarEdge switch { "top" => EdgeTop, "left" => EdgeLeft, "right" => EdgeRight, _ => EdgeBottom }).IsChecked = true;
         LoadDisplayControls();
@@ -674,7 +673,6 @@ public sealed partial class MainWindow : Window, IDisposable
     private void OnBarDodgeToggled(object s, RoutedEventArgs e) => Set(x => x.BarDodge = BarDodgeSwitch.IsOn);
     private void OnBarReserveToggled(object s, RoutedEventArgs e) => Set(x => x.BarReserve = BarReserveSwitch.IsOn);
     private void OnBarFullscreenHideToggled(object s, RoutedEventArgs e) => Set(x => x.BarFullscreenHide = BarFullscreenHideSwitch.IsOn);
-    private void OnDesktopIconsAvoidToggled(object s, RoutedEventArgs e) => Set(x => x.DesktopIconsAvoid = DesktopIconsAvoidSwitch.IsOn);
     private void OnStatusStyleChecked(object s, RoutedEventArgs e) { if (s is RadioButton { Tag: string t }) Set(x => x.StatusStyle = t); }
     private void OnButtonSizeChecked(object s, RoutedEventArgs e)
     {

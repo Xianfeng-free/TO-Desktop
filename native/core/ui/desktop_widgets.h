@@ -29,12 +29,7 @@
 namespace to {
 
 class MediaSessionWatcher;
-class DesktopFence;
 struct WidgetStackPlan;
-namespace organize {
-class EditHost; // the OLE-backed text field (shell/organize/organize_input.h)
-}
-
 struct WidgetLocationConfig {
     bool manual = false;
     std::wstring country;
@@ -123,9 +118,7 @@ public:
     static bool ParseNames(const std::wstring& kind, const std::wstring& size, WidgetKind& outKind, WidgetSize& outSize);
 
     std::function<void()> onCalendar;    // a calendar widget was clicked
-    std::function<void()> onAddWidgets;  // "添加小组件…": the settings app's widget gallery
-    // The apps' box's “+”: Launchpad picking apps (those `chosen` ticked), done with the ones ticked.
-    std::function<void(const std::vector<std::wstring>& chosen, std::function<void(const std::vector<CatalogApp>&)> done)> onPickApps;
+    std::function<void(bool organizer)> onAddWidgets;  // "添加小组件…": the settings app's widget gallery
     std::function<void()> onStatusRequest;
     GlassMenu* menu = nullptr;           // a widget's menu (main's)
 
@@ -150,8 +143,8 @@ private:
     void Clear();
     void EnsureDisplays();
     void Load();
+    bool RebindStaleDisplays();
     bool SeedActiveDisplays();
-    bool SeedCategoryBoxes(); // one locked files box per kind, the first time the desktop shows any
     bool AddLoadedWidget(WidgetKind kind, WidgetSize size, int col, int row, const std::wstring& display, const WidgetContent& content);
     bool LoadFromJson(const std::wstring& text);
     void LoadDefaults();
@@ -199,10 +192,6 @@ private:
     void FinishShelfDrag(Widget& w);
     void UpdateShelfTarget(Widget& w, double now);
     void ShelfDragTick();
-    void AttachDropTarget(Widget& w);
-    void DetachDropTarget(Widget& w);
-    void OnShelfDropHover(Widget* w, bool hovering);
-    void OnShelfDropFiles(Widget* w, const std::vector<std::wstring>& paths);
     void Menu(Widget& w);
     void Activate(Widget& w);
     void Paint(Widget& w, Canvas& c);
@@ -212,9 +201,8 @@ private:
     // Notes and reminders: a click starts typing, keys edit, losing the focus ends it.
     void Click(Widget& w, POINT content);
     void StartEdit(Widget& w, int item);
-    // The organizers' rename field: the input area of the hybrid shell (organize_input's OLE-backed
-    // rich edit over the self-drawn header). False: no rich edit, the custom editor below takes over.
-    bool StartTitleEdit(Widget& w);
+    // The organizer rename field: ends the inline editor in the widget header.
+    // restoreForeground = false when focus moves to another widget or window.
     void EndEdit(Widget& w, bool restoreForeground = true);
     bool Key(Widget& w, UINT m, WPARAM wp);
     bool HandleKeyDown(Widget& w, std::wstring& text, WPARAM wp, bool& changed);
@@ -229,8 +217,7 @@ private:
     void PlaceImeWindow(Widget& w);
     // Photos: a picture from the folder, read and scaled on a worker thread.
     void PickFolder(Widget& w);
-    void AddToShelf(Widget& w);  // the organizer's “+”: apps from Launchpad, files from a file dialog
-    void PickShelfFiles(Widget& w);
+    void PickShelfFiles(Widget& w); // the box's “+”: picked files move into the box's folder
     void ShelfMenu(Widget& w, std::vector<MenuEntry>& entries, std::wstring& unpin) const;
     void KindMenu(Widget& w, std::vector<MenuEntry>& entries, std::wstring& unpin) const;
     bool ShelfCommand(Widget& w, int cmd, const std::wstring& unpin);
@@ -241,12 +228,16 @@ private:
     void OnMedia(LPARAM lp);       // a new snapshot of the session (WM_WIDGET_MEDIA)
     void UpdateSources();          // the media session and the desktop read only while their widgets show
     std::vector<ShelfGroup> ShelfGroups(bool activeOnly = false);
-    void SyncFence();
+    void SyncShelf();
     void ShelfChanged();
     void ToggleShelf(Widget& w);
     Widget* ShelfAt(POINT pt) const;
+    struct ShelfDropTarget; // a box's OLE drop target: files dragged from Explorer or the desktop
+    void RegisterShelfDrop(Widget& w);
+    Widget* ShelfByHwnd(HWND hwnd) const;
     void HoverShelfTarget(Widget& source, Widget* target);
-    bool ActivateHit(Widget& w);   // a music widget's control, an organizer's item or filter: true when one was hit
+    void DropOnShelf(Widget& w, const std::vector<std::wstring>& paths); // files dropped on a box
+    bool ActivateHit(Widget& w);   // a music widget's control or an organizer's item: true when one was hit
 
     friend struct DesktopWidgetsTestAccess;
     struct PhotoJob {
@@ -262,7 +253,6 @@ private:
     HINSTANCE instance_;
     HWND host_ = nullptr; // timers, the menu's owner
     HWND editHost_ = nullptr; // card-sized click-through focus/IME proxy while editing
-    std::unique_ptr<organize::EditHost> titleEdit_; // the organizers' rename field (input area, OLE-backed)
     Theme editTheme_{}; // the ink of the last painted frame: the rename field's text colour
     HWND prevForeground_ = nullptr;
     Widget* editingWidget_ = nullptr;
@@ -278,7 +268,6 @@ private:
     std::vector<std::wstring> seededDisplays_;
     std::wstring addTargetDisplay_;
     HWND addTargetWindow_ = nullptr;
-    bool oleReady_ = false;
     std::vector<std::unique_ptr<Widget>> widgets_;
     WidgetWorld world_;
     WidgetLocationConfig location_;
@@ -291,7 +280,6 @@ private:
     MediaSnapshot mediaSnap_;
     uint64_t mediaArtVersion_ = 0;
     std::unique_ptr<DesktopShelf> shelf_;        // the desktop's items, while an organizer shows
-    std::unique_ptr<DesktopFence> fence_;        // Explorer cells represented by these groups
     std::vector<ShelfItem> shelfItems_;
     ChineseCalendar lunar_;
     int lastMinute_ = -1;

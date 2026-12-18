@@ -7,11 +7,7 @@ using Windows.UI;
 
 namespace TO.Settings;
 
-// The desktop organizer (page 20): the boxes of glass on the desktop that gather its files and
-// shortcuts by kind, and the desktop icons that can be dragged freely on it. One switch turns the
-// whole module on and off; off hides the boxes and leaves the plain desktop, with every icon in
-// Explorer's hands. Its picture is the real desktop map (see MainWindow.Preview.cs): the wallpaper
-// and the boxes the core actually has in widgets.json, drawn in their grid cells in the same glass.
+// Page 20 uses the normal widget preview and the file organizer settings.
 public sealed partial class MainWindow
 {
     private const int OrganizerPage = 20;
@@ -27,6 +23,28 @@ public sealed partial class MainWindow
     private bool _orgRetryPending;
     private readonly List<MapCard> _orgCards = [];
     private int _orgBoxes;
+    private TextBlock? _orgHint;
+    private ResponsiveGrid? _orgGallery;
+
+    private void ShowOrganizerGallery()
+    {
+        if (_orgGallery == null) return;
+        if (_orgGallery.Children.Count == 0)
+        {
+            WidgetChoice[] choices =
+            [
+                new("deskbox", "small", Loc.T("Storage box"), Loc.T("Nine items at a glance, in its own folder"), "Desktop"),
+                new("deskbox", "medium", Loc.T("Storage box"), Loc.T("Files, shortcuts and folders dropped here move into its folder"), "Desktop"),
+                new("deskbox", "large", Loc.T("Storage box"), Loc.T("A full shelf of files, in its own folder"), "Desktop"),
+            ];
+            foreach (var choice in choices) _orgGallery.Children.Add(GalleryCard(choice));
+        }
+        else
+        {
+            RefreshGallery();
+        }
+        UpdateGallery();
+    }
 
     private StackPanel OrganizerMain()
     {
@@ -72,7 +90,7 @@ public sealed partial class MainWindow
         });
         _orgStage = new Border
         {
-            Height = 380,
+            Height = 220,
             CornerRadius = new CornerRadius(24),
             Background = PhotoBrush(),
             Child = stageContent,
@@ -91,6 +109,21 @@ public sealed partial class MainWindow
         _orgMain = new StackPanel { Visibility = Visibility.Collapsed, Spacing = 12 };
         _orgMain.Children.Add(_orgStage);
         _orgMain.Children.Add(_orgCaption);
+        _orgMain.Children.Add(new TextBlock
+        {
+            Text = Loc.T("Add widgets"),
+            Style = (Style)Application.Current.Resources["SectionStyle"],
+        });
+        _orgGallery = new ResponsiveGrid { MinCellWidth = 180, Gap = 12 };
+        _orgMain.Children.Add(_orgGallery);
+        _orgHint = new TextBlock
+        {
+            Style = (Style)Application.Current.Resources["FootnoteStyle"],
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+        };
+        _orgMain.Children.Add(_orgHint);
+        BuildFileRules(_orgMain);
         int at = CenterStack.Children.IndexOf(MainIme) + 1;
         CenterStack.Children.Insert(at, _orgMain);
 
@@ -99,12 +132,13 @@ public sealed partial class MainWindow
             Title = Loc.T("Desktop organizer"),
             SwitchName = Loc.T("Turn on the desktop organizer"),
             Flat = true,
-            Note = Loc.T("Gathers the desktop's files and shortcuts into boxes of glass by kind. Icons can be dragged on the desktop and the boxes can be placed anywhere."),
+            Note = Loc.T("Each box files the desktop items, shortcuts and folders dropped on it into its own folder."),
         };
         _orgSwitch.Toggled += (_, _) =>
         {
             if (_loading || _orgSwitch == null) return;
             CurrentSettings.DesktopOrganizer = _orgSwitch.IsOn;
+            UpdateGallery();
             Changed();
         };
         _orgWidgetsButton = new Button
@@ -136,12 +170,18 @@ public sealed partial class MainWindow
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
                 EnableRaisingEvents = true,
             };
-            void OnChanged(object _1, FileSystemEventArgs _2) =>
-                DispatcherQueue.TryEnqueue(() => { if (!_session.Closed && _page == OrganizerPage) ShowOrganizerMap(); });
-            _orgWatcher.Changed += OnChanged;
-            _orgWatcher.Created += OnChanged;
-            _orgWatcher.Renamed += (_, _) =>
-                DispatcherQueue.TryEnqueue(() => { if (!_session.Closed && _page == OrganizerPage) ShowOrganizerMap(); });
+            void Refresh()
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (_session.Closed || _page != OrganizerPage) return;
+                    ShowOrganizerMap();
+                    _refreshRuleRows?.Invoke();
+                });
+            }
+            _orgWatcher.Changed += (_, _) => Refresh();
+            _orgWatcher.Created += (_, _) => Refresh();
+            _orgWatcher.Renamed += (_, _) => Refresh();
         }
 
         var displays = DesktopDisplay.Read();
@@ -153,7 +193,6 @@ public sealed partial class MainWindow
             ScheduleOrganizerRetry();
             return;
         }
-        var rawWidgets = rawAll.Where(w => w.Kind is "deskfiles" or "deskapps").ToList();
         double workW = display is { WorkWidth: > 0, WorkHeight: > 0, Scale: > 0 } ? display.WorkWidth / display.Scale : 1920;
         double workH = display is { WorkWidth: > 0, WorkHeight: > 0, Scale: > 0 } ? display.WorkHeight / display.Scale : 1032;
         double waLeft = 0, waTop = 0, waRight = workW, waBottom = workH;
@@ -181,8 +220,9 @@ public sealed partial class MainWindow
         var faces = new List<(string Kind, string Size, IReadOnlyList<string> Cities, GroupPreview Group)>();
         var cells = new List<(string Kind, string Size, int Col, int Row)>();
         double step = WCell + WGap;
-        foreach (var (kind, size, col, row, cities, group) in RefitMapWidgets(rawWidgets, cols, rows))
+        foreach (var (kind, size, col, row, cities, group) in RefitMapWidgets(rawAll, cols, rows))
         {
+            if (kind != "deskbox") continue;
             var (wc, wr) = WidgetSpan(size);
             double w = wc * WCell + (wc - 1) * WGap, h = wr * WCell + (wr - 1) * WGap;
             if (group.RolledUp) h = WidgetFaces.GroupBarHeight;
@@ -265,6 +305,7 @@ public sealed partial class MainWindow
         _orgSwitch.IsOn = CurrentSettings.DesktopOrganizer;
         _loading = was;
         RefreshOrganizer();
+        _refreshRuleRows?.Invoke(); // the boxes may have changed while the page was away
     }
 
     // The picture follows the switch while it is still only an edit (nothing saved yet).
@@ -275,7 +316,7 @@ public sealed partial class MainWindow
         _orgMap.Opacity = on ? 1 : 0.45;
         _orgOffNote.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         _orgCaption.Text = !on ? Loc.T("Off: the desktop stays as Windows shows it, with every icon in place.")
-            : _orgBoxes == 0 ? Loc.T("No boxes on the desktop yet: add Desktop Files or Desktop Apps in the widgets page.")
-            : Loc.T("On: the desktop's files and shortcuts are gathered into boxes on the desktop; icons can be dragged to change their places. Save to apply.");
+            : _orgBoxes == 0 ? Loc.T("Add a Storage box below.")
+            : Loc.T("Drag a box to snap it to the widget grid. Click its title to collapse or expand it; right-click it to rename.");
     }
 }

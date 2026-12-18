@@ -24,10 +24,10 @@
 
 namespace to {
 
-// Music: the session playing, as the now-playing card shows it. DeskFiles, DeskApps: the desktop's files
-// and its apps' shortcuts gathered into a box (desktop organizers).
-// New kinds go last: HandleAddWidgetMessage accepts up to DeskApps.
-enum class WidgetKind { Clock, Calendar, Battery, Digital, System, Notes, Reminders, Photos, Weather, Bluetooth, Network, Music, DeskFiles, DeskApps };
+// Music: the session playing, as the now-playing card shows it. DeskBox: a named organizer box (格子):
+// desktop files and shortcuts dropped on it move into its folder under the storage root.
+// New kinds go last: HandleAddWidgetMessage accepts up to DeskBox.
+enum class WidgetKind { Clock, Calendar, Battery, Digital, System, Notes, Reminders, Photos, Weather, Bluetooth, Network, Music, DeskBox };
 enum class WidgetSize { Small, Medium, Large };
 // Glass: the bar's clear glass, its ink adapting to what shows through. Dusk: the same glass
 // dimmed by a dark veil, everything on it white (macOS's dimmed desktop widgets). Color: each
@@ -159,7 +159,7 @@ struct Reminder {
 // A widget's own content and its editing state.
 inline constexpr size_t kNoSelection = size_t(-1);
 
-inline bool IsShelfBox(WidgetKind k) { return k == WidgetKind::DeskFiles || k == WidgetKind::DeskApps; }
+inline bool IsShelfBox(WidgetKind k) { return k == WidgetKind::DeskBox; }
 inline constexpr float kShelfBarHeight = 40;
 inline constexpr size_t kMaxShelfTitle = 40;
 
@@ -172,7 +172,6 @@ struct WidgetContent {
     std::shared_ptr<const IconImage> image; // it, cropped and scaled to the widget
     std::wstring imageKey;       // the canvas's cache key of `image`
     bool editing = false;
-    bool oleEdit = false; // the text is edited by organize's OLE edit host: the shell paints no text/caret
     int item = -1;     // reminders: the item being edited
     size_t caret = 0;  // in the text being edited
     size_t anchor = kNoSelection; // notes: the selection's other end (kNoSelection: none)
@@ -182,20 +181,12 @@ struct WidgetContent {
     bool placeExtends = false;
     bool caretOn = true; // blinking
     float scroll = 0;   // reminders, the organizers: viewport offset, not saved
-    std::vector<ShelfPin> pins; // the organizers: what was added to them (saved)
-    std::vector<std::wstring> hidden; // the organizers: desktop items removed from this box (saved)
     std::vector<std::wstring> order;  // the organizers: custom item order by path (saved)
     std::wstring selectedPath; // transient single-click selection
-    std::wstring shelfTitle, titleDraft; // only the committed title persists
-    bool autoCollect = true, rolledUp = false;
-    // A files box pinned to one kind (its `text` filter: doc, pic, folder, other): it collects only that
-    // kind, never shows the filter chips, and its header is named after the kind unless renamed.
-    bool filterLocked = false;
-    // Where the user last let go of the box, in pixels off its grid cell: boxes are freely placed, the
-    // cell only keeps the layout they return to when the desktop is re-gridded.
-    float freeX = 0, freeY = 0;
-    // Indices into the current DesktopShelf snapshot, before filtering. Updated as one
-    // transaction for every group whenever that snapshot or membership changes.
+    std::wstring shelfTitle, titleDraft; // the box's name (its folder and rule); only the committed title persists
+    bool rolledUp = false;
+    // Indices into the current DesktopShelf snapshot: the stored items of this box's cell. Updated
+    // as one transaction whenever that snapshot or membership changes.
     std::optional<std::vector<size_t>> members;
     bool hideNames = false;     // the organizers: the icons without their names (saved)
     std::optional<D2D1_POINT_2F> pointer; // the organizers: the pointer over the widget (content DIP), its item lit
@@ -250,19 +241,17 @@ struct ShelfGroup {
     WidgetKind kind;
     WidgetContent* content;
 };
-void AssignShelfItems(const std::vector<ShelfGroup>& groups, const std::vector<ShelfItem>& items);
-bool MoveToShelf(const std::vector<ShelfGroup>& groups, ShelfGroup target, const std::vector<ShelfPin>& pins, size_t limit);
-void ReleaseFromShelves(const std::vector<ShelfGroup>& groups, std::wstring_view path, bool desktop);
+// The box's name: its title, or the default name while it has none. Also its folder and rule name.
+std::wstring ShelfCellName(const WidgetContent& content);
 bool ShelfDoubleClick(std::wstring_view previous, std::wstring_view current, DWORD first, DWORD now, POINT start, POINT end);
 bool ShelfPathEqual(std::wstring_view a, std::wstring_view b);
+// The stored items of a box: those in its cell folder, in the custom order.
 std::vector<size_t> ShelfVisibleItems(WidgetKind kind, const WidgetContent& content, const std::vector<ShelfItem>& shelf);
 int ShelfSlotAt(WidgetKind kind, WidgetSize size, const WidgetContent& content, size_t shownCount, D2D1_POINT_2F pt);
 // A dragged icon at the grid's top (-1) or bottom (1) rim: resting there turns the page; 0 elsewhere.
 int ShelfDragEdge(WidgetKind kind, WidgetSize size, const WidgetContent& content, D2D1_POINT_2F pt);
 float ShelfPageHeight(WidgetKind kind, WidgetSize size, bool hideNames); // the rows the box shows at once
 void ShelfReorder(std::vector<std::wstring>& order, const std::vector<std::wstring>& visiblePaths, size_t fromIdx, size_t toIdx, size_t maxEntries);
-void ShelfRemoveItem(WidgetContent& content, std::wstring_view path, bool isDesktopItem, size_t maxEntries);
-bool ShelfAddPaths(WidgetKind kind, WidgetContent& content, const std::vector<std::wstring>& paths, size_t maxEntries);
 
 bool ResolveWidgetTimeZone(const std::wstring& zoneKey, SYSTEMTIME& out);
 SYSTEMTIME ApplyUtcOffsetSeconds(const SYSTEMTIME& utc, int offsetSeconds);

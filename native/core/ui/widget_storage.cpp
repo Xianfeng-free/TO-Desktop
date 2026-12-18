@@ -36,7 +36,7 @@ const KindName kKinds[] = {{WidgetKind::Clock, L"clock"},         {WidgetKind::C
                            {WidgetKind::Digital, L"digital"},     {WidgetKind::System, L"system"},     {WidgetKind::Notes, L"notes"},
                            {WidgetKind::Reminders, L"reminders"}, {WidgetKind::Photos, L"photos"},     {WidgetKind::Weather, L"weather"},
                            {WidgetKind::Bluetooth, L"bluetooth"}, {WidgetKind::Network, L"network"},   {WidgetKind::Music, L"music"},
-                           {WidgetKind::DeskFiles, L"deskfiles"}, {WidgetKind::DeskApps, L"deskapps"}};
+                           {WidgetKind::DeskBox, L"deskbox"}};
 
 } // namespace
 
@@ -49,7 +49,16 @@ const wchar_t* NameOf(WidgetKind kind)
 bool ParseKind(const std::wstring& name, WidgetKind& kind)
 {
     const auto* it = std::ranges::find(kKinds, name, &KindName::name);
-    return it != std::end(kKinds) ? (kind = it->kind, true) : false;
+    if (it != std::end(kKinds)) {
+        kind = it->kind;
+        return true;
+    }
+    // The two earlier organizer kinds were merged into the one box kind.
+    if (name == L"deskfiles" || name == L"deskapps") {
+        kind = WidgetKind::DeskBox;
+        return true;
+    }
+    return false;
 }
 
 std::wstring ClampText(std::wstring text, size_t max)
@@ -123,36 +132,16 @@ WidgetContent ParseWidgetContent(const json::JsonObject& e)
     content.cities = ParseCityList(e);
     content.items = ParseReminderItems(e);
     content.shelfTitle = ClampText(std::wstring(e.GetNamedString(L"groupTitle", L"")), kMaxShelfTitle);
-    content.autoCollect = e.GetNamedBoolean(L"autoCollect", true);
-    content.filterLocked = e.GetNamedBoolean(L"filterLocked", false);
-    content.freeX = float(e.GetNamedNumber(L"freeX", 0.0));
-    content.freeY = float(e.GetNamedNumber(L"freeY", 0.0));
     content.rolledUp = e.GetNamedBoolean(L"rolledUp", false);
     content.hideNames = e.GetNamedBoolean(L"hideNames", false);
-    if (e.HasKey(L"pins") && e.GetNamedValue(L"pins").ValueType() == json::JsonValueType::Array)
-        for (const auto& pv : e.GetNamedArray(L"pins")) {
-            if (pv.ValueType() != json::JsonValueType::Object || content.pins.size() >= kMaxShelfPins)
-                continue;
-            const json::JsonObject po = pv.GetObject();
-            ShelfPin pin{std::wstring(po.GetNamedString(L"path", L"")), std::wstring(po.GetNamedString(L"name", L""))};
-            if (!pin.path.empty() && pin.path.size() < 32768)
-                content.pins.push_back(std::move(pin));
-        }
-    auto parseStrings = [&](const wchar_t* key, std::vector<std::wstring>& dst, size_t maxCount) {
-        if (!e.HasKey(key) || e.GetNamedValue(key).ValueType() != json::JsonValueType::Array)
-            return;
-        for (const auto& sv : e.GetNamedArray(key)) {
-            if (dst.size() >= maxCount)
-                break;
-            if (sv.ValueType() != json::JsonValueType::String)
+    if (e.HasKey(L"order") && e.GetNamedValue(L"order").ValueType() == json::JsonValueType::Array)
+        for (const auto& sv : e.GetNamedArray(L"order")) {
+            if (content.order.size() >= kMaxShelfItems * 2 || sv.ValueType() != json::JsonValueType::String)
                 continue;
             std::wstring s(sv.GetString());
             if (!s.empty() && s.size() < 32768)
-                dst.push_back(std::move(s));
+                content.order.push_back(std::move(s));
         }
-    };
-    parseStrings(L"hidden", content.hidden, 4096);
-    parseStrings(L"order", content.order, kMaxShelfPins * 2);
     return content;
 }
 
@@ -165,7 +154,7 @@ json::JsonObject SerializeWidget(WidgetKind kind, WidgetSize size, int col, int 
     e.SetNamedValue(L"row", json::JsonValue::CreateNumberValue(row));
     if (!display.empty())
         e.SetNamedValue(L"display", json::JsonValue::CreateStringValue(display));
-    if (kind == WidgetKind::Notes || (kind == WidgetKind::DeskFiles && !c.text.empty())) // a files box: its filter
+    if (kind == WidgetKind::Notes)
         e.SetNamedValue(L"text", json::JsonValue::CreateStringValue(c.text));
     if (kind == WidgetKind::Reminders) {
         json::JsonArray items;
@@ -179,39 +168,19 @@ json::JsonObject SerializeWidget(WidgetKind kind, WidgetSize size, int col, int 
         }
         e.SetNamedValue(L"items", items);
     }
-    if (kind == WidgetKind::DeskFiles || kind == WidgetKind::DeskApps) {
+    if (kind == WidgetKind::DeskBox) {
         if (!c.shelfTitle.empty())
             e.SetNamedValue(L"groupTitle", json::JsonValue::CreateStringValue(c.shelfTitle));
-        e.SetNamedValue(L"autoCollect", json::JsonValue::CreateBooleanValue(c.autoCollect));
-        if (c.filterLocked)
-            e.SetNamedValue(L"filterLocked", json::JsonValue::CreateBooleanValue(true));
-        if (c.freeX != 0.f || c.freeY != 0.f) {
-            e.SetNamedValue(L"freeX", json::JsonValue::CreateNumberValue(double(c.freeX)));
-            e.SetNamedValue(L"freeY", json::JsonValue::CreateNumberValue(double(c.freeY)));
-        }
         if (c.rolledUp)
             e.SetNamedValue(L"rolledUp", json::JsonValue::CreateBooleanValue(true));
         if (c.hideNames)
             e.SetNamedValue(L"hideNames", json::JsonValue::CreateBooleanValue(true));
-        json::JsonArray pins;
-        for (const ShelfPin& pin : c.pins) {
-            json::JsonObject po;
-            po.SetNamedValue(L"path", json::JsonValue::CreateStringValue(pin.path));
-            po.SetNamedValue(L"name", json::JsonValue::CreateStringValue(pin.name));
-            pins.Append(po);
+        if (!c.order.empty()) {
+            json::JsonArray order;
+            for (const std::wstring& s : c.order)
+                order.Append(json::JsonValue::CreateStringValue(s));
+            e.SetNamedValue(L"order", order);
         }
-        if (pins.Size() > 0)
-            e.SetNamedValue(L"pins", pins);
-        auto writeStrings = [&](const wchar_t* key, const std::vector<std::wstring>& src) {
-            if (src.empty())
-                return;
-            json::JsonArray arr;
-            for (const std::wstring& s : src)
-                arr.Append(json::JsonValue::CreateStringValue(s));
-            e.SetNamedValue(key, arr);
-        };
-        writeStrings(L"hidden", c.hidden);
-        writeStrings(L"order", c.order);
     }
     if (kind == WidgetKind::Photos && !c.folder.empty())
         e.SetNamedValue(L"folder", json::JsonValue::CreateStringValue(c.folder));
@@ -425,15 +394,9 @@ WidgetContent CopyWidgetContent(const WidgetContent& src)
     dst.items = src.items;
     dst.folder = src.folder;
     dst.cities = src.cities;
-    dst.pins = src.pins;
-    dst.hidden = src.hidden;
     dst.order = src.order;
     dst.hideNames = src.hideNames;
     dst.shelfTitle = src.shelfTitle;
-    dst.autoCollect = src.autoCollect;
-    dst.filterLocked = src.filterLocked;
-    dst.freeX = src.freeX;
-    dst.freeY = src.freeY;
     dst.rolledUp = src.rolledUp;
     return dst;
 }
@@ -454,22 +417,19 @@ bool ParseWidgetLayoutJson(const std::wstring& text, const std::wstring& desktop
         if (v.ValueType() != json::JsonValueType::Object)
             continue;
         json::JsonObject e = v.GetObject();
+        const std::wstring kindName(e.GetNamedString(L"kind", L""));
         WidgetKind k;
-        if (!ParseKind(std::wstring(e.GetNamedString(L"kind", L"")), k))
+        if (!ParseKind(kindName, k))
             continue;
         const WidgetSize size = NormalizeWidgetSize(k, ParseSize(std::wstring(e.GetNamedString(L"size", L"small"))));
         std::wstring display(e.GetNamedString(L"display", L""));
         if (display.empty())
             display = desktopDisplayId;
+        // Retire only the old automatically seeded category views. Their presence must never opt an
+        // existing installation into real moves. Everything else becomes the one box kind.
+        if ((kindName == L"deskfiles" || kindName == L"deskapps") && e.GetNamedBoolean(L"filterLocked", false))
+            continue;
         WidgetContent content = ParseWidgetContent(e);
-        // Legacy copies all enumerated the same desktop. Keep one collector per kind, or per locked kind.
-        if (IsShelfBox(k) && content.autoCollect &&
-            std::ranges::any_of(out.widgets, [k, &content](const auto& w) {
-                return w.kind == k && w.content.autoCollect && w.content.filterLocked == content.filterLocked && (!content.filterLocked || w.content.text == content.text);
-            }))
-            content.autoCollect = false;
-        if (k == WidgetKind::DeskFiles && size != WidgetSize::Large)
-            content.text.clear();
         AddUniqueDisplay(out.seededDisplays, display);
         out.widgets.push_back({k, size, int(e.GetNamedNumber(L"col", 0)), int(e.GetNamedNumber(L"row", 0)), std::move(display), std::move(content)});
     }
@@ -651,6 +611,53 @@ float DesktopWidgets::MaxActiveScale() const
     return best > 0.f ? best : ScaleFor(desktopDisplayId_);
 }
 
+// "\\?\DISPLAY#AOC2703#5&374b919&0&UID4358#{guid}" -> "\\?\DISPLAY#AOC2703#5&374b919&0#{guid}".
+// Windows gives the same monitor a fresh UID when it re-enumerates it (a remote-control
+// tool's virtual display, an HDR switch, a driver update); the rest of the path stays.
+std::wstring DisplayPathBase(const std::wstring& id)
+{
+    const size_t uid = id.find(L"&UID");
+    if (uid == std::wstring::npos)
+        return {};
+    const size_t end = id.find(L'#', uid);
+    return end == std::wstring::npos ? std::wstring{} : id.substr(0, uid) + id.substr(end);
+}
+
+bool DesktopWidgets::RebindStaleDisplays()
+{
+    auto present = [&](const std::wstring& id) {
+        return std::ranges::any_of(displays_, [&](const WidgetDisplay& d) { return d.id == id; });
+    };
+    bool changed = false;
+    for (auto& wp : widgets_) {
+        Widget& w = *wp;
+        if (w.display.empty() || present(w.display))
+            continue;
+        const std::wstring base = DisplayPathBase(w.display);
+        const WidgetDisplay* match = nullptr;
+        for (const WidgetDisplay& d : displays_) {
+            if (base.empty() || DisplayPathBase(d.id) != base)
+                continue;
+            if (IsDisplayActive(d.id)) {
+                match = &d;
+                break;
+            }
+            if (!match)
+                match = &d;
+        }
+        if (!match && displays_.size() == 1)
+            match = &displays_.front(); // a single screen: whatever its new id is
+        if (!match)
+            continue;
+        Log(L"widgets: display id is gone, %s follows %s", NameOf(w.kind), match->id.c_str());
+        w.display = match->id;
+        w.displayActive = IsDisplayActive(w.display);
+        AddUniqueDisplay(seededDisplays_, w.display);
+        changed = true;
+    }
+    return changed;
+}
+
 void DesktopWidgets::SetDisplays(std::vector<WidgetDisplay> displays, std::wstring desktopDisplayId, bool allDisplays, bool refresh)
 {
     const bool sameList = displays.size() == displays_.size() && std::ranges::equal(displays, displays_, SameWidgetDisplay);
@@ -664,9 +671,10 @@ void DesktopWidgets::SetDisplays(std::vector<WidgetDisplay> displays, std::wstri
         ClearAddTarget();
     if (!enabled_)
         return;
+    const bool rebound = RebindStaleDisplays();
     const bool seeded = SeedActiveDisplays();
     RefitToGrid(onlyInsetsChanged);
-    if (seeded) {
+    if (seeded || rebound) {
         Build();
         Save();
     }
@@ -712,8 +720,16 @@ bool DesktopWidgets::AddLoadedWidget(WidgetKind kind, WidgetSize size, int col, 
     w.overflowHidden = false;
     w.displayActive = IsDisplayActive(display);
     w.content = content;
-    if (kind == WidgetKind::DeskFiles && size != WidgetSize::Large)
-        w.content.text.clear();
+    if (kind == WidgetKind::DeskBox && w.content.shelfTitle.empty()) {
+        const std::wstring base = Tr(L"Storage box");
+        std::wstring name = base;
+        for (int n = 2; std::ranges::any_of(widgets_, [&](const auto& o) {
+                 return o->kind == WidgetKind::DeskBox && o.get() != &w && ShelfPathEqual(o->content.shelfTitle, name);
+             });
+             ++n)
+            name = base + L" " + std::to_wstring(n);
+        w.content.shelfTitle = name;
+    }
     return true;
 }
 
@@ -768,44 +784,12 @@ void DesktopWidgets::Load()
     }
     if (!read)
         LoadDefaults();
-    if (SeedActiveDisplays()) {
+    const bool rebound = RebindStaleDisplays();
+    const bool seeded = SeedActiveDisplays();
+    if (rebound || seeded) {
         RefitToGrid(false);
         Save();
     }
-    if (SeedCategoryBoxes())
-        Save();
-}
-
-// The desktop's files in the kinds a 360-style organizer would give a box of their own: one locked
-// box per kind, laid into the first free cells and never moved once placed.
-bool DesktopWidgets::SeedCategoryBoxes()
-{
-    const WidgetDisplay* display = FindDisplay(desktopDisplayId_);
-    if (!display || !IsDisplayActive(display->id))
-        return false;
-    if (std::ranges::any_of(widgets_, [](const auto& w) { return w->content.filterLocked; }))
-        return false;
-    static constexpr const wchar_t* kCategories[] = {L"doc", L"pic", L"folder", L"other"};
-    bool changed = false;
-    for (const wchar_t* category : kCategories) {
-        int col = 0, row = 0;
-        bool placed = false;
-        for (float want = 0.f; want < float(WidgetDisplayRows(*display)) && !placed; want += 1.f)
-            placed = FreeCellNear(*display, 0.f, want, WidgetSize::Large, nullptr, col, row);
-        if (!placed) {
-            Log(L"widgets: no room for the %s box", category);
-            continue;
-        }
-        WidgetContent content;
-        content.text = category;
-        content.filterLocked = true;
-        content.autoCollect = true;
-        AddLoadedWidget(WidgetKind::DeskFiles, WidgetSize::Large, col, row, display->id, content);
-        changed = true;
-    }
-    if (changed)
-        Log(L"widgets: one box per kind added");
-    return changed;
 }
 
 void DesktopWidgets::Save() const

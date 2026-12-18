@@ -487,15 +487,6 @@ HWND DesktopView()
     return nullptr;
 }
 
-HWND GroupDesktop(HWND view)
-{
-    const HWND host = view ? FindWindowExW(view, nullptr, L"TO.DesktopGroups.View", nullptr) : nullptr;
-    DWORD pid = 0;
-    if (!host || !GetWindowThreadProcessId(host, &pid) || pid != GetCurrentProcessId())
-        return nullptr;
-    return FindWindowExW(host, nullptr, L"SHELLDLL_DefView", nullptr);
-}
-
 constexpr WPARAM kToggleDesktopIcons = 0x7402; // the view's “Show desktop icons” command
 
 } // namespace
@@ -503,8 +494,6 @@ constexpr WPARAM kToggleDesktopIcons = 0x7402; // the view's “Show desktop ico
 std::optional<bool> ReadDesktopIconsHidden()
 {
     const HWND view = DesktopView();
-    if (HWND groups = GroupDesktop(view))
-        return !IsWindowVisible(groups);
     const HWND icons = view ? FindWindowExW(view, nullptr, L"SysListView32", nullptr) : nullptr;
     if (!icons)
         return std::nullopt;
@@ -518,8 +507,6 @@ bool SetDesktopIconsHidden(bool hidden)
         return false;
     if (*now == hidden)
         return true;
-    if (HWND groups = GroupDesktop(DesktopView()))
-        return ShowWindowAsync(groups, hidden ? SW_HIDE : SW_SHOWNA) != FALSE;
     DWORD_PTR result = 0;
     return SendMessageTimeoutW(DesktopView(), WM_COMMAND, kToggleDesktopIcons, 0, SMTO_ABORTIFHUNG, 2000, &result) != 0;
 }

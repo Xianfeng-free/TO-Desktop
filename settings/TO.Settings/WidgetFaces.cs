@@ -360,27 +360,21 @@ internal static partial class WidgetFaces
                     Pause(w / 2, cy);
                     break;
                 }
-            case "deskfiles":
-            case "deskapps":
+            case "deskbox":
                 {
-                    // PaintShelfFace, with examples: the gallery does not read the desktop.
-                    (Icon Icon, string Name, uint Top, uint Bottom)[] items = kind == "deskapps"
-                        ? [(Icon.World, "Browser", 0x5AC8FA, 0x0A84FF), (Icon.Mail, "Mail", 0x6AAEFF, 0x2D6BEA),
-                           (Icon.Music, "Music", 0xFF6F91, 0xE0245E), (Icon.Folder, "File Explorer", 0xFFD66B, 0xF2A922),
-                           (Icon.Terminal2, "Terminal", 0x5C6370, 0x2B2F36), (Icon.Note, "Notes", 0xFFE27A, 0xF5C400),
-                           (Icon.Calculator, "Calculator", 0x8E9AAF, 0x4A5568), (Icon.Settings, "Settings", 0xA7AFBC, 0x67707D)]
-                        : [(Icon.File, "Report.docx", 0x6AAEFF, 0x2D6BEA), (Icon.Photo, "Photo.jpg", 0xFFB86B, 0xF0623A),
-                           (Icon.Folder, "Projects", 0xFFD66B, 0xF2A922), (Icon.File, "Budget.xlsx", 0x7CDB8A, 0x30B158),
-                           (Icon.File, "Notes.txt", 0xB8C2CC, 0x7A8592), (Icon.Folder, "Downloads", 0xFFD66B, 0xF2A922),
-                           (Icon.Photo, "Screenshot.png", 0x8CD3FF, 0x3A8DDE), (Icon.File, "Slides.pptx", 0xFF7A70, 0xE5383B)];
+                    // PaintShelfFace, with examples: the gallery does not read any folder.
+                    (Icon Icon, string Name, uint Top, uint Bottom)[] items =
+                        [(Icon.File, "Report.docx", 0x6AAEFF, 0x2D6BEA), (Icon.Photo, "Photo.jpg", 0xFFB86B, 0xF0623A),
+                         (Icon.Folder, "Projects", 0xFFD66B, 0xF2A922), (Icon.File, "Budget.xlsx", 0x7CDB8A, 0x30B158),
+                         (Icon.File, "Notes.txt", 0xB8C2CC, 0x7A8592), (Icon.World, "Browser", 0x5AC8FA, 0x0A84FF),
+                         (Icon.Photo, "Screenshot.png", 0x8CD3FF, 0x3A8DDE), (Icon.File, "Slides.pptx", 0xFF7A70, 0xE5383B)];
                     // GridOf (widget_extra_faces.cpp): whole cells inside the widgets' 16 of padding.
                     const double Edge = 16;
                     double top = GroupBarHeight, icon;
                     int cols, rows;
-                    bool names = !hideNames;
                     bool tiny = size == "small";
                     double left = tiny ? 12 : Edge, right = w - left, end = right - (tiny || rolledUp ? 0 : 26);
-                    string groupLabel = string.IsNullOrEmpty(groupTitle) ? Loc.T(kind == "deskapps" ? "Desktop Apps" : "Desktop Files") : groupTitle;
+                    string groupLabel = string.IsNullOrEmpty(groupTitle) ? Loc.T("Storage box") : groupTitle;
                     DrawIcon(c, rolledUp ? Icon.ChevronRight : Icon.ChevronDown, left - 6, 6, left + 16, 34, IconSize.Sm, p.Sub);
                     Text(c, groupLabel, left + 20, 6, end - 27, 34, tiny ? Design.TypeFootnote : Design.TypeBody, p.Text, 2, 0, p);
                     Fill(c, end - 22, 11, end, 29, 9, p.Track);
@@ -388,34 +382,11 @@ internal static partial class WidgetFaces
                     if (rolledUp) break;
                     if (!tiny) DrawIcon(c, Icon.Plus, right - 22, 9, right, 31, IconSize.Sm, p.Text);
                     Fill(c, left, 35.5, right, 36.5, 0, p.Track);
-                    if (kind == "deskfiles")
-                    {
-                        if (size == "large")
-                        {
-                            double x = Edge;
-                            const double PillH = Design.ControlButtonHeightSmall;
-                            foreach (var (label, on) in new[] { ("All", true), ("Documents", false), ("Pictures", false),
-                                                                 ("Folders", false), ("Others", false) })
-                            {
-                                string t = Loc.T(label);
-                                double pw = TextWidth(t, Design.TypeFootnote, on ? "TitleFont" : "TextFont") + 2 * Design.ControlButtonPadXSmall;
-                                Fill(c, x, top, x + pw, top + PillH, PillH / 2, on ? p.Blue : p.Face);
-                                Text(c, t, x, top, x + pw, top + PillH, Design.TypeFootnote, on ? p.OnAccent : p.Sub, on ? 2 : 0, 1, p);
-                                x += pw + Design.SpaceXs;
-                            }
-                            top += 30;
-                        }
-                        cols = 5;
-                        icon = size == "large" ? 40 : 32;
-                    }
-                    else
-                    {
-                        cols = size == "small" ? 3 : 4;
-                        icon = tiny ? 30 : size == "large" ? 42 : 32;
-                        names = !tiny && !hideNames;
-                    }
+                    cols = tiny ? 3 : 4;
+                    icon = tiny ? 30 : size == "large" ? 42 : 32;
+                    bool names = !tiny && !hideNames;
                     double room = h - 10 - top;
-                    rows = size == "small" && kind == "deskapps" ? 3 : Math.Max(1, (int)(room / (icon + (names ? 22 : 12))));
+                    rows = tiny ? 3 : Math.Max(1, (int)(room / (icon + (names ? 22 : 12))));
                     double cellW = (w - 2 * Edge) / cols, cellH = room / rows;
                     int count = Math.Min(items.Length, cols * rows - 1); // the last cell adds (PaintAddCell)
                     for (int i = 0; i < count; i++)

@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     private sealed record WidgetChoice(string Kind, string Size, string Name, string Note, string Category);
 
     // The gallery's groups, in order; a segmented control above shows all of them or one.
-    private static readonly string[] WidgetCategoryNames = ["Clock", "Weather", "Calendar", "Productivity", "Photos", "Music", "Desktop", "System"];
+    private static readonly string[] WidgetCategoryNames = ["Clock", "Weather", "Calendar", "Productivity", "Photos", "Music", "System"];
 
     private static WidgetChoice[] WidgetChoices =>
     [
@@ -35,11 +35,6 @@ public sealed partial class MainWindow
         new("photos", "medium", Loc.T("Photos"), Loc.T("Changes every 10 minutes"), "Photos"),
         new("music", "small", Loc.T("Music"), Loc.T("The track and its controls"), "Music"),
         new("music", "medium", Loc.T("Music"), Loc.T("Progress and controls added"), "Music"),
-        new("deskfiles", "medium", Loc.T("Desktop Files"), Loc.T("The desktop's files in one box"), "Desktop"),
-        new("deskfiles", "large", Loc.T("Desktop Files"), Loc.T("The desktop's files in one box, sorted by kind"), "Desktop"),
-        new("deskapps", "small", Loc.T("Desktop Apps"), Loc.T("Nine shortcuts"), "Desktop"),
-        new("deskapps", "medium", Loc.T("Desktop Apps"), Loc.T("The desktop's shortcuts in one box"), "Desktop"),
-        new("deskapps", "large", Loc.T("Desktop Apps"), Loc.T("Up to sixteen at a glance"), "Desktop"),
         new("battery", "small", Loc.T("Battery"), Loc.T("Battery ring"), "System"),
         new("system", "small", Loc.T("System monitor"), Loc.T("CPU, memory and disk"), "System"),
         new("system", "medium", Loc.T("System monitor"), Loc.T("Three rings"), "System"),
@@ -90,9 +85,14 @@ public sealed partial class MainWindow
         WidgetGallery.Opacity = on ? 1 : Design.ControlDisabledContent;
         WidgetGallery.IsHitTestVisible = on;
         foreach (var button in _desktopGalleryButtons) button.IsEnabled = desktop;
-        // Only why the gallery does not answer: the widgets are off, or the module that shows the boxes is.
-        WidgetHint.Text = Loc.T(!on ? "Turn on Desktop widgets first." : "Turn on the desktop organizer on its page to add boxes.");
-        WidgetHint.Visibility = on && desktop ? Visibility.Collapsed : Visibility.Visible;
+        WidgetHint.Text = Loc.T("Turn on Desktop widgets first.");
+        WidgetHint.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        _orgWidgetsButton?.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        if (_orgHint != null)
+        {
+            _orgHint.Text = Loc.T(on ? "Turn on the desktop organizer" : "Turn on Desktop widgets first.");
+            _orgHint.Visibility = desktop ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     // A gallery card: the widget on a piece of the bar's glass over the picture, rendered like the hero.
@@ -150,26 +150,28 @@ public sealed partial class MainWindow
 
     private async void OnWidgetCardClick(Button button, WidgetChoice choice)
     {
-        if (_addingWidget || _tilesStopped || (choice.Category == "Desktop" && !CurrentSettings.DesktopOrganizer)) return;
+        if (_addingWidget || _tilesStopped || (choice.Category == "Desktop" && (!CurrentSettings.DesktopOrganizer || !SideWidgets.WidgetsOn))) return;
         _addingWidget = true;
         button.IsEnabled = false;
         try
         {
             string? error = await _client.AddWidgetAsync(choice.Kind, choice.Size);
             if (_tilesStopped || _session.Closed) return;
-            WidgetHint.Text = error == null
-                ? choice.Category == "Desktop"
-                    ? Loc.T("Drag items between groups. Click a title to collapse or expand. Right-click to rename.")
-                    : Loc.F("Added “{0}” to the desktop.", choice.Name)
+            var hint = choice.Category == "Desktop" ? _orgHint! : WidgetHint;
+            hint.Text = error == null
+                ? Loc.F("Added “{0}” to the desktop.", choice.Name)
                 : error.Contains("room", StringComparison.OrdinalIgnoreCase)
                     ? Loc.T("No room on the desktop: remove or shrink a widget first.")
                     : Loc.F("Not added: {0}", error);
-            WidgetHint.Visibility = Visibility.Visible;
+            hint.Visibility = Visibility.Visible;
         }
         finally
         {
             _addingWidget = false;
-            if (!_tilesStopped && !_session.Closed) button.IsEnabled = true;
+            if (!_tilesStopped && !_session.Closed)
+            {
+                button.IsEnabled = SideWidgets.WidgetsOn && (choice.Category != "Desktop" || CurrentSettings.DesktopOrganizer);
+            }
         }
     }
 
@@ -179,6 +181,9 @@ public sealed partial class MainWindow
         if (_tilesStopped) return;
         foreach (var preview in _galleryStages)
         {
+            bool organizerCard = preview.Choice.Category == "Desktop";
+            bool organizerPage = _page == OrganizerPage;
+            if (organizerCard != organizerPage) continue;
             if (preview.RenderedMaterial != null &&
                 preview.RenderedMaterial.SameMaterial(CurrentSettings.ForSurface(MaterialSurface.Widgets)) &&
                 preview.RenderedMaterial.WidgetMaterial == CurrentSettings.WidgetMaterial &&

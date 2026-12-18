@@ -183,15 +183,15 @@ Under Notifications → Notification position in Settings, choose Follow taskbar
   <img src="docs/images/readme/widgets.jpg" alt="Widgets on the desktop" width="100%">
 </p>
 
-Fourteen kinds — clock, digital clock, calendar (with the lunar calendar), weather, battery, Bluetooth devices, network, system monitor, notes, reminders, photos, music, desktop files and desktop apps — in three sizes. The medium clock and digital clock show the time in a few cities; right-click and choose 更改城市… (Change city) to swap any of them. They snap to a grid wherever you drop them; hover one and an arc appears at its lower corner, drag it to resize. Widgets sit below all windows and come to the top when you press Win + D.
+Thirteen kinds — clock, digital clock, calendar (with the lunar calendar), weather, battery, Bluetooth devices, network, system monitor, notes, reminders, photos, music and storage boxes — in three sizes. The medium clock and digital clock show the time in a few cities; right-click and choose 更改城市… (Change city) to swap any of them. They snap to a grid wherever you drop them; hover one and an arc appears at its lower corner, drag it to resize. Widgets sit below all windows and come to the top when you press Win + D.
 
-**Desktop groups**　Under Widgets → Desktop, add Desktop Files or Desktop Apps. The first group of each kind collects matching items automatically. Additional groups start empty. Drag icons to reorder them, move them between groups or release them onto the desktop. Click a title to roll up the group. Right-click to rename it or change automatic collection. Scroll to see more items.
+**Desktop organizer**　Choose a dedicated folder and review the rules in Desktop Organizer, then add a storage box (small, medium or large) on the same page. Boxes snap to the shared widget grid. A box's title is its cell name and its folder name under the storage folder: drag a desktop file, an application shortcut or a folder onto a box and it is **moved** into that folder (a folder with everything inside), leaving the desktop clean; an existing name is never renamed automatically — Windows asks whether to replace or skip it. Automatic sorting is on by default: a desktop file matching the rule of a box with the same name is moved into that box's folder (automatic sorting only matches files; folders are moved when dropped on a box). Programs that depend on the old paths may temporarily lose access. Hidden and system files, desktop.ini and the public desktop are excluded.
 
 <p align="center">
-  <img src="docs/images/readme/desktop-groups.png" alt="Desktop groups with sample files, apps and a rolled-up group" width="100%">
+  <img src="docs/images/readme/desktop-groups.png" alt="Desktop storage boxes and a rolled-up box, with sample data" width="100%">
 </p>
 
-Single-click to select a grouped item and double-click to open it. A separate Windows Shell view lists only ungrouped icons, freeing their former cells without changing file paths or attributes. Closing the groups or exiting TO restores Explorer's own layout. Changes to icon positions in the separate view stay local to that session. TO skips the view switch while 360 Desktop Lite is running.
+Click to select and double-click to open. Right-click to rename the box, add files, show names, reveal a file, or restore one or all files to the desktop. Organized files stay in their boxes; only a manual restore puts them back on the desktop. See the [recovery guide](docs/FILE-ORGANIZER.md) (Chinese).
 
 With several displays, each display has widgets of its own: a display seen for the first time starts with a copy of the main display's widgets (contents included), and from then on each set is its own. Drag a widget to another display and it belongs there; a display that is unplugged keeps its widgets, and they come back with it. Settings can put them back on a single display.
 
@@ -236,7 +236,7 @@ More strip controls:
 
 ## Getting started
 
-1. Download `TO-<version>-win-x64.zip` from [Releases](https://github.com/Xianfeng-free/TO-Desktop/releases/latest) and unzip it anywhere.
+1. Download `TO桌面助手-Setup-<version>-x64.exe` from [Releases](https://github.com/Xianfeng-free/TO-Desktop/releases/latest) and run the installer, or download `TO-<version>-win-x64.zip` and unzip it anywhere. The installer removes the legacy 旧版 TO桌面助手 first.
 2. Run `TO.exe`. The glass taskbar appears at the bottom of the screen; on first run it imports the apps pinned to the Windows taskbar.
 3. Double-click TO's tray icon, or right-click it and choose 外观设置… (Appearance settings…), to open the settings: material, size, pinned apps, notifications, widgets and the four modules' switches. Check for updates on the 关于 (About) page.
 4. Right-click the tray icon and choose 退出 TO (Quit TO) to exit completely. Settings are kept in `%LOCALAPPDATA%\TO`. If you turned on Enhanced search in Spotlight, the optional `TOIndexer` service runs as `LocalSystem` from `%ProgramFiles%\TO\Indexer` and answers local queries over `\\.\pipe\TOIndexer`; you can turn it off in Settings or remove it during uninstall.
@@ -256,7 +256,7 @@ TO's releases are not code-signed, so each new version's files have no reputatio
 
 ## Status
 
-- **Ready for daily use**: taskbar, menu bar, start menu, Launchpad, Spotlight, File Stacks, Now playing, control centre, calendar, tray, notifications, desktop widgets, Stage Manager, settings.
+- **Ready for daily use**: taskbar, menu bar, start menu, Launchpad, Spotlight, File Stacks, Now playing, control centre, calendar, tray, notifications, desktop widgets, desktop organizer, Stage Manager, settings.
 - **Experimental**: Windows notifications shown as TO cards; WeChat and Feishu messages; reading WeChat 4.x's local database.
 - **Known limits**: recorders and remote-control apps that use DXGI desktop duplication (UU Remote, ToDesk, Sunlogin) may miss TO. Under System, Remote control compatibility defaults to Auto for RustDesk (requires tray hosting and a visible icon) and UU Remote (window indicators). Choose Always enabled for recording or if detection fails. The glass shows the wallpaper while compatibility is active. On laptops with two GPUs, TO needs one restart after its first run.
 

@@ -1,10 +1,8 @@
 // The music widget and the desktop organizers' faces (widget_faces.h): the now-playing card's look on
 // a widget (the art with its corners, the track, the progress between its times, the transport), and
-// the desktop's files and apps gathered into a box of glass, as the desktop organizers (Fences and
-// their kind) gather them.
+// the stored files and desktop application shortcuts.
 #include "ui/widget_faces_internal.h"
 #include "design_tokens.h"
-#include "shell/organize/organize_paint.h"
 
 #include "localization.h"
 #include "ui/now_playing_card.h"
@@ -20,7 +18,7 @@ namespace {
 
 using Pal = WidgetPal;
 
-constexpr float kPad = organize::Skin::pad; // the window skin's padding (organize_paint)
+constexpr float kPad = design::kWidgetPad; // the window skin's padding
 constexpr D2D1_COLOR_F kHeart = kit::Argb(design::kColorPink);
 
 void PaintArt(Canvas& c, const WidgetWorld& world, const Theme& t, D2D1_RECT_F r)
@@ -59,21 +57,7 @@ void PaintControl(Canvas& c, const Theme& t, D2D1_POINT_2F o, float r, int dir, 
         hits.push_back({D2D1::RectF(o.x - r - 4, o.y - r - 4, o.x + r + 4, o.y + r + 4), id});
 }
 
-// Desktop organizers: which items a files box shows under its filter.
-bool InFilter(const ShelfItem& it, const std::wstring& filter)
-{
-    if (filter == L"doc")
-        return it.kind == ShelfKind::Document;
-    if (filter == L"pic")
-        return it.kind == ShelfKind::Picture;
-    if (filter == L"folder")
-        return it.kind == ShelfKind::Folder;
-    if (filter == L"other")
-        return it.kind == ShelfKind::Archive || it.kind == ShelfKind::Other || it.kind == ShelfKind::App;
-    return true;
-}
-
-// A box's items: the desktop's of its kind (minus removed ones), plus pinned items in custom order.
+// A box's items: the stored files of its cell folder, plus pinned items in custom order.
 std::vector<size_t> ShelfShown(WidgetKind kind, const WidgetContent& content, const WidgetWorld& world)
 {
     return world.shelf ? ShelfVisibleItems(kind, content, *world.shelf) : std::vector<size_t>{};
@@ -88,23 +72,20 @@ struct ShelfGrid {
     float Bottom() const { return top + float(rows) * cellH; }
 };
 
-constexpr float kHeaderH = organize::Skin::headerH; // the title's line and the air under it (kShelfBarHeight − pad)
-constexpr float kPillsH = 30;  // the files box's kinds
-constexpr float kNameH = organize::Skin::nameH; // a name under its icon (the icon container's name line)
+constexpr float kHeaderH = 24.f; // the title's line and the air under it (kShelfBarHeight − pad)
+constexpr float kNameH = 18.f;   // a name under its icon (the icon container's name line)
 
-ShelfGrid GridOf(WidgetKind kind, WidgetSize size, bool hideNames, float fw, float fh)
+ShelfGrid GridOf(WidgetKind, WidgetSize size, bool hideNames, float fw, float fh)
 {
     ShelfGrid g;
-    const bool files = kind == WidgetKind::DeskFiles;
-    const bool hasPills = files && size == WidgetSize::Large;
-    g.top = kShelfBarHeight + (hasPills ? kPillsH : 0.f);
+    g.top = kShelfBarHeight;
     const float room = fh - 10.f - g.top;
-    if (!files && size == WidgetSize::Small) {
+    if (size == WidgetSize::Small) {
         g.cols = g.rows = 3, g.icon = 30, g.names = false; // nine, as a folder's icon shows its apps
     } else {
-        g.cols = files ? 5 : 4;
+        g.cols = 4;
         g.names = !hideNames;
-        g.icon = files ? (size == WidgetSize::Large ? 40.f : 32.f) : (size == WidgetSize::Large ? 42.f : 32.f);
+        g.icon = size == WidgetSize::Large ? 42.f : 32.f;
         g.rows = std::max(1, int(room / (g.icon + (g.names ? kNameH + 4 : 12))));
     }
     g.cellW = (fw - 2 * kPad) / float(g.cols);
@@ -218,50 +199,31 @@ void PaintNameTip(Canvas& c, const Theme& t, const std::wstring& name, D2D1_RECT
 // The cell that adds: a dashed add tile, as Launchpad's "add apps" tile.
 void PaintAddCell(Canvas& c, const Theme& t, D2D1_RECT_F icon, const kit::State& s) { kit::AddTile(c, t, icon, (icon.right - icon.left) * 0.24f, s); }
 
-// A files box's filter tag as the name its header goes by (the same words its chips use).
-const wchar_t* FilterLabel(const std::wstring& filter)
-{
-    if (filter == L"doc")
-        return L"Documents";
-    if (filter == L"pic")
-        return L"Pictures";
-    if (filter == L"folder")
-        return L"Folders";
-    return L"Others";
-}
-
-void PaintShelfHeader(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& content, const Theme& t, float fw, size_t count, std::vector<WidgetHit>& hits)
+void PaintShelfHeader(Canvas& c, WidgetKind, WidgetSize size, WidgetContent& content, const Theme& t, float fw, size_t count, std::vector<WidgetHit>& hits)
 {
     const bool compact = size == WidgetSize::Small;
     const float mid = kShelfBarHeight / 2, left = compact ? 12.f : kPad, right = fw - left;
     const D2D1_RECT_F arrow = D2D1::RectF(left - 6, 6, left + 16, kShelfBarHeight - 6);
     c.Icon(content.rolledUp ? Icon::ChevronRight : Icon::ChevronDown, arrow, kIconSm, t.subtext);
     const std::wstring n = std::to_wstring(count);
-    const float badgeWidth = std::max(22.f, c.TextWidth(n, organize::Skin::countType) + 12);
+    const float badgeWidth = std::max(22.f, c.TextWidth(n, design::kTypeCaption) + 12);
     const float end = right - (compact || content.rolledUp ? 0.f : 26.f);
     const auto badge = D2D1::RectF(end - badgeWidth, mid - 9, end, mid + 9);
     const auto title = D2D1::RectF(left + 20, 6, badge.left - 5, kShelfBarHeight - 6);
     if (!content.editing) {
-        const std::wstring name = !content.shelfTitle.empty() ? content.shelfTitle
-                                   : content.filterLocked ? Tr(FilterLabel(content.text))
-                                                          : Tr(kind == WidgetKind::DeskApps ? L"Desktop Apps" : L"Desktop Files");
-        c.Text(name, title, compact ? design::kTypeFootnote : organize::Skin::titleType, t.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-        c.Fill(badge, organize::Skin::chipRadius, t.track);
-        c.Text(n, badge, organize::Skin::countType, t.text, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        const std::wstring name = ShelfCellName(content);
+        c.Text(name, title, compact ? design::kTypeFootnote : design::kTypeHeadline, t.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        c.Fill(badge, 12.f, t.track);
+        c.Text(n, badge, design::kTypeCaption, t.text, DWRITE_FONT_WEIGHT_NORMAL, 1);
         hits.push_back({D2D1::RectF(0, 0, end + 2, kShelfBarHeight), L"shelf-toggle"});
         if (!compact && !content.rolledUp) {
             const auto add = D2D1::RectF(right - 22, mid - 11, right, mid + 11);
             c.Icon(Icon::Plus, add, kIconSm, t.text);
             hits.push_back({D2D1::RectF(add.left - 2, 4, right + 6, kShelfBarHeight - 4), L"shelf-add"});
         }
-    } else if (content.oleEdit) {
-        // The input area (organize_input's OLE-backed rich edit) draws the text and the caret;
-        // the self-drawn shell keeps only the plate behind it.
-        c.Fill(D2D1::RectF(title.left - 4, 7, right + 3, kShelfBarHeight - 7), 7, t.track);
-        hits.push_back({title, L"caret"});
     } else {
         const auto& text = content.titleDraft;
-        constexpr float font = organize::Skin::titleType;
+        constexpr float font = design::kTypeHeadline;
         const float x = c.TextWidth(text.substr(0, content.caret), font);
         const float start = title.left - std::max(0.f, x - (right - title.left - 3));
         c.Fill(D2D1::RectF(title.left - 4, 7, right + 3, kShelfBarHeight - 7), 7, t.track);
@@ -280,23 +242,6 @@ void PaintShelfHeader(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent
     if (content.rolledUp)
         return;
     c.Line(left, kShelfBarHeight - 4, right, kShelfBarHeight - 4, t.track);
-    if (kind != WidgetKind::DeskFiles || size != WidgetSize::Large || content.filterLocked)
-        return; // a locked box already is one kind: no chips to switch it
-    static constexpr std::array<std::pair<const wchar_t*, const wchar_t*>, 5> kFilters{
-        {{L"", L"All"}, {L"doc", L"Documents"}, {L"pic", L"Pictures"}, {L"folder", L"Folders"}, {L"other", L"Others"}}};
-    float x = kPad;
-    for (const auto& [tag, label] : kFilters) {
-        const std::wstring text = Tr(label);
-        const float w = kit::ChipWidth(c, text, std::nullopt, true);
-        const D2D1_RECT_F pill = D2D1::RectF(x, kPad + kHeaderH, x + w, kPad + kHeaderH + design::kControlButtonHeightSmall);
-        const auto& at = content.pointer;
-        const bool on = at && at->x >= pill.left && at->x < pill.right && at->y >= pill.top && at->y < pill.bottom;
-        kit::State s = content.states.Of(c, std::wstring(L"filter:") + tag, on);
-        s.selected = content.text == tag;
-        kit::Chip(c, t, pill, text, std::nullopt, s);
-        hits.push_back({pill, std::wstring(L"filter:") + tag});
-        x += w + design::kSpaceXs;
-    }
 }
 
 namespace {
@@ -344,8 +289,8 @@ void PaintLiftedShelfIcon(Canvas& c, const Theme& t, const ShelfGrid& g, const S
     c.BeginGroup(0.92f, 1.12f, at.x, at.y);
     PaintShelfIcon(c, t, it, iconRect);
     if (g.names)
-        c.Text(it.name, D2D1::RectF(at.x - g.cellW / 2 + 2, iconRect.bottom + organize::Skin::nameLead, at.x + g.cellW / 2 - 2, iconRect.bottom + kNameH),
-               organize::Skin::nameType, t.text, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        c.Text(it.name, D2D1::RectF(at.x - g.cellW / 2 + 2, iconRect.bottom + 3.f, at.x + g.cellW / 2 - 2, iconRect.bottom + kNameH),
+               design::kTypeCaption, t.text, DWRITE_FONT_WEIGHT_NORMAL, 1);
     c.EndGroup();
 }
 
@@ -378,7 +323,7 @@ void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& 
     if (shown.empty() && size != WidgetSize::Small) {
         const auto area = D2D1::RectF(kPad, g.top + 5, fw - kPad, bottom - 5);
         c.Fill(area, design::kRadiusM, WidgetAlpha(t.track, 0.45f));
-        c.Text(Tr(L"Drop items here or click to add"), area, design::kTypeBody, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        c.Text(Tr(L"Drop files here"), area, design::kTypeBody, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
         hits.push_back({area, L"shelf-add"});
         if (content.dropHover)
             kit::DropTarget(c, t, D2D1::RectF(2, 2, fw - 2, fh - 2), kWidgetRadius - 2, 1);
@@ -432,12 +377,12 @@ void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& 
         }
         const kit::State cs = content.states.Of(c, L"cell:" + it.path, lit);
         if (ShelfPathEqual(content.selectedPath, it.path))
-            c.Fill(cell, organize::Skin::selectionRadius, organize::SelectionFill(t));
+            c.Fill(cell, design::kRadiusM, WidgetAlpha(t.accent, 0.28f));
         else if (cs.hover > 0.005f)
-            c.Fill(cell, organize::Skin::selectionRadius, organize::FeedbackFill(t, cs));
+            c.Fill(cell, design::kRadiusM, kit::Plate(t, cs));
         PaintShelfIcon(c, t, it, icon);
         if (g.names)
-        c.Text(it.name, D2D1::RectF(x + 2, icon.bottom + organize::Skin::nameLead, x + g.cellW - 2, icon.bottom + kNameH), organize::Skin::nameType, t.text,
+        c.Text(it.name, D2D1::RectF(x + 2, icon.bottom + 3.f, x + g.cellW - 2, icon.bottom + kNameH), design::kTypeCaption, t.text,
                DWRITE_FONT_WEIGHT_NORMAL, 1);
         else if (lit)
             tip = &it.name, tipCell = cell;
@@ -472,90 +417,34 @@ bool ShelfPathEqual(std::wstring_view a, std::wstring_view b)
     return !a.empty() && a.size() == b.size() && CompareStringOrdinal(a.data(), int(a.size()), b.data(), int(b.size()), TRUE) == CSTR_EQUAL;
 }
 
+std::wstring ShelfCellName(const WidgetContent& content)
+{
+    if (!content.shelfTitle.empty())
+        return content.shelfTitle;
+    return Tr(L"Storage box");
+}
+
 namespace {
 
-// Explicit drops outrank automatic collection. Filters and scrolling never affect ownership.
-int ShelfClaim(WidgetKind kind, const WidgetContent& c, const ShelfItem& it)
+// A box's items are the stored files of its cell folder (named as the box).
+bool ShelfOwns(const WidgetContent& content, const ShelfItem& item)
 {
-    if (std::ranges::any_of(c.hidden, [&](const auto& h) { return ShelfPathEqual(h, it.path); }))
-        return 0;
-    if (std::ranges::any_of(c.pins, [&](const ShelfPin& pin) { return ShelfPathEqual(pin.path, it.path); }))
-        return 3;
-    // A locked box takes its own kind ahead of the general boxes, and nothing else ever.
-    if (c.filterLocked)
-        return kind == WidgetKind::DeskFiles && c.autoCollect && InFilter(it, c.text) ? 2 : 0;
-    return c.autoCollect && !it.pinned && ((kind == WidgetKind::DeskApps) == (it.kind == ShelfKind::App)) ? 1 : 0;
+    return item.stored && ShelfPathEqual(item.cell, ShelfCellName(content));
 }
 
 } // namespace
 
-void AssignShelfItems(const std::vector<ShelfGroup>& groups, const std::vector<ShelfItem>& items)
-{
-    for (const auto& group : groups)
-        group.content->members.emplace();
-    for (size_t i = 0; i < items.size(); ++i) {
-        int best = 0;
-        WidgetContent* owner = nullptr;
-        for (const auto& g : groups) {
-            const int rank = ShelfClaim(g.kind, *g.content, items[i]);
-            if (rank > best) {
-                owner = g.content;
-                best = rank;
-            }
-        }
-        if (owner)
-            owner->members->push_back(i);
-    }
-}
-
-void ReleaseFromShelves(const std::vector<ShelfGroup>& groups, std::wstring_view path, bool desktop)
-{
-    for (const auto& g : groups)
-        ShelfRemoveItem(*g.content, path, desktop && g.content->autoCollect, 4096);
-}
-
-bool MoveToShelf(const std::vector<ShelfGroup>& groups, ShelfGroup target, const std::vector<ShelfPin>& pins, size_t limit)
-{
-    WidgetContent& dst = *target.content;
-    std::vector<std::wstring> front;
-    for (const auto& pin : pins) {
-        const auto same = [&](const auto& p) { return ShelfPathEqual(p, pin.path); };
-        if (pin.path.empty() || pin.path.size() >= 32768 || std::ranges::any_of(front, same))
-            continue;
-        const bool exists = std::ranges::any_of(dst.pins, [&](const ShelfPin& p) { return same(p.path); });
-        if (!exists && dst.pins.size() >= limit)
-            continue; // never remove from the source until the destination accepts it
-        ShelfAddPaths(target.kind, dst, {pin.path}, limit);
-        if (!pin.name.empty())
-            for (auto& p : dst.pins)
-                if (same(p.path))
-                    p.name = pin.name;
-        for (const auto& g : groups)
-            if (g.content != &dst)
-                ShelfRemoveItem(*g.content, pin.path, false, limit);
-        std::erase_if(dst.order, same);
-        front.push_back(pin.path);
-    }
-    if (front.empty())
-        return false;
-    dst.order.insert(dst.order.begin(), front.begin(), front.end());
-    if (dst.order.size() > 2 * limit)
-        dst.order.resize(2 * limit);
-    dst.scroll = 0;
-    return true;
-}
-
-std::vector<size_t> ShelfVisibleItems(WidgetKind kind, const WidgetContent& content, const std::vector<ShelfItem>& shelf)
+std::vector<size_t> ShelfVisibleItems(WidgetKind, const WidgetContent& content, const std::vector<ShelfItem>& shelf)
 {
     std::vector<size_t> out;
     if (content.members) {
         for (const size_t i : *content.members)
-            if (i < shelf.size() && (kind == WidgetKind::DeskApps || InFilter(shelf[i], content.text)))
+            if (i < shelf.size() && ShelfOwns(content, shelf[i]))
                 out.push_back(i);
     } else {
-        // A standalone face has no other groups competing for its desktop items.
+        // A standalone face reads the snapshot directly.
         for (size_t i = 0; i < shelf.size(); ++i)
-            if (ShelfClaim(kind, content, shelf[i]) && (kind == WidgetKind::DeskApps || InFilter(shelf[i], content.text)))
+            if (ShelfOwns(content, shelf[i]))
                 out.push_back(i);
     }
     if (!content.order.empty()) {
@@ -613,42 +502,6 @@ void ShelfReorder(std::vector<std::wstring>& order, const std::vector<std::wstri
         if (std::ranges::none_of(visiblePaths, [&](const std::wstring& v) { return ShelfPathEqual(v, p); }))
             appendUnique(p);
     order = std::move(merged);
-}
-
-void ShelfRemoveItem(WidgetContent& content, std::wstring_view path, bool isDesktopItem, size_t maxEntries)
-{
-    std::erase_if(content.pins, [&](const ShelfPin& pin) { return ShelfPathEqual(pin.path, path); });
-    std::erase_if(content.order, [&](const std::wstring& o) { return ShelfPathEqual(o, path); });
-    if (isDesktopItem && !path.empty() && content.hidden.size() < maxEntries &&
-        std::ranges::none_of(content.hidden, [&](const std::wstring& h) { return ShelfPathEqual(h, path); }))
-        content.hidden.emplace_back(path);
-}
-
-bool ShelfAddPaths(WidgetKind kind, WidgetContent& content, const std::vector<std::wstring>& paths, size_t maxEntries)
-{
-    bool changed = false;
-    for (const std::wstring& path : paths) {
-        if (path.empty() || path.size() >= 32768)
-            continue;
-        if (std::erase_if(content.hidden, [&](const std::wstring& h) { return ShelfPathEqual(h, path); }) > 0)
-            changed = true;
-        if (content.pins.size() < maxEntries && std::ranges::none_of(content.pins, [&](const ShelfPin& pin) { return ShelfPathEqual(pin.path, path); })) {
-            content.pins.push_back({path, {}});
-            changed = true;
-        }
-        if (kind == WidgetKind::DeskFiles && !content.text.empty()) {
-            const DWORD attrs = GetFileAttributesW(path.c_str());
-            const bool isDir = attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            const size_t slash = path.find_last_of(L"\\/");
-            const std::wstring file = slash == std::wstring::npos ? path : path.substr(slash + 1);
-            const ShelfItem tmp{L"", path, true, ShelfKindOf(file, isDir)};
-            if (!InFilter(tmp, content.text)) {
-                content.text.clear();
-                changed = true;
-            }
-        }
-    }
-    return changed;
 }
 
 float ShelfScrollMax(WidgetKind kind, WidgetSize size, const WidgetContent& content, const WidgetWorld& world)

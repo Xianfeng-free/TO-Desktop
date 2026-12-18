@@ -1,6 +1,7 @@
 #include "shell/desktop_shelf.h"
 
 #include "shell/shell_icon.h"
+#include "settings.h"
 
 #include <objbase.h>
 #include <shlobj.h>
@@ -15,7 +16,6 @@ namespace to {
 
 namespace {
 
-constexpr auto kLookMs = std::chrono::milliseconds(3000); // fallback when directory change watches fail
 constexpr DWORD kDirSettleMs = 250;
 
 DWORD WaitAndPumpSta(DWORD count, const HANDLE* handles, DWORD timeoutMs)
@@ -99,40 +99,6 @@ std::vector<ShelfItem> EnumerateDirs(const std::vector<std::wstring>& dirs)
     return out;
 }
 
-// The pins after the desktop's own, once each: an app by its AppsFolder name, a file while it is there.
-void AppendPins(std::vector<ShelfItem>& out, const std::vector<ShelfPin>& pins)
-{
-    std::map<std::wstring, bool> seen;
-    for (const ShelfItem& it : out)
-        seen[Lower(it.path)] = true;
-    for (const ShelfPin& pin : pins) {
-        if (!seen.emplace(Lower(pin.path), true).second)
-            continue;
-        ShelfItem it;
-        it.path = pin.path;
-        it.pinned = true;
-        const size_t slash = pin.path.find_last_of(L"\\/");
-        const std::wstring file = slash == std::wstring::npos ? pin.path : pin.path.substr(slash + 1);
-        if (Lower(pin.path).starts_with(L"shell:")) {
-            it.kind = ShelfKind::App;
-        } else {
-            WIN32_FILE_ATTRIBUTE_DATA fa{};
-            if (!GetFileAttributesExW(pin.path.c_str(), GetFileExInfoStandard, &fa))
-                continue; // gone: shown again if it comes back
-            const bool folder = (fa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            it.kind = ShelfKindOf(file, folder);
-            it.modified = (int64_t(fa.ftLastWriteTime.dwHighDateTime) << 32) | fa.ftLastWriteTime.dwLowDateTime;
-        }
-        it.name = pin.name;
-        if (it.name.empty()) {
-            it.name = file;
-            if (const std::wstring lower = Lower(file); lower.ends_with(L".lnk") || lower.ends_with(L".url"))
-                it.name = file.substr(0, file.size() - 4);
-        }
-        out.push_back(std::move(it));
-    }
-}
-
 bool SameEntries(const std::vector<ShelfItem>& a, const std::vector<ShelfItem>& b)
 {
     return std::ranges::equal(a, b, [](const ShelfItem& x, const ShelfItem& y) { return x.path == y.path && x.modified == y.modified; });
@@ -171,7 +137,9 @@ DesktopShelf::DesktopShelf(HWND notify, UINT msg, std::vector<std::wstring> dirs
       msg_(msg),
       dirs_(std::move(dirs)),
       wake_(CreateEventW(nullptr, FALSE, FALSE, nullptr)),
-      thread_([this] { Run(); })
+      iconWake_(CreateEventW(nullptr, FALSE, FALSE, nullptr)),
+      thread_([this] { Run(); }),
+      iconThread_([this] { LoadIcons(); })
 {
 }
 
@@ -183,10 +151,24 @@ DesktopShelf::~DesktopShelf()
     }
     if (wake_)
         SetEvent(wake_);
+    if (iconWake_)
+        SetEvent(iconWake_);
     if (thread_.joinable())
         thread_.join();
+    if (iconThread_.joinable())
+        iconThread_.join();
+    if (iconWake_)
+        CloseHandle(iconWake_);
     if (wake_)
         CloseHandle(wake_);
+}
+
+void DesktopShelf::Request(FileRequest request)
+{
+    std::lock_guard g(mu_);
+    requests_.push_back(std::move(request));
+    if (wake_)
+        SetEvent(wake_);
 }
 
 void DesktopShelf::SetActive(bool on, int px)
@@ -196,24 +178,13 @@ void DesktopShelf::SetActive(bool on, int px)
         if (active_ == on && px_ == px)
             return;
         active_ = on;
+        ++generation_;
+        read_ = false;
         if (px_ != px) {
             px_ = px;
             items_.clear(); // the icons again, at the new size
             read_ = false;
         }
-    }
-    if (wake_)
-        SetEvent(wake_);
-}
-
-void DesktopShelf::SetPins(std::vector<ShelfPin> pins)
-{
-    {
-        std::lock_guard g(mu_);
-        if (pins == pins_)
-            return;
-        pins_ = std::move(pins);
-        pinsChanged_ = true;
     }
     if (wake_)
         SetEvent(wake_);
@@ -231,41 +202,51 @@ bool DesktopShelf::Read() const
     return read_;
 }
 
-// Each item's icon, read here (the ones of an unchanged item kept from the last reading), shown as they come.
-void DesktopShelf::ReadIcons(std::vector<ShelfItem>& now, int px, std::map<std::wstring, std::shared_ptr<const IconImage>>& icons)
+// Shell extensions may block on thumbnails. They must never hold up restores,
+// shutdown of the file worker, or changes to the organization rules.
+void DesktopShelf::LoadIcons()
 {
-    auto key = [px](const ShelfItem& it) { return it.path + L"|" + std::to_wstring(it.modified) + L"|" + std::to_wstring(px); };
-    for (ShelfItem& it : now)
-        if (auto found = icons.find(key(it)); found != icons.end())
-            it.icon = found->second;
-    {
-        std::lock_guard g(mu_);
-        items_ = now; // the names first: the widget lays itself out
-        read_ = true;
-    }
-    PostMessageW(notify_, msg_, 0, 0);
-    std::map<std::wstring, std::shared_ptr<const IconImage>> kept;
-    for (size_t i = 0; i < now.size(); ++i) {
-        ShelfItem& it = now[i];
-        const bool missing = !it.icon;
-        if (missing) {
-            IconImage image;
-            if (LoadShellImage(it.path, px, image, it.kind == ShelfKind::Picture))
-                it.icon = std::make_shared<const IconImage>(std::move(image));
-        }
-        if (it.icon)
-            kept[key(it)] = it.icon;
+    if (!iconWake_)
+        return;
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    while (WaitAndPumpSta(1, &iconWake_, INFINITE) == WAIT_OBJECT_0) {
+        std::vector<ShelfItem> snapshot;
+        uint64_t generation;
+        int px;
         {
-            std::lock_guard g(mu_);
-            if (stop_ || px_ != px)
-                return;
-            if (i < items_.size() && items_[i].path == it.path)
-                items_[i].icon = it.icon;
+            std::lock_guard lock(mu_);
+            if (stop_)
+                break;
+            snapshot = items_;
+            generation = generation_;
+            px = px_;
         }
-        if (missing && (i % 6 == 5 || i + 1 == now.size()))
+        bool dirty = false;
+        for (size_t i = 0; i < snapshot.size(); ++i) {
+            const auto& item = snapshot[i];
+            if (item.icon)
+                continue;
+            IconImage image;
+            const bool loaded = LoadShellImage(item.path, px, image, item.kind == ShelfKind::Picture);
+            {
+                std::lock_guard lock(mu_);
+                if (stop_ || !active_ || generation != generation_)
+                    break;
+                if (loaded) {
+                    items_[i].icon = std::make_shared<const IconImage>(std::move(image));
+                    dirty = true;
+                }
+            }
+            if (dirty && i % 6 == 5) {
+                PostMessageW(notify_, msg_, 0, 0);
+                dirty = false;
+            }
+        }
+        if (dirty)
             PostMessageW(notify_, msg_, 0, 0);
     }
-    icons = std::move(kept);
+    if (SUCCEEDED(com))
+        CoUninitialize();
 }
 
 void DesktopShelf::Run()
@@ -275,22 +256,30 @@ void DesktopShelf::Run()
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     const std::vector<std::wstring> dirs =
         dirs_.empty() ? std::vector<std::wstring>{KnownFolder(FOLDERID_Desktop), KnownFolder(FOLDERID_PublicDesktop)} : dirs_;
-    std::map<std::wstring, std::shared_ptr<const IconImage>> icons; // by path, time and size: read once
+    // Test/development profiles must never organize the user's real desktop.
+    const auto data = DataDirectory();
+    const auto personal = DataDirectoryArgs().empty() ? dirs.front() : data + L"\\Desktop";
+    FileOrganizer organizer(dirs_.empty() ? personal : L"", data);
+    bool wasActive = false, first = true;
     std::vector<HANDLE> watches;
     constexpr DWORD kFilter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE;
     for (;;) {
         int px = 0;
         bool active = false;
-        std::vector<ShelfPin> pins;
+        std::vector<FileRequest> requests;
         {
             std::lock_guard lock(mu_);
             if (stop_)
                 break;
             active = active_;
+            requests.swap(requests_);
             px = px_;
-            pins = pins_;
-            pinsChanged_ = false;
         }
+        std::vector<std::filesystem::path> stored;
+        if (dirs_.empty() && (first || wasActive || active))
+            stored = organizer.Sync(active, requests);
+        first = false;
+        wasActive = active;
         if (!active) {
             std::ranges::for_each(watches, FindCloseChangeNotification);
             watches.clear();
@@ -303,26 +292,46 @@ void DesktopShelf::Run()
                 watches.push_back(FindFirstChangeNotificationW(dir.c_str(), FALSE, kFilter));
             std::erase(watches, INVALID_HANDLE_VALUE);
         }
-        std::vector<ShelfItem> now = EnumerateDirs(dirs);
-        AppendPins(now, pins);
-        bool changed = false;
-        {
-            std::lock_guard g(mu_);
-            changed = !stop_ && (!read_ || !SameEntries(now, items_));
+        std::vector<ShelfItem> now = EnumerateDirs(dirs_);
+        for (const auto& path : stored) {
+            WIN32_FILE_ATTRIBUTE_DATA attr{};
+            if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &attr))
+                continue;
+            ShelfItem item;
+            item.name = path.filename().wstring();
+            if (const std::wstring lower = Lower(item.name); lower.ends_with(L".lnk") || lower.ends_with(L".url"))
+                item.name.resize(item.name.size() - 4);
+            item.path = path.wstring();
+            item.cell = path.parent_path().filename().wstring();
+            item.kind = ShelfKindOf(item.name, (attr.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0);
+            item.stored = true;
+            item.modified = (int64_t(attr.ftLastWriteTime.dwHighDateTime) << 32) | attr.ftLastWriteTime.dwLowDateTime;
+            now.push_back(std::move(item));
         }
-        if (changed)
-            ReadIcons(now, px, icons);
         {
-            std::lock_guard g(mu_);
+            std::lock_guard lock(mu_);
             if (stop_)
                 break;
-            if (!active_ || pinsChanged_)
+            if (!active_ || px != px_)
                 continue;
+            if (!read_ || !SameEntries(now, items_)) {
+                std::map<std::wstring, const ShelfItem*> old;
+                for (const auto& it : items_)
+                    old[it.path] = &it;
+                for (auto& it : now)
+                    if (const auto found = old.find(it.path); found != old.end() && found->second->modified == it.modified)
+                        it.icon = found->second->icon;
+                ++generation_;
+                items_ = std::move(now);
+                read_ = true;
+                PostMessageW(notify_, msg_, 0, 0);
+                if (iconWake_)
+                    SetEvent(iconWake_);
+            }
         }
         std::vector<HANDLE> waits{wake_};
         waits.insert(waits.end(), watches.begin(), watches.end());
-        const DWORD timeoutMs = (pins.empty() && !watches.empty() && watches.size() == dirs.size()) ? INFINITE : static_cast<DWORD>(kLookMs.count());
-        const DWORD r = WaitAndPumpSta(static_cast<DWORD>(waits.size()), waits.data(), timeoutMs);
+        const DWORD r = WaitAndPumpSta(static_cast<DWORD>(waits.size()), waits.data(), 1500);
         if (r == WAIT_FAILED)
             break;
         if (r == WAIT_OBJECT_0 || r == WAIT_TIMEOUT)
@@ -336,6 +345,8 @@ void DesktopShelf::Run()
         });
     }
     std::ranges::for_each(watches, FindCloseChangeNotification);
+    if (wasActive)
+        organizer.Close();
     if (SUCCEEDED(com))
         CoUninitialize();
 }

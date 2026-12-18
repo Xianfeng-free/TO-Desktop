@@ -26,7 +26,7 @@ add_executable(to_unit_tests
     buoy_model.cpp
     capture_policy.cpp
     desktop_backdrop_target.cpp
-    desktop_icons.cpp
+    file_organizer.cpp
     desktop_shelf.cpp
     folder_stack_layout.cpp
     folder_stacks.cpp

@@ -515,8 +515,6 @@
                                                  Checked="OnWidgetCategoryChecked" />
                                     <RadioButton GroupName="widgetcategory" Content="Music" Tag="Music" Style="{StaticResource SegmentStyle}"
                                                  Checked="OnWidgetCategoryChecked" />
-                                    <RadioButton GroupName="widgetcategory" Content="Desktop" Tag="Desktop" Style="{StaticResource SegmentStyle}"
-                                                 Checked="OnWidgetCategoryChecked" />
                                     <RadioButton GroupName="widgetcategory" Content="System" Tag="System" Style="{StaticResource SegmentStyle}"
                                                  Checked="OnWidgetCategoryChecked" />
                                 </local:SegmentTrack>
@@ -750,10 +748,6 @@
                                                       Toggled="OnBarFullscreenHideToggled" Flat="True"
                                                       Note="A full-screen video or app (F11) has the whole screen; the taskbar comes back when it leaves full screen. Games always hide it." />
                                 </StackPanel>
-                                <local:ToggleTile x:Name="DesktopIconsAvoidSwitch" Title="Keep desktop icons clear"
-                                                  SwitchName="Keep desktop icons clear of the taskbar"
-                                                  Toggled="OnDesktopIconsAvoidToggled" Flat="True"
-                                                  Note="Desktop icons where the taskbar may be move on to the next free places, still in order on the desktop's grid. With “Auto arrange icons” on, TO arranges them around the taskbar instead, and gives auto arrange back when this is off." />
                                 <StackPanel Style="{StaticResource FlatRowStyle}">
                                     <TextBlock Text="Position" Style="{StaticResource RowTitleStyle}" />
                                     <local:SegmentTrack>

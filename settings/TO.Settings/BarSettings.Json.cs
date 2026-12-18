@@ -69,7 +69,6 @@ internal sealed partial class BarSettings
             ["barDodge"] = BarDodge,
             ["barReserve"] = BarReserve,
             ["barFullscreenHide"] = BarFullscreenHide,
-            ["desktopIconsAvoid"] = DesktopIconsAvoid,
             ["barEdge"] = BarEdge,
             ["statusStyle"] = StatusStyle,
             ["menuBar"] = MenuBar,
@@ -396,7 +395,6 @@ internal sealed partial class BarSettings
         s.BarDodge = Flag("barDodge", autoHide == "dodge" && o?["barDodge"] == null || f.BarDodge);
         s.BarReserve = Flag("barReserve", f.BarReserve);
         s.BarFullscreenHide = Flag("barFullscreenHide", f.BarFullscreenHide);
-        s.DesktopIconsAvoid = Flag("desktopIconsAvoid", f.DesktopIconsAvoid);
         string barEdge = Str("barEdge", f.BarEdge);
         s.BarEdge = barEdge is "top" or "left" or "right" ? barEdge : "bottom";
         string language = Str("language", f.Language);

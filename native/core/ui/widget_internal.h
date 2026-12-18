@@ -5,7 +5,6 @@
 #include "ui/desktop_widgets.h"
 
 #include <oleidl.h>
-
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -38,7 +37,6 @@ struct DesktopWidgets::Widget {
     float shownScroll = 0;       // an organizer's view, gliding to content.scroll
     double scrollMs = 0;         // its last frame while it glides
     std::vector<WidgetHit> hits; // of the last paint
-    winrt::com_ptr<IDropTarget> dropTarget;
     std::wstring shelfDragPath;
     DWORD shelfClickTime = 0;
     POINT shelfClickPoint{};
@@ -56,6 +54,7 @@ struct DesktopWidgets::Widget {
         float w = 0, h = 0, scale = 0;
     } shadow;
     std::unordered_set<std::wstring> shelfKeys;
+    winrt::com_ptr<IDropTarget> dropTarget; // an organizer box's OLE drop target
 };
 
 namespace widget_detail {
@@ -69,7 +68,7 @@ inline constexpr double kShelfRestMs = 180, kShelfEdgeMs = 450; // as Launchpad'
 inline constexpr UINT kCaretMs = 530, kSaveMs = 800;
 inline constexpr UINT kSafetyNormalMs = 3000, kSafetyShowDesktopMs = 250, kFollowupFirstMs = 40, kFollowupSecondMs = 140;
 inline constexpr ULONGLONG kPhotoMs = 10 * 60 * 1000; // a new photo every ten minutes
-inline constexpr size_t kMaxNoteText = 8192, kMaxReminderText = 512, kMaxShelfPins = 200;
+inline constexpr size_t kMaxNoteText = 8192, kMaxReminderText = 512, kMaxShelfItems = 200;
 inline constexpr const wchar_t* kHostClass = L"TOWidgetsHost";
 inline constexpr UINT WM_WIDGET_REMOVE = WM_APP + 1;    // lParam Widget*: removed once its own message is done
 inline constexpr UINT WM_WIDGET_RESTACK = WM_APP + 2;   // a burst of window events, one restack

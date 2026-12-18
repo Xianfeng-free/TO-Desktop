@@ -144,7 +144,7 @@
     "barDodge": {"type": "bool", "default": false},
     "barReserve": {"type": "bool", "default": true},
     "barFullscreenHide": {"type": "bool", "default": true},
-    "desktopIconsAvoid": {"type": "bool", "default": false},
+    "desktopOrganizer": {"type": "bool", "default": true},
     "hideBanners": {"type": "bool", "default": false},
     "winKeyStart": {"type": "bool", "default": false},
     "remoteVisible": {"type": "bool", "default": false},

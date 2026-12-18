@@ -127,7 +127,11 @@ public sealed partial class MainWindow
         if (_page == OrganizerPage)
         {
             RefreshOrganizer();
-            if (fromLoad) ShowOrganizerMap();
+            if (fromLoad)
+            {
+                ShowOrganizerGallery();
+                ShowOrganizerMap();
+            }
         }
     }
 
@@ -155,7 +159,11 @@ public sealed partial class MainWindow
         if (_mains[index] == MainDisplays) RefreshDisplays();
         if (_mains[index] == MainSystem) EnsureAdminCard();
         if (_mains[index] == MainMenuBar) RefreshMenuBarPreview();
-        if (_mains[index] == _orgMain) ShowOrganizerMap();
+        if (_mains[index] == _orgMain)
+        {
+            ShowOrganizerGallery();
+            ShowOrganizerMap();
+        }
         if (index >= 10) EnterModulePage(index);
         else LeaveModulePages();
         if (index == MaterialPage) ShowMaterialPreview();
