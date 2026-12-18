@@ -32,7 +32,7 @@ namespace {
 
 struct PathLess {
     bool operator()(const std::wstring& a, const std::wstring& b) const
-    { return CompareStringOrdinal(a.data(), int(a.size()), b.data(), int(a.size()), TRUE) == CSTR_LESS_THAN; }
+    { return CompareStringOrdinal(a.data(), int(a.size()), b.data(), int(b.size()), TRUE) == CSTR_LESS_THAN; }
 };
 
 // The desktop's folder view, through the shell's own window list.
@@ -290,12 +290,25 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     {
         if (!id || (flags & SBSP_PARENT))
             return E_NOTIMPL;
-        SHELLEXECUTEINFOW info{};
-        info.cbSize = sizeof(info);
-        info.fMask = SEE_MASK_IDLIST;
-        info.lpIDList = const_cast<ITEMIDLIST*>(reinterpret_cast<const ITEMIDLIST*>(id));
-        info.nShow = SW_SHOWNORMAL;
-        return ShellExecuteExW(&info) ? S_OK : E_FAIL;
+        // `id` is relative to the desktop root this view was made on; SEE_MASK_IDLIST needs the
+        // full pidl from the namespace root. Handing the relative one over is what made a
+        // double-click do nothing on the layer.
+        PIDLIST_ABSOLUTE root = nullptr;
+        if (FAILED(SHGetSpecialFolderLocation(nullptr, CSIDL_DESKTOP, &root)) || !root)
+            return E_FAIL;
+        PIDLIST_ABSOLUTE full = ILCombine(root, reinterpret_cast<PCUITEMID_CHILD>(id));
+        HRESULT hr = E_FAIL;
+        if (full) {
+            SHELLEXECUTEINFOW info{};
+            info.cbSize = sizeof(info);
+            info.fMask = SEE_MASK_IDLIST;
+            info.lpIDList = full;
+            info.nShow = SW_SHOWNORMAL;
+            hr = ShellExecuteExW(&info) ? S_OK : E_FAIL;
+            CoTaskMemFree(full);
+        }
+        CoTaskMemFree(root);
+        return hr;
     }
     HRESULT STDMETHODCALLTYPE GetViewStateStream(DWORD, IStream** p) override
     {
@@ -410,10 +423,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     // let a drop follow them: snap only while "align to grid" is on and auto arrange is off.
     bool SnapActive() const
     {
-        // The layer's own list keeps its snap-to-grid off: its grid runs 21 px off the desktop's
-        // (which cut the left-most column in half). Snapping is done here, onto the desktop's
-        // own lattice, so a drop lands on the same cells the desktop would put an icon on.
-        return haveLattice && cell.x > 0 && cell.y > 0 && !(viewFlags & FWF_AUTOARRANGE);
+        return haveLattice && (viewFlags & FWF_SNAPTOGRID) && !(viewFlags & FWF_AUTOARRANGE);
     }
     void PollFlags(bool forceLog = false)
     {
@@ -426,18 +436,16 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             Log(L"fence view flags: 0x%08x autoarrange=%d snap=%d align=%d", unsigned(f), (f & FWF_AUTOARRANGE) ? 1 : 0,
                 (f & FWF_SNAPTOGRID) ? 1 : 0, (f & FWF_ALIGNLEFT) ? 1 : 0);
         }
-        // Auto arrange and snap to grid are held off on the layer's own list: its grid sits 21 px
-        // off the desktop's (that cut the left column in half: half a cell), and auto arrange
-        // re-deals every icon into its sorted cell. They are never mirrored onto the real desktop
-        // either: flipping auto arrange on it re-deals all its icons, which is what made a moved
-        // icon jump back a moment after every drop.
-        const DWORD heldOff = FWF_AUTOARRANGE | FWF_SNAPTOGRID;
-        if (f & heldOff) {
-            grid->SetCurrentFolderFlags(heldOff, 0);
-            f &= ~heldOff;
-            Log(L"fence arrange: layer auto arrange and snap kept off");
-        }
+        const bool changed = (f & mask) != (viewFlags & mask);
         viewFlags = f;
+        if (changed && originalView) {
+            // The real desktop owns the layout, so its own switches are set here and Explorer does
+            // the work: auto arrange deals the icons column by column, the grid and the alignment
+            // come with it. Doing it the other way round is what scrambled the icons before.
+            const DWORD mirror = FWF_SNAPTOGRID | FWF_ALIGNLEFT | FWF_AUTOARRANGE;
+            originalView->SetCurrentFolderFlags(mirror, f & mirror);
+            Log(L"fence arrange: autoarrange %s on the desktop", (f & FWF_AUTOARRANGE) ? L"on" : L"off");
+        }
         // Icon size / view mode changes (View > Large / Medium / Small icons) change the cell icons
         // live in. The desktop does that itself and re-deals its own grid, so only the cell measured
         // here is remembered and the layer picks the new positions up on the next mirror pass.
@@ -458,6 +466,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         // a few pixels off the desktop's grid, so chasing that would rewrite every poll for nothing.
         // It is only brought back in step after a rebuild, when it otherwise starts from scratch.
     }
+    bool arrangePaused = false; // held still while an icon is in the air
     long long arrangeSig = 0;   // last packed layout we synced, to keep the log quiet
     POINT viewSpacing{};
     POINT Spacing() const
@@ -735,7 +744,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
     ULONGLONG lastFix = 0;
     void WatchLayout()
     {
-        if (!haveLattice || dragging || downIndex >= 0)
+        if (!haveLattice || dragging || arrangePaused || downIndex >= 0)
             return;
         if (GetTickCount64() - lastFix < 900)
             return;
@@ -923,6 +932,10 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         }
         down = false;
         if (!dragging) {
+            // Auto arrange stays off: the press turned it off to keep the layout still, and the
+            // user placing an icon by hand is what "arranged manually" means. Turning it back on
+            // here re-dealt every icon into its sorted cell on the next refresh.
+            arrangePaused = false;
             ghost.Destroy();
             downIndex = -1;
             return;
@@ -939,6 +952,7 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         }
         DropGhost(downIndex, at, commit);
         downIndex = -1;
+        arrangePaused = false; // auto arrange stays off after a hand-placed drop
         RefreshBounds();
     }
 
@@ -983,6 +997,13 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         LiftIcon(downIndex);
         QueryPerformanceCounter(&b);
         liftMs = double(b.QuadPart - a.QuadPart) * 1000.0 / qpf();
+        if (viewFlags & FWF_AUTOARRANGE) {
+            // Hold the layout still while the icon is in the air: left on, the shell would pack the
+            // parked icon straight back into its sorted cell under the ghost.
+            if (auto g = view.try_as<IFolderView2>())
+                g->SetCurrentFolderFlags(FWF_AUTOARRANGE, 0);
+            arrangePaused = true;
+        }
         StartPoller(h);
     }
     double maxGap = 0;
@@ -1086,7 +1107,6 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             if (originalView)
                 originalView->GetItemPosition(child, &theirs);
             Log(L"fence match: item %d this %d,%d desktop %d,%d", index, int(mine.x), int(mine.y), int(theirs.x), int(theirs.y));
-            ReadTaken();
         }
         CoTaskMemFree(child);
     }
@@ -1319,9 +1339,9 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
             if (grid && grid->Item(index, &child) == S_OK && child) {
                 POINT mine{};
                 grid->GetItemPosition(child, &mine);
-                // The drop point is the answer: with auto arrange held off the view keeps the
-                // icon where it was put down. GetItemPosition speaks the shell coordinates both
-                // views share, so it goes to the desktop list unchanged.
+                // With auto arrange on the shell has already packed this icon into its sorted
+                // cell; follow that, not the raw drop point. GetItemPosition speaks the shell
+                // coordinates both views share, so it goes to the desktop list unchanged.
                 const POINT asked = desk;
                 HRESULT r2 = S_OK;
                 if (originalView && folder) {
@@ -1386,23 +1406,6 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         return DefSubclassProc(h, msg, wp, lp);
     }
 
-    void RecoverAfterFault(HWND h)
-    {
-        down = false;
-        dragging = false;
-        downIndex = -1;
-        if (ghost.hwnd) {
-            ghost.Destroy();
-        }
-        if (hiRes) {
-            timeEndPeriod(1);
-            hiRes = false;
-        }
-        KillTimer(h, 8);
-        polling = false;
-        PostMessageW(h, WM_APP + 5, 0, 0);
-    }
-
     // COMCTL32 turns any exception that escapes a subclassed window procedure into a fatal
     // user-callback fail-fast (0xc000041d), which took the whole process down every so often.
     // The C++ try/catch inside OnIconsInner only catches C++ exceptions; this structural guard
@@ -1415,16 +1418,31 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         __try {
             return self->OnIcons(h, msg, wp, lp);
         } __except (EXCEPTION_EXECUTE_HANDLER) {
-            // The fault comes from inside the list's own procedure (a shell message arriving while
+            // The fault came from inside the list's own procedure (a shell message arriving while
             // the list is rebuilt, an IME callback after a focus change). Handing the same message
             // straight back to DefSubclassProc hit the fault a second time, and that one took the
-            // process down with 0xC000041D. Drop that message instead and put the view back in
-            // step: the mirror pass refills the list from the desktop's own positions.
+            // process down with 0xC000041D. Drop the message and put the view back in step.
             Log(L"fence mouse: seh 0x%08x msg 0x%04x wp 0x%llx lp 0x%llx", GetExceptionCode(), unsigned(msg),
                 (unsigned long long)wp, (unsigned long long)lp);
             self->RecoverAfterFault(h);
             return 0;
         }
+    }
+
+    void RecoverAfterFault(HWND h)
+    {
+        down = false;
+        dragging = false;
+        downIndex = -1;
+        if (ghost.hwnd)
+            ghost.Destroy();
+        if (hiRes) {
+            timeEndPeriod(1);
+            hiRes = false;
+        }
+        KillTimer(h, 8);
+        polling = false;
+        PostMessageW(h, WM_APP + 5, 0, 0);
     }
 
     void HookIcons()
@@ -1574,14 +1592,8 @@ struct GroupView : winrt::implements<GroupView, IShellBrowser, ICommDlgBrowser, 
         // right-click View submenu of this layer opens on the same state.
         DWORD origFlags = 0;
         if (grid && SUCCEEDED(original->GetCurrentFolderFlags(&origFlags))) {
-            // Auto arrange left on the desktop would deal all its icons again the moment one of
-            // them is moved: the organizer arranges instead, so it is turned off while it runs.
-            if (origFlags & FWF_AUTOARRANGE) {
-                original->SetCurrentFolderFlags(FWF_AUTOARRANGE, 0);
-                Log(L"fence arrange: desktop auto arrange turned off for the organizer");
-            }
             const DWORD mask = FWF_AUTOARRANGE | FWF_SNAPTOGRID | FWF_ALIGNLEFT;
-            grid->SetCurrentFolderFlags(mask, origFlags & FWF_ALIGNLEFT);
+            grid->SetCurrentFolderFlags(mask, origFlags & mask);
         }
         PollFlags();
         return true;
