@@ -35,6 +35,7 @@ inline Theme WidgetTheme(const WidgetPal& p)
     return t;
 }
 
+void PaintWaterFace(Canvas& c, WidgetSize size, WidgetContent& content, const SYSTEMTIME& now, const WidgetPal& p, std::vector<WidgetHit>& hits);
 void PaintWeatherFace(Canvas& c, WidgetSize size, const WidgetWorld& world, const WidgetPal& p, float fw, float fh);
 void PaintMusicFace(Canvas& c, WidgetSize size, const WidgetWorld& world, const WidgetPal& p, float fw, float fh, std::vector<WidgetHit>& hits);
 void PaintShelfFace(Canvas& c, WidgetKind kind, WidgetSize size, WidgetContent& content, const WidgetWorld& world, const WidgetPal& p, float fw, float fh,

@@ -16,6 +16,9 @@ struct DesktopWidgets::Widget {
     WidgetSize size = WidgetSize::Small;
     int col = 0, row = 0, downCol = 0;
     int savedCol = 0, savedRow = 0;
+    float stackOffset = 0;
+    int stackRows = 0;
+    int OccupiedRows() const { return stackRows ? stackRows : WidgetRows(size); }
     bool overflowHidden = false;
     std::wstring display;
     bool displayActive = true;
@@ -27,7 +30,7 @@ struct DesktopWidgets::Widget {
     bool resizing = false; // dragged by the grip
     bool selecting = false; // pressed in the note being typed: a drag selects its text
     bool growLeft = false; // the selected grip is at the bottom left
-    WidgetSize downSize = WidgetSize::Small;
+    WidgetSize downSize = WidgetSize::Small, columnResize = WidgetSize::Small;
     POINT downAt{};
     RECT downRect{}, glideFrom{}, glideTo{};
     double glideMs = 0;

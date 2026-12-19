@@ -12,6 +12,14 @@ using to::WidgetSize;
 
 namespace {
 
+TEST(WidgetRefreshTest, WaterSupportsEveryGridSize)
+{
+    EXPECT_TRUE(WidgetNeedsMinuteRefresh(WidgetKind::Water));
+    EXPECT_TRUE(to::WidgetSupports(WidgetKind::Water, WidgetSize::Medium));
+    EXPECT_TRUE(to::WidgetSupports(WidgetKind::Water, WidgetSize::Small));
+    EXPECT_TRUE(to::WidgetSupports(WidgetKind::Water, WidgetSize::Large));
+}
+
 TEST(WidgetRefreshTest, MinuteRefreshPolicy)
 {
     struct Case {

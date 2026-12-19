@@ -14,7 +14,7 @@
 
 ## 桌面分组预览
 
-当前版本为 1.2.0，标签 v1.2.0。源码更新后需重新构建，本机 TO 目录不会自动同步。
+当前版本为 1.2.1，标签 v1.2.1。源码更新后需重新构建，本机 TO 目录不会自动同步。
 
 ## 发布前检查
 
@@ -26,14 +26,14 @@
 pwsh ./tools/check-localization.ps1
 pwsh ./tools/build.ps1 -Ninja -Tests -Zip
 ctest --test-dir native/build/win-x64 -C Release -L unit --output-on-failure
-pwsh ./tools/verify-package.ps1 -ZipPath "./dist/TO-1.2.0-win-x64.zip"
+pwsh ./tools/verify-package.ps1 -ZipPath "./dist/TO-1.2.1-win-x64.zip"
 ```
 
 4. 手工检查首次收纳、跨组拖动、滚动、重命名、折叠、重启和退出恢复。需要安装版时，安装 Inno Setup 6 及简体中文语言文件，再编译安装脚本，产物在 dist/ 下：
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" ./installer/TO-Desktop.iss
-# 产物: dist/TO桌面助手-Setup-1.2.0-x64.exe
+# 产物: dist/TO桌面助手-Setup-1.2.1-x64.exe
 ```
 
 5. 审核并提交源码后，推送对应的 v主版本.次版本.修订号 标签。现有 .github/workflows/release.yml 会校验版本并构建便携包、调试符号包和校验文件，生成草稿 Release。

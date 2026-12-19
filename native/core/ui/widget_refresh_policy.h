@@ -7,7 +7,10 @@
 
 namespace to {
 
-inline bool WidgetNeedsMinuteRefresh(WidgetKind kind) { return kind == WidgetKind::Clock || kind == WidgetKind::Digital || kind == WidgetKind::Calendar; }
+inline bool WidgetNeedsMinuteRefresh(WidgetKind kind)
+{
+    return kind == WidgetKind::Clock || kind == WidgetKind::Digital || kind == WidgetKind::Calendar || kind == WidgetKind::Water;
+}
 
 inline bool ShouldSampleDisk(bool sampledOnce, ULONGLONG nowMs, ULONGLONG lastSampleMs, ULONGLONG intervalMs = 30000)
 {

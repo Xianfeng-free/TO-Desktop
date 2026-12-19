@@ -17,7 +17,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <random>
+#include <tuple>
 
 namespace json = winrt::Windows::Data::Json;
 
@@ -36,7 +38,7 @@ const KindName kKinds[] = {{WidgetKind::Clock, L"clock"},         {WidgetKind::C
                            {WidgetKind::Digital, L"digital"},     {WidgetKind::System, L"system"},     {WidgetKind::Notes, L"notes"},
                            {WidgetKind::Reminders, L"reminders"}, {WidgetKind::Photos, L"photos"},     {WidgetKind::Weather, L"weather"},
                            {WidgetKind::Bluetooth, L"bluetooth"}, {WidgetKind::Network, L"network"},   {WidgetKind::Music, L"music"},
-                           {WidgetKind::DeskBox, L"deskbox"}};
+                           {WidgetKind::Water, L"water"},         {WidgetKind::DeskBox, L"deskbox"}};
 
 } // namespace
 
@@ -92,6 +94,77 @@ std::wstring LocalCity()
 using namespace widget_detail;
 
 namespace {
+std::wstring WaterPath()
+{
+    const auto path = SettingsPath();
+    return path.substr(0, path.find_last_of(L'\\')) + L"\\water.json";
+}
+
+// Use local calendar days so daylight saving changes never skip or repeat a column.
+std::wstring WaterKey(const SYSTEMTIME& t, int offset)
+{
+    const std::chrono::year_month_day date{std::chrono::sys_days{std::chrono::year{t.wYear} / t.wMonth / t.wDay} + std::chrono::days{offset}};
+    return std::to_wstring(int(date.year()) * 10000 + int(unsigned(date.month())) * 100 + int(unsigned(date.day())));
+}
+
+json::JsonObject ReadWaterHistory()
+{
+    json::JsonObject data;
+    const auto text = ReadTextFile(WaterPath());
+    if (!text.empty() && !json::JsonObject::TryParse(text, data)) {
+        Log(L"water: invalid water.json");
+        return nullptr;
+    }
+    return data;
+}
+
+// Cache only plain values. WinRT objects must be released before COM shuts down.
+struct WaterCache {
+    WORD year{}, month{}, day{};
+    WaterSummary summary;
+};
+thread_local WaterCache waterCache;
+} // namespace
+
+WaterSummary WaterWeek(const SYSTEMTIME& today)
+{
+    auto& cache = waterCache;
+    if (cache.year == today.wYear && cache.month == today.wMonth && cache.day == today.wDay)
+        return cache.summary;
+    const auto history = ReadWaterHistory();
+    WaterSummary week;
+    week.available = bool(history);
+    if (history) {
+        week.goal = int(std::clamp(history.GetNamedNumber(L"goal", 8), 1., 99.));
+        for (int i = 0; i < 7; ++i)
+            week.cups[size_t(i)] = int(std::clamp(history.GetNamedNumber(WaterKey(today, i - 6), 0), 0., 999.));
+    }
+    cache = {today.wYear, today.wMonth, today.wDay, week};
+    return week;
+}
+
+bool ChangeWater(WaterAction action, const SYSTEMTIME& today)
+{
+    auto history = ReadWaterHistory();
+    if (!history)
+        return false;
+    const bool goal = action == WaterAction::RaiseGoal || action == WaterAction::LowerGoal;
+    const int delta = action == WaterAction::Add || action == WaterAction::RaiseGoal ? 1 : -1;
+    const std::wstring key = goal ? L"goal" : WaterKey(today, 0);
+    const int old = int(std::clamp(history.GetNamedNumber(key, goal ? 8 : 0), goal ? 1. : 0., goal ? 99. : 999.));
+    const int count = std::clamp(old + delta, goal ? 1 : 0, goal ? 99 : 999);
+    if (old == count)
+        return true;
+    history.SetNamedValue(key, json::JsonValue::CreateNumberValue(count));
+    if (!WriteTextFile(WaterPath(), history.Stringify().c_str())) {
+        Log(L"water: failed to save water.json");
+        return false;
+    }
+    waterCache = {};
+    return true;
+}
+
+namespace {
 
 std::wstring LayoutPath()
 {
@@ -133,6 +206,7 @@ WidgetContent ParseWidgetContent(const json::JsonObject& e)
     content.items = ParseReminderItems(e);
     content.shelfTitle = ClampText(std::wstring(e.GetNamedString(L"groupTitle", L"")), kMaxShelfTitle);
     content.rolledUp = e.GetNamedBoolean(L"rolledUp", false);
+    content.stackOrder = int(std::clamp(e.GetNamedNumber(L"stackOrder", content.rolledUp ? -1 : 0), -1., 100000.));
     content.hideNames = e.GetNamedBoolean(L"hideNames", false);
     if (e.HasKey(L"order") && e.GetNamedValue(L"order").ValueType() == json::JsonValueType::Array)
         for (const auto& sv : e.GetNamedArray(L"order")) {
@@ -171,6 +245,8 @@ json::JsonObject SerializeWidget(WidgetKind kind, WidgetSize size, int col, int 
     if (kind == WidgetKind::DeskBox) {
         if (!c.shelfTitle.empty())
             e.SetNamedValue(L"groupTitle", json::JsonValue::CreateStringValue(c.shelfTitle));
+        if (c.rolledUp || c.stackOrder > 0)
+            e.SetNamedValue(L"stackOrder", json::JsonValue::CreateNumberValue(std::max(0, c.stackOrder)));
         if (c.rolledUp)
             e.SetNamedValue(L"rolledUp", json::JsonValue::CreateBooleanValue(true));
         if (c.hideNames)
@@ -398,6 +474,7 @@ WidgetContent CopyWidgetContent(const WidgetContent& src)
     dst.hideNames = src.hideNames;
     dst.shelfTitle = src.shelfTitle;
     dst.rolledUp = src.rolledUp;
+    dst.stackOrder = src.stackOrder;
     return dst;
 }
 
@@ -432,6 +509,30 @@ bool ParseWidgetLayoutJson(const std::wstring& text, const std::wstring& desktop
         WidgetContent content = ParseWidgetContent(e);
         AddUniqueDisplay(out.seededDisplays, display);
         out.widgets.push_back({k, size, int(e.GetNamedNumber(L"col", 0)), int(e.GetNamedNumber(L"row", 0)), std::move(display), std::move(content)});
+    }
+    // Migrate pre-stack layouts once. An explicit zero means the user detached this box.
+    std::vector<WidgetRecord*> legacy;
+    for (auto& item : out.widgets) {
+        if (IsShelfBox(item.kind) && item.content.rolledUp && item.content.stackOrder < 0)
+            legacy.push_back(&item);
+        if (!IsShelfBox(item.kind) || item.content.stackOrder < 0)
+            item.content.stackOrder = 0;
+    }
+    out.migratedShelfLayout = !legacy.empty();
+    std::ranges::sort(legacy, {}, [](auto* box) { return std::tuple{box->display, box->col, WidgetCols(box->size), box->row}; });
+    for (size_t i = 0; i < legacy.size();) {
+        auto* first = legacy[i];
+        size_t end = i + 1;
+        while (end < legacy.size() && legacy[end]->display == first->display && legacy[end]->col == first->col &&
+               WidgetCols(legacy[end]->size) == WidgetCols(first->size) && legacy[end]->row == legacy[end - 1]->row + WidgetRows(legacy[end - 1]->size))
+            ++end;
+        if (end > i + 1) {
+            for (size_t j = i; j < end; ++j) {
+                legacy[j]->content.stackOrder = int(j - i + 1);
+                legacy[j]->row = first->row;
+            }
+        }
+        i = end;
     }
     if (!hasSeededKey)
         AddUniqueDisplay(out.seededDisplays, desktopDisplayId);
@@ -478,8 +579,9 @@ bool SeedMissingWidgetDisplays(std::vector<WidgetRecord>& widgets, std::vector<s
         std::vector<WidgetGridSlot> slots;
         slots.reserve(sourceIndices.size());
         for (size_t idx : sourceIndices)
-            slots.push_back({widgets[idx].size, widgets[idx].col, widgets[idx].row, widgets[idx].col, widgets[idx].row, false});
-        RefitWidgetGrid(slots, WidgetDisplayCols(d), WidgetDisplayRows(d));
+            slots.push_back({widgets[idx].size, widgets[idx].col, widgets[idx].row, widgets[idx].col, widgets[idx].row, false, widgets[idx].content.stackOrder,
+                             IsShelfBox(widgets[idx].kind) && widgets[idx].content.rolledUp});
+        RefitShelfGrid(slots, WidgetDisplayCols(d), WidgetDisplayRows(d));
         for (size_t k = 0; k < sourceIndices.size(); ++k) {
             const WidgetRecord& src = widgets[sourceIndices[k]];
             const WidgetGridSlot& slot = slots[k];
@@ -536,7 +638,8 @@ WidgetDropTarget ResolveWidgetDropTarget(const std::vector<WidgetDisplay>& activ
         if (c < 0 || r < 0 || c + spanC > cols || r + spanR > rows)
             return false;
         return std::ranges::none_of(occupied, [&](const WidgetPlacement& o) {
-            return o.display == target->id && c < o.col + WidgetCols(o.size) && o.col < c + spanC && r < o.row + WidgetRows(o.size) && o.row < r + spanR;
+            const int oRows = o.spanRows ? o.spanRows : WidgetRows(o.size);
+            return o.display == target->id && c < o.col + WidgetCols(o.size) && o.col < c + spanC && r < o.row + oRows && o.row < r + spanR;
         });
     };
 
@@ -685,7 +788,7 @@ bool DesktopWidgets::Fits(const WidgetDisplay& display, int col, int row, Widget
         return false;
     return std::ranges::none_of(widgets_, [&](const auto& w) {
         return w.get() != except && w->display == display.id && w->displayActive && !w->overflowHidden && col < w->col + WidgetCols(w->size) &&
-               w->col < col + WidgetCols(size) && row < w->row + WidgetRows(w->size) && w->row < row + WidgetRows(size);
+               w->col < col + WidgetCols(size) && row < w->row + w->OccupiedRows() && w->row < row + WidgetRows(size);
     });
 }
 
@@ -739,6 +842,8 @@ bool DesktopWidgets::LoadFromJson(const std::wstring& text)
     for (const WidgetRecord& r : data.widgets)
         AddLoadedWidget(r.kind, r.size, r.col, r.row, r.display, r.content);
     RefitToGrid(false);
+    if (data.migratedShelfLayout)
+        Save();
     return true;
 }
 

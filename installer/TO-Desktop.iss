@@ -3,7 +3,7 @@
 ; 产物: dist\TO桌面助手-Setup-<版本>-x64.exe
 
 #define AppName "TO桌面助手"
-#define AppVersion "1.2.0"
+#define AppVersion "1.2.1"
 #define AppPublisher "TO"
 #define AppUrl "https://github.com/Xianfeng-free/TO-Desktop"
 #define PackageDir AddBackslash(SourcePath) + "..\dist\TO"

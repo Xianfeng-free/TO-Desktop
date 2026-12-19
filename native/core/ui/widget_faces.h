@@ -27,7 +27,7 @@ namespace to {
 // Music: the session playing, as the now-playing card shows it. DeskBox: a named organizer box (格子):
 // desktop files and shortcuts dropped on it move into its folder under the storage root.
 // New kinds go last: HandleAddWidgetMessage accepts up to DeskBox.
-enum class WidgetKind { Clock, Calendar, Battery, Digital, System, Notes, Reminders, Photos, Weather, Bluetooth, Network, Music, DeskBox };
+enum class WidgetKind { Clock, Calendar, Battery, Digital, System, Notes, Reminders, Photos, Weather, Bluetooth, Network, Music, Water, DeskBox };
 enum class WidgetSize { Small, Medium, Large };
 // Glass: the bar's clear glass, its ink adapting to what shows through. Dusk: the same glass
 // dimmed by a dark veil, everything on it white (macOS's dimmed desktop widgets). Color: each
@@ -50,7 +50,15 @@ struct WidgetGridSlot {
     int col = 0;
     int row = 0;
     bool overflowHidden = false;
+    int stackOrder = 0;
+    bool folded = false;
+    int spanRows = 0; // occupied grid rows for the whole column (0 uses the widget's normal span)
+    float offset = 0; // top of this box relative to its shared grid anchor, DIP
+
+    int Rows() const { return spanRows ? spanRows : WidgetRows(size); }
 };
+
+void RefitShelfGrid(std::vector<WidgetGridSlot>& items, int cols, int rows);
 
 // Two-pass grid refit onto `cols x rows`: pass 1 locks every widget whose saved (savedCol, savedRow)
 // still fits so overflowing widgets never evict valid placements; pass 2 assigns remaining widgets
@@ -64,12 +72,12 @@ inline void RefitWidgetGrid(std::vector<WidgetGridSlot>& items, int cols, int ro
     std::vector<size_t> displaced;
     auto fits = [&](const WidgetGridSlot& item, int c, int r) {
         const int spanC = WidgetCols(item.size);
-        const int spanR = WidgetRows(item.size);
+        const int spanR = item.Rows();
         if (c < 0 || r < 0 || c + spanC > cols || r + spanR > rows)
             return false;
         for (size_t j : placed) {
             const WidgetGridSlot& o = items[j];
-            if (c < o.col + WidgetCols(o.size) && o.col < c + spanC && r < o.row + WidgetRows(o.size) && o.row < r + spanR)
+            if (c < o.col + WidgetCols(o.size) && o.col < c + spanC && r < o.row + o.Rows() && o.row < r + spanR)
                 return false;
         }
         return true;
@@ -161,9 +169,18 @@ inline constexpr size_t kNoSelection = size_t(-1);
 
 inline bool IsShelfBox(WidgetKind k) { return k == WidgetKind::DeskBox; }
 inline constexpr float kShelfBarHeight = 40;
+// Three folded titles and the gaps between them fill one grid cell exactly.
+inline constexpr float kShelfStackGap = (kWidgetCell - 3 * kShelfBarHeight) / 2;
 inline constexpr size_t kMaxShelfTitle = 40;
 
+struct WaterMotion {
+    int count = -1, goal = 0;
+    float level = 0, from = 0;
+    double start = 0, errorUntil = 0;
+};
+
 struct WidgetContent {
+    WaterMotion water;
     std::wstring text;           // notes
     std::vector<Reminder> items; // reminders
     std::wstring folder;         // photos: the folder (empty: Pictures)
@@ -185,11 +202,12 @@ struct WidgetContent {
     std::wstring selectedPath; // transient single-click selection
     std::wstring shelfTitle, titleDraft; // the box's name (its folder and rule); only the committed title persists
     bool rolledUp = false;
+    int stackOrder = 0; // 1-based within a shared display, grid anchor and width; 0 stands alone
     // Indices into the current DesktopShelf snapshot: the stored items of this box's cell. Updated
     // as one transaction whenever that snapshot or membership changes.
     std::optional<std::vector<size_t>> members;
     bool hideNames = false;     // the organizers: the icons without their names (saved)
-    std::optional<D2D1_POINT_2F> pointer; // the organizers: the pointer over the widget (content DIP), its item lit
+    std::optional<D2D1_POINT_2F> pointer; // hover point for organizers and water controls, in content DIP
     bool dropHover = false;               // the organizers: external files hovering over the widget
     std::wstring dragPath;                // the organizers: path of the icon being reordered
     std::optional<D2D1_POINT_2F> dragAt;  // the organizers: floating drag position (content DIP)
@@ -223,6 +241,16 @@ struct WidgetWorld {
     std::array<float, 5> mediaBars{};        // the painted music widget's bars (0..1), MusicBars'
     const std::vector<ShelfItem>* shelf = nullptr; // what lies on the desktop (null: not read yet)
 };
+
+struct WaterSummary {
+    std::array<int, 7> cups{}; // oldest first
+    int goal = 8;
+    bool available = true;
+};
+
+WaterSummary WaterWeek(const SYSTEMTIME& today);
+enum class WaterAction { Add, Undo, RaiseGoal, LowerGoal };
+bool ChangeWater(WaterAction action, const SYSTEMTIME& today);
 
 // Places in a widget that respond to the pointer (content DIP): "toggle:<i>"
 // and "item:<i>" (a reminder's circle and text), "add" (a new reminder),

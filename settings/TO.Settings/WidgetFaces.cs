@@ -418,6 +418,9 @@ internal static partial class WidgetFaces
                     }
                     break;
                 }
+            case "water":
+                Water(c, size, now, p);
+                break;
             case "network":
                 {
                     // PaintNetwork, with example data: the gallery reads no counters itself.

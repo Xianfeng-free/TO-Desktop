@@ -381,9 +381,15 @@ void DesktopWidgets::Place(Widget& w, bool glide)
     }
     if (!w.surface)
         return;
-    RECT to = WidgetDisplayCellRect(*display, w.col, w.row, w.size, onRight_);
-    if (IsShelfBox(w.kind) && w.content.rolledUp)
-        to.bottom = to.top + LONG(std::lround(kShelfBarHeight * WidgetDisplayScale(*display)));
+    const bool folded = IsShelfBox(w.kind) && w.content.rolledUp;
+    const WidgetSize cell = folded && w.size == WidgetSize::Large ? WidgetSize::Medium : w.size;
+    RECT to = WidgetDisplayCellRect(*display, w.col, w.row, cell, onRight_);
+    if (folded || w.stackOffset) {
+        const float scale = WidgetDisplayScale(*display);
+        const float height = folded ? kShelfBarHeight : WidgetHeight(w.size);
+        to.bottom = to.top + LONG(std::lround((w.stackOffset + height) * scale));
+        to.top += LONG(std::lround(w.stackOffset * scale));
+    }
     if (!w.surface->Visible()) {
         w.surface->Show(to, false, POINT{(to.left + to.right) / 2, (to.top + to.bottom) / 2}, true);
         Restack();
@@ -395,6 +401,8 @@ void DesktopWidgets::Place(Widget& w, bool glide)
         return;
     }
     RECT current = w.surface->Rect();
+    if (EqualRect(&current, &to) && !w.glideMs)
+        return;
     if (current.right - current.left != to.right - to.left || current.bottom - current.top != to.bottom - to.top)
         w.surface->ReserveResize(D2D1::SizeF(WidgetWidth(WidgetSupports(w.kind, WidgetSize::Medium) ? WidgetSize::Medium : WidgetSize::Small),
                                              WidgetHeight(WidgetSupports(w.kind, WidgetSize::Large) ? WidgetSize::Large : WidgetSize::Small)));
@@ -426,15 +434,19 @@ void DesktopWidgets::RefitToGrid(bool glide)
             if (widgets_[i]->display != display.id)
                 continue;
             indices.push_back(i);
-            slots.push_back({widgets_[i]->size, widgets_[i]->savedCol, widgets_[i]->savedRow, widgets_[i]->col, widgets_[i]->row, widgets_[i]->overflowHidden});
+            const auto& item = *widgets_[i];
+            slots.push_back({item.size, item.savedCol, item.savedRow, item.col, item.row, item.overflowHidden, item.content.stackOrder,
+                             IsShelfBox(item.kind) && item.content.rolledUp});
         }
-        RefitWidgetGrid(slots, WidgetDisplayCols(display), WidgetDisplayRows(display));
+        RefitShelfGrid(slots, WidgetDisplayCols(display), WidgetDisplayRows(display));
         for (size_t k = 0; k < indices.size(); ++k) {
             Widget& w = *widgets_[indices[k]];
             const bool wasVisible = w.displayActive && !w.overflowHidden;
             w.displayActive = true;
             w.col = slots[k].col;
             w.row = slots[k].row;
+            w.stackOffset = slots[k].offset;
+            w.stackRows = slots[k].spanRows;
             w.overflowHidden = slots[k].overflowHidden;
             const bool nowVisible = !w.overflowHidden;
             if (wasVisible != nowVisible)
@@ -543,6 +555,7 @@ void DesktopWidgets::RemoveNow(Widget& w)
     EndEdit(w);
     if (editingWidget_ == &w)
         editingWidget_ = nullptr;
+    DetachShelf(w);
     std::unique_ptr<Widget> gone = std::move(*it);
     widgets_.erase(it);
     if (gone->surface && gone->dropTarget) {
@@ -551,6 +564,7 @@ void DesktopWidgets::RemoveNow(Widget& w)
     }
     if (gone->surface)
         gone->surface->Hide(false);
+    RefitToGrid(true);
     Save();
     if (IsShelfBox(gone->kind)) {
         UpdateSources();
@@ -566,9 +580,19 @@ void DesktopWidgets::Resize(Widget& w, WidgetSize size)
     const WidgetDisplay* display = FindActiveDisplay(w.display);
     if (!display)
         return;
-    int c = w.col, r = w.row;
-    if (!Fits(*display, c, r, size, &w) && !FreeCellNear(*display, float(c), float(r), size, &w, c, r))
+    if (IsShelfBox(w.kind) && WidgetCols(w.size) == WidgetCols(size) && (w.content.rolledUp || w.content.stackOrder)) {
+        w.size = size;
+        w.content.scroll = 0;
+        RefitToGrid(true);
+        w.surface->Invalidate();
+        Save();
         return;
+    }
+    const WidgetSize cell = w.content.rolledUp && size == WidgetSize::Large ? WidgetSize::Medium : size;
+    int c = w.col, r = w.row;
+    if (!Fits(*display, c, r, cell, &w) && !FreeCellNear(*display, float(c), float(r), cell, &w, c, r))
+        return;
+    DetachShelf(w);
     w.size = size;
     w.col = c;
     w.row = r;
@@ -577,7 +601,7 @@ void DesktopWidgets::Resize(Widget& w, WidgetSize size)
     w.overflowHidden = false;
     if (IsShelfBox(w.kind))
         w.content.scroll = 0;
-    Place(w, true);
+    RefitToGrid(true);
     w.surface->Invalidate();
     if (w.kind == WidgetKind::Photos)
         LoadPhoto(w, false); // the same photo, cropped for the new size

@@ -64,12 +64,14 @@ struct WidgetRecord {
 struct WidgetLayoutData {
     std::vector<WidgetRecord> widgets;
     std::vector<std::wstring> seededDisplays;
+    bool migratedShelfLayout = false;
 };
 
 struct WidgetPlacement {
     std::wstring display;
     WidgetSize size = WidgetSize::Small;
     int col = 0, row = 0;
+    int spanRows = 0;
 };
 
 struct WidgetDropTarget {
@@ -184,7 +186,7 @@ private:
     bool NeedsVisibilityRestore(const Widget& w) const;
     bool OnMouseWheel(Widget& w, WPARAM wp) const;
     bool OnMouseLeave(Widget& w) const;
-    bool OnLButtonDown(Widget& w);
+    bool OnLButtonDown(Widget& w, LPARAM lp);
     bool OnMouseMove(Widget& w);
     bool OnLButtonUpOrCapture(Widget& w, UINT m, LPARAM lp);
     void FinishResize(Widget& w);
@@ -193,7 +195,8 @@ private:
     void UpdateShelfTarget(Widget& w, double now);
     void ShelfDragTick();
     void Menu(Widget& w);
-    void Activate(Widget& w);
+    void UpdateWater(Widget& w, WaterAction action);
+    void Activate(Widget& w, POINT content);
     void Paint(Widget& w, Canvas& c);
     void StepBars(Widget& w, Canvas& c); // a music widget's bars, a frame on
     static float GlideScroll(Widget& w, Canvas& c);
@@ -231,13 +234,18 @@ private:
     void SyncShelf();
     void ShelfChanged();
     void ToggleShelf(Widget& w);
+    std::vector<Widget*> ShelfColumn(Widget& w) const;
+    void JoinFoldedNeighbors(Widget& w);
+    bool DockFoldedShelf(Widget& w, RECT dropped, POINT release);
+    void SetShelfColumn(const std::vector<Widget*>& boxes, const std::wstring& display, int col, int row);
+    void DetachShelf(Widget& w);
     Widget* ShelfAt(POINT pt) const;
     struct ShelfDropTarget; // a box's OLE drop target: files dragged from Explorer or the desktop
     void RegisterShelfDrop(Widget& w);
     Widget* ShelfByHwnd(HWND hwnd) const;
     void HoverShelfTarget(Widget& source, Widget* target);
     void DropOnShelf(Widget& w, const std::vector<std::wstring>& paths); // files dropped on a box
-    bool ActivateHit(Widget& w);   // a music widget's control or an organizer's item: true when one was hit
+    bool ActivateHit(Widget& w, POINT content);
 
     friend struct DesktopWidgetsTestAccess;
     struct PhotoJob {

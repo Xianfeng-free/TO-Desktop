@@ -519,6 +519,8 @@
                                                  Checked="OnWidgetCategoryChecked" />
                                     <RadioButton GroupName="widgetcategory" Content="System" Tag="System" Style="{StaticResource SegmentStyle}"
                                                  Checked="OnWidgetCategoryChecked" />
+                                    <RadioButton GroupName="widgetcategory" Content="Others" Tag="Others" Style="{StaticResource SegmentStyle}"
+                                                 Checked="OnWidgetCategoryChecked" />
                                 </local:SegmentTrack>
                             </Grid>
                             <StackPanel x:Name="WidgetGallery" Spacing="16" />

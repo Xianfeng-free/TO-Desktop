@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     private sealed record WidgetChoice(string Kind, string Size, string Name, string Note, string Category);
 
     // The gallery's groups, in order; a segmented control above shows all of them or one.
-    private static readonly string[] WidgetCategoryNames = ["Clock", "Weather", "Calendar", "Productivity", "Photos", "Music", "System"];
+    private static readonly string[] WidgetCategoryNames = ["Clock", "Weather", "Calendar", "Productivity", "Photos", "Music", "System", "Others"];
 
     private static WidgetChoice[] WidgetChoices =>
     [
@@ -42,6 +42,9 @@ public sealed partial class MainWindow
         new("bluetooth", "medium", Loc.T("Bluetooth devices"), Loc.T("Name and battery"), "System"),
         new("network", "small", Loc.T("Network"), Loc.T("Down and up rates, with the last minute"), "System"),
         new("network", "medium", Loc.T("Network"), Loc.T("Rates, the last minute and this session's traffic"), "System"),
+        new("water", "small", Loc.T("Water tracker"), Loc.T("Water today"), "Others"),
+        new("water", "medium", Loc.T("Water tracker"), Loc.T("Track cups of water over the last seven days"), "Others"),
+        new("water", "large", Loc.T("Water tracker"), Loc.T("Track cups of water over the last seven days"), "Others"),
     ];
 
     private readonly Dictionary<string, FrameworkElement> _widgetSections = [];

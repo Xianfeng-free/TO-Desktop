@@ -37,13 +37,17 @@ size_t StepAhead(const std::wstring& text, size_t i)
     return std::min(i + 1, text.size());
 }
 
-std::wstring ShelfHoverKey(const std::vector<WidgetHit>& hits, const std::optional<D2D1_POINT_2F>& pt)
+constexpr int kWaterGoalUp = 14, kWaterGoalDown = 15;
+
+std::wstring WidgetHoverKey(const std::vector<WidgetHit>& hits, const std::optional<D2D1_POINT_2F>& pt)
 {
     if (!pt)
         return {};
     for (const WidgetHit& h : hits) {
-        if ((h.id == L"shelf-add" || h.id.starts_with(L"shelf:")) && pt->x >= h.rect.left && pt->x < h.rect.right && pt->y >= h.rect.top &&
-            pt->y < h.rect.bottom) {
+        if ((h.id.starts_with(L"water:") || h.id == L"shelf-add" || h.id.starts_with(L"shelf:")) && pt->x >= h.rect.left && pt->x < h.rect.right &&
+            pt->y >= h.rect.top && pt->y < h.rect.bottom) {
+            if (h.id.starts_with(L"water:"))
+                return h.id;
             const bool insideCell = pt->x >= h.rect.left + 2 && pt->x < h.rect.right - 2 && pt->y >= h.rect.top + 2 && pt->y < h.rect.bottom - 2;
             return h.id + (insideCell ? L"|1" : L"|0");
         }
@@ -106,6 +110,13 @@ int DesktopWidgets::GripAt(const Widget& w, POINT screen) const
     int g = int(std::lround(kGrip * w.surface->Scale()));
     if (screen.y < r.bottom - g || !PtInRect(&r, screen))
         return 0;
+    // Small faces place part of the stepper inside the corner's 32-DIP grab area.
+    if (w.kind == WidgetKind::Water) {
+        const auto pt = w.surface->ScreenToContent(screen);
+        const auto key = WidgetHoverKey(w.hits, D2D1::Point2F(float(pt.x) / w.surface->Scale(), float(pt.y) / w.surface->Scale()));
+        if (key == L"water:add" || key == L"water:undo")
+            return 0;
+    }
     return screen.x < r.left + g ? -1 : screen.x >= r.right - g ? 1 : 0;
 }
 
@@ -132,6 +143,18 @@ void DesktopWidgets::DragSize(Widget& w, POINT screen)
     }
     if (!WidgetSupports(w.kind, size))
         return;
+    // Within a linked column a height change moves its siblings. A width
+    // change needs its own free cell and is committed on release.
+    if (w.content.stackOrder) {
+        w.columnResize = size;
+        if (size != w.size && WidgetCols(size) == WidgetCols(w.size)) {
+            w.size = size;
+            w.content.scroll = 0;
+            RefitToGrid(true);
+            w.surface->Invalidate();
+        }
+        return;
+    }
     // The column that keeps the fixed side where it was: within half a cell, or the widget stays
     // as it is.
     int col = -1;
@@ -241,7 +264,7 @@ bool DesktopWidgets::OnMouseLeave(Widget& w) const
     return true;
 }
 
-bool DesktopWidgets::OnLButtonDown(Widget& w)
+bool DesktopWidgets::OnLButtonDown(Widget& w, LPARAM lp)
 {
     EndAnyEdit(&w);
     if (IsShelfBox(w.kind) && w.content.editing)
@@ -251,12 +274,12 @@ bool DesktopWidgets::OnLButtonDown(Widget& w)
     w.shelfDragPath.clear();
     w.shelfDragging = false;
     w.shelfSecondClick = false;
-    GetCursorPos(&w.downAt);
+    w.downAt = w.surface->ContentToScreen({GET_X_LPARAM(lp), GET_Y_LPARAM(lp)});
     w.downRect = w.surface->Rect();
     int grip = GripAt(w, w.downAt);
     w.growLeft = grip < 0;
     w.resizing = grip != 0;
-    w.downSize = w.size;
+    w.downSize = w.columnResize = w.size;
     w.downCol = w.col;
     if (w.resizing) {
         EndEdit(w);
@@ -303,13 +326,13 @@ bool DesktopWidgets::OnMouseMove(Widget& w)
         w.hover = true;
         w.surface->Invalidate();
     }
-    if (IsShelfBox(w.kind)) {
+    if (IsShelfBox(w.kind) || w.kind == WidgetKind::Water) {
         POINT at;
         GetCursorPos(&at);
         const POINT c = w.surface->ScreenToContent(at);
         const D2D1_POINT_2F next = D2D1::Point2F(float(c.x) / w.surface->Scale(), float(c.y) / w.surface->Scale());
-        const std::wstring prevHit = ShelfHoverKey(w.hits, w.content.pointer);
-        const std::wstring nextHit = ShelfHoverKey(w.hits, next);
+        const std::wstring prevHit = WidgetHoverKey(w.hits, w.content.pointer);
+        const std::wstring nextHit = WidgetHoverKey(w.hits, next);
         w.content.pointer = next;
         if (w.shelfDragging || nextHit != prevHit)
             w.surface->Invalidate();
@@ -361,12 +384,20 @@ void DesktopWidgets::FinishResize(Widget& w)
 {
     if (w.glideMs <= 0)
         w.surface->ReserveResize(D2D1::SizeF());
+    if (w.content.stackOrder) {
+        if (WidgetCols(w.columnResize) != WidgetCols(w.size))
+            Resize(w, w.columnResize);
+        if (w.size != w.downSize)
+            Save();
+        return;
+    }
     if (w.size != w.downSize) {
         w.savedCol = w.col;
         w.savedRow = w.row;
         w.overflowHidden = false;
         if (w.kind == WidgetKind::Photos)
             LoadPhoto(w, false); // the same photo, cropped for the new size
+        RefitToGrid(true);
         Save();
         Log(L"widgets: %s resized to %s at %d,%d", NameOf(w.kind), SizeName(w.size), w.col, w.row);
     }
@@ -376,10 +407,20 @@ void DesktopWidgets::FinishDrag(Widget& w)
 {
     // Snaps to the nearest free place on the release display (or returns if none) and glides there.
     RECT cur = w.surface->Rect();
-    if (IsShelfBox(w.kind) && w.content.rolledUp)
-        cur.bottom = cur.top + LONG(std::lround(WidgetHeight(w.size) * w.surface->Scale()));
     POINT releasePt{};
     GetCursorPos(&releasePt);
+    if (DockFoldedShelf(w, cur, releasePt)) {
+        RefitToGrid(true);
+        Save();
+        Restack();
+        return;
+    }
+    WidgetSize cell = w.size;
+    if (IsShelfBox(w.kind) && w.content.rolledUp) {
+        if (cell == WidgetSize::Large)
+            cell = WidgetSize::Medium;
+        cur.bottom = cur.top + LONG(std::lround(WidgetHeight(cell) * w.surface->Scale()));
+    }
     std::vector<WidgetDisplay> active;
     for (const WidgetDisplay& d : displays_)
         if (IsDisplayActive(d.id))
@@ -388,8 +429,14 @@ void DesktopWidgets::FinishDrag(Widget& w)
     occupied.reserve(widgets_.size());
     for (const auto& other : widgets_)
         if (other.get() != &w && other->displayActive && !other->overflowHidden)
-            occupied.push_back({other->display, other->size, other->col, other->row});
-    const WidgetDropTarget drop = ResolveWidgetDropTarget(active, w.display, w.col, w.row, w.size, cur, releasePt, onRight_, occupied);
+            occupied.push_back({other->display, other->size, other->col, other->row, other->OccupiedRows()});
+    const WidgetDropTarget drop = ResolveWidgetDropTarget(active, w.display, w.col, w.row, cell, cur, releasePt, onRight_, occupied);
+    if (!drop.changed) {
+        Place(w, true);
+        Restack();
+        return;
+    }
+    DetachShelf(w);
     const bool displayChanged = drop.display != w.display;
     w.display = drop.display;
     w.col = drop.col;
@@ -397,7 +444,7 @@ void DesktopWidgets::FinishDrag(Widget& w)
     w.savedCol = w.col;
     w.savedRow = w.row;
     w.overflowHidden = false;
-    Place(w, true);
+    RefitToGrid(true);
     if (displayChanged && w.kind == WidgetKind::Photos)
         LoadPhoto(w, false);
     Save();
@@ -492,7 +539,9 @@ void DesktopWidgets::HoverShelfTarget(Widget& source, Widget* target)
 void DesktopWidgets::ToggleShelf(Widget& w)
 {
     w.content.rolledUp = !w.content.rolledUp;
-    Place(w, true);
+    if (w.content.rolledUp)
+        JoinFoldedNeighbors(w);
+    RefitToGrid(true);
     w.surface->Invalidate();
     Save();
 }
@@ -594,10 +643,11 @@ bool DesktopWidgets::OnLButtonUpOrCapture(Widget& w, UINT m, LPARAM lp)
     else if (dragged)
         FinishDrag(w);
     else if (m == WM_LBUTTONUP && !selected) {
+        const POINT content{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         if (Editable(w.kind))
-            Click(w, POINT{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)});
+            Click(w, content);
         else
-            Activate(w);
+            Activate(w, content);
     }
     return true;
 }
@@ -627,12 +677,12 @@ bool DesktopWidgets::Message(Widget& w, UINT m, WPARAM wp, LPARAM lp, LRESULT& r
     case WM_MOUSEWHEEL: return OnMouseWheel(w, wp);
     case WM_SETCURSOR: return UpdateCursor(w, lp, r);
     case WM_MOUSELEAVE: return OnMouseLeave(w);
-    case WM_LBUTTONDOWN: return OnLButtonDown(w);
+    case WM_LBUTTONDOWN: return OnLButtonDown(w, lp);
     case WM_MOUSEMOVE: return OnMouseMove(w);
     case WM_LBUTTONUP:
     case WM_CAPTURECHANGED: return OnLButtonUpOrCapture(w, m, lp);
     case WM_RBUTTONUP: Menu(w); return true;
-    case WM_LBUTTONDBLCLK:
+    case WM_LBUTTONDBLCLK: return w.kind == WidgetKind::Water ? OnLButtonDown(w, lp) : true;
     case WM_RBUTTONDOWN: return true;
     case WM_CHAR:
     case WM_KEYDOWN: return w.content.editing && Key(w, m, wp);
@@ -642,11 +692,16 @@ bool DesktopWidgets::Message(Widget& w, UINT m, WPARAM wp, LPARAM lp, LRESULT& r
     }
 }
 
-bool DesktopWidgets::ActivateHit(Widget& w)
+void DesktopWidgets::UpdateWater(Widget& w, WaterAction action)
 {
-    POINT p;
-    GetCursorPos(&p);
-    const POINT c = w.surface->ScreenToContent(p);
+    SYSTEMTIME today{};
+    GetLocalTime(&today);
+    w.content.water.errorUntil = ChangeWater(action, today) ? 0 : ClockMs() + 2200;
+    InvalidateKind(WidgetKind::Water);
+}
+
+bool DesktopWidgets::ActivateHit(Widget& w, POINT c)
+{
     const float s = w.surface->Scale(), x = float(c.x) / s, y = float(c.y) / s;
     std::wstring id;
     for (const WidgetHit& h : w.hits)
@@ -656,6 +711,13 @@ bool DesktopWidgets::ActivateHit(Widget& w)
         }
     if (id.empty())
         return false;
+    if (w.kind == WidgetKind::Water) {
+        if (id == L"water:add" || id == L"water:undo") {
+            UpdateWater(w, id == L"water:add" ? WaterAction::Add : WaterAction::Undo);
+            w.surface->Ripple(x, y);
+        }
+        return true;
+    }
     if (id.starts_with(L"music:")) {
         if (!media_)
             return true;
@@ -692,13 +754,10 @@ bool DesktopWidgets::ActivateHit(Widget& w)
     return false;
 }
 
-void DesktopWidgets::Activate(Widget& w)
+void DesktopWidgets::Activate(Widget& w, POINT c)
 {
-    if (ActivateHit(w))
+    if (ActivateHit(w, c) || w.kind == WidgetKind::Water)
         return;
-    POINT p;
-    GetCursorPos(&p);
-    POINT c = w.surface->ScreenToContent(p);
     float s = w.surface->Scale();
     w.surface->Ripple(float(c.x) / s, float(c.y) / s);
     std::wstring open;
@@ -1249,6 +1308,14 @@ void DesktopWidgets::KindMenu(Widget& w, std::vector<MenuEntry>& entries, std::w
         entries.push_back({Tr(L"Choose city…"), kCities});
         entries.push_back({});
     }
+    if (w.kind == WidgetKind::Water) {
+        SYSTEMTIME now{};
+        GetLocalTime(&now);
+        const auto week = WaterWeek(now);
+        entries.push_back({Tr(L"Daily goal +1 cup"), kWaterGoalUp, false, !week.available || week.goal >= 99});
+        entries.push_back({Tr(L"Daily goal −1 cup"), kWaterGoalDown, false, !week.available || week.goal <= 1});
+        entries.push_back({});
+    }
     ShelfMenu(w, entries, unpin);
     if (w.kind == WidgetKind::Reminders) {
         bool anyDone = std::ranges::any_of(w.content.items, [](const Reminder& r) { return r.done; });
@@ -1318,6 +1385,10 @@ void DesktopWidgets::Menu(Widget& w)
             wd.surface->Invalidate();
             return;
         }
+        if (wd.kind == WidgetKind::Water && (cmd == kWaterGoalUp || cmd == kWaterGoalDown)) {
+            UpdateWater(wd, cmd == kWaterGoalUp ? WaterAction::RaiseGoal : WaterAction::LowerGoal);
+            return;
+        }
         if (ShelfCommand(wd, cmd, unpin))
             return;
         switch (cmd) {
@@ -1337,219 +1408,6 @@ void DesktopWidgets::Menu(Widget& w)
         default: break;
         }
     });
-}
-
-// ---- the organizer box's own items ----
-
-namespace {
-
-constexpr int kShelfAdd = 40, kShelfNames = 41, kShelfRename = 43, kRestoreFile = 46, kRestoreAll = 47, kRevealFile = 48;
-
-} // namespace
-
-void DesktopWidgets::ShelfMenu(Widget& w, std::vector<MenuEntry>& entries, std::wstring& item) const
-{
-    if (!IsShelfBox(w.kind))
-        return;
-    entries.push_back({Tr(L"Rename box"), kShelfRename});
-    entries.push_back({Tr(L"Add files\u2026"), kShelfAdd});
-    entries.push_back({Tr(L"Restore all to desktop"), kRestoreAll});
-    // The small box has no room for names: they show under the pointer only.
-    const bool compact = w.size == WidgetSize::Small; // not `small`: rpcndr.h defines it
-    entries.push_back({Tr(L"Show names"), kShelfNames, !compact && !w.content.hideNames, compact});
-    POINT at;
-    GetCursorPos(&at);
-    const POINT c = w.surface->ScreenToContent(at);
-    const float s = w.surface->Scale(), x = float(c.x) / s, y = float(c.y) / s;
-    for (const WidgetHit& h : w.hits)
-        if (h.id.starts_with(L"shelf:") && x >= h.rect.left && x < h.rect.right && y >= h.rect.top && y < h.rect.bottom) {
-            item = h.id.substr(6);
-            entries.push_back({Tr(L"Restore to desktop"), kRestoreFile});
-            entries.push_back({Tr(L"Open containing folder"), kRevealFile});
-            break;
-        }
-    entries.push_back({});
-}
-
-bool DesktopWidgets::ShelfCommand(Widget& w, int cmd, const std::wstring& item)
-{
-    switch (cmd) {
-    case kRestoreFile: {
-        FileRequest request;
-        request.action = FileRequest::Action::RestoreOne;
-        request.path = item;
-        shelf_->Request(std::move(request));
-        return true;
-    }
-    case kRestoreAll: {
-        FileRequest request;
-        request.action = FileRequest::Action::RestoreAll;
-        shelf_->Request(std::move(request));
-        return true;
-    }
-    case kRevealFile: {
-        if (auto* id = ILCreateFromPathW(item.c_str())) {
-            SHOpenFolderAndSelectItems(id, 0, nullptr, 0);
-            CoTaskMemFree(id);
-        }
-        return true;
-    }
-    case kShelfAdd: PickShelfFiles(w); return true;
-    case kShelfRename: StartEdit(w, -1); return true;
-    case kShelfNames:
-        w.content.hideNames = !w.content.hideNames;
-        w.content.scroll = 0;
-        break;
-    default: return false;
-    }
-    ShelfChanged();
-    return true;
-}
-
-// The box's add button: picked files are moved into the box's folder.
-void DesktopWidgets::PickShelfFiles(Widget& w)
-{
-    winrt::com_ptr<IFileOpenDialog> dialog;
-    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(dialog.put()))))
-        return;
-    FILEOPENDIALOGOPTIONS o = 0;
-    dialog->GetOptions(&o);
-    dialog->SetOptions(o | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_NODEREFERENCELINKS);
-    dialog->SetTitle(Tr(L"Add files to the box"));
-    winrt::com_ptr<IShellItem> desktop;
-    if (SUCCEEDED(SHGetKnownFolderItem(FOLDERID_Desktop, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(desktop.put()))))
-        dialog->SetFolder(desktop.get());
-    Widget* wp = &w;
-    winrt::com_ptr<IShellItemArray> items;
-    if (FAILED(dialog->Show(host_)) || FAILED(dialog->GetResults(items.put())) || !Has(wp)) // the dialog ran its own message loop
-        return;
-    const std::wstring cell = ShelfCellName(wp->content);
-    DWORD n = 0;
-    items->GetCount(&n);
-    std::vector<std::wstring> pickedPaths;
-    pickedPaths.reserve(n);
-    for (DWORD i = 0; i < n; ++i) {
-        winrt::com_ptr<IShellItem> item;
-        PWSTR path = nullptr;
-        if (FAILED(items->GetItemAt(i, item.put())) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)))
-            continue;
-        pickedPaths.emplace_back(path);
-        CoTaskMemFree(path);
-    }
-    for (const auto& path : pickedPaths) {
-        FileRequest request;
-        request.action = FileRequest::Action::MoveToCell;
-        request.path = path;
-        request.cell = cell;
-        shelf_->Request(std::move(request));
-    }
-}
-
-// ---- files dropped on a box ----
-
-struct DesktopWidgets::ShelfDropTarget : winrt::implements<ShelfDropTarget, IDropTarget> {
-    DesktopWidgets* owner;
-    HWND hwnd;
-    bool accepts = false;
-    ShelfDropTarget(DesktopWidgets* o, HWND h) : owner(o), hwnd(h) {}
-
-    static bool HasFiles(IDataObject* data)
-    {
-        FORMATETC fe{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
-        return data && data->QueryGetData(&fe) == S_OK;
-    }
-
-    static std::vector<std::wstring> Paths(IDataObject* data)
-    {
-        std::vector<std::wstring> out;
-        FORMATETC fe{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
-        STGMEDIUM sm{};
-        if (!data || FAILED(data->GetData(&fe, &sm)))
-            return out;
-        if (auto* drop = static_cast<HDROP>(GlobalLock(sm.hGlobal))) {
-            const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
-            for (UINT i = 0; i < count && i < 256; ++i) {
-                const UINT len = DragQueryFileW(drop, i, nullptr, 0);
-                if (!len)
-                    continue;
-                std::wstring path(size_t(len) + 1, L'\0');
-                const UINT copied = DragQueryFileW(drop, i, path.data(), UINT(path.size()));
-                if (copied)
-                    out.emplace_back(path.data(), copied);
-            }
-            GlobalUnlock(sm.hGlobal);
-        }
-        ReleaseStgMedium(&sm);
-        return out;
-    }
-
-    void Hover(bool on)
-    {
-        if (Widget* w = owner ? owner->ShelfByHwnd(hwnd) : nullptr; w && w->content.dropHover != on) {
-            w->content.dropHover = on;
-            if (w->surface)
-                w->surface->Invalidate();
-        }
-    }
-
-    HRESULT __stdcall DragEnter(IDataObject* data, DWORD, POINTL, DWORD* effect) override
-    {
-        accepts = HasFiles(data);
-        Hover(accepts);
-        if (effect)
-            *effect = accepts ? DROPEFFECT_MOVE : DROPEFFECT_NONE;
-        return S_OK;
-    }
-
-    HRESULT __stdcall DragOver(DWORD, POINTL, DWORD* effect) override
-    {
-        if (effect)
-            *effect = accepts ? DROPEFFECT_MOVE : DROPEFFECT_NONE;
-        return S_OK;
-    }
-
-    HRESULT __stdcall DragLeave() override
-    {
-        Hover(false);
-        return S_OK;
-    }
-
-    HRESULT __stdcall Drop(IDataObject* data, DWORD, POINTL, DWORD* effect) override
-    {
-        Hover(false);
-        if (effect)
-            *effect = DROPEFFECT_NONE;
-        auto paths = accepts ? Paths(data) : std::vector<std::wstring>{};
-        accepts = false;
-        if (paths.empty() || !owner)
-            return S_OK;
-        if (Widget* w = owner->ShelfByHwnd(hwnd)) {
-            owner->DropOnShelf(*w, paths);
-            if (effect)
-                *effect = DROPEFFECT_MOVE;
-        }
-        return S_OK;
-    }
-};
-
-DesktopWidgets::Widget* DesktopWidgets::ShelfByHwnd(HWND hwnd) const
-{
-    for (const auto& w : widgets_)
-        if (w->surface && w->surface->Hwnd() == hwnd)
-            return w.get();
-    return nullptr;
-}
-
-void DesktopWidgets::RegisterShelfDrop(Widget& w)
-{
-    if (w.dropTarget || !w.surface)
-        return;
-    auto target = winrt::make<ShelfDropTarget>(this, w.surface->Hwnd());
-    if (FAILED(RegisterDragDrop(w.surface->Hwnd(), target.get()))) {
-        Log(L"widgets: a box could not accept dropped files");
-        return;
-    }
-    w.dropTarget = target;
 }
 
 } // namespace to

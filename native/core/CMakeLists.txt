@@ -136,7 +136,9 @@ add_library(to_core_lib STATIC
     ui/control_weather.cpp
     ui/desktop_widgets.cpp
     ui/widget_input.cpp
+    ui/widget_shelf_actions.cpp
     ui/widget_storage.cpp
+    ui/widget_shelf_layout.cpp
     ui/widget_stacking.cpp
     ui/folder_stack_popup.cpp
     ui/genie_minimize.cpp
@@ -172,6 +174,7 @@ add_library(to_core_lib STATIC
     ui/window_peek.cpp
     ui/window_preview.cpp
     ui/widget_faces.cpp
+    ui/widget_water.cpp
     ui/widget_weather_face.cpp
     ui/widget_extra_faces.cpp
     shell/notification_listener.cpp

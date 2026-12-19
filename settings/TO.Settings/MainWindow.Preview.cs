@@ -651,7 +651,7 @@ public sealed partial class MainWindow
 
     // A widget on the map: where it is in the core's grid, its card (its glass and its face), and
     // what the face was drawn for.
-    private readonly record struct GroupPreview(string? Title, bool RolledUp, bool HideNames);
+    private readonly record struct GroupPreview(string? Title, bool RolledUp, bool HideNames, int StackOrder, double Offset = 0);
     private sealed class MapCard
     {
         public required (string Kind, string Size, int Col, int Row) Cell;
@@ -884,7 +884,7 @@ public sealed partial class MainWindow
             double left = CurrentSettings.WidgetsOnRight
                 ? waRight - WMargin - col * step - w
                 : waLeft + WMargin + col * step;
-            double top = waTop + WMargin + row * step;
+            double top = waTop + WMargin + row * step + group.Offset;
             tiles.Add(new GlassTile(left * k, top * kh, w * k, h * kh, Design.RadiusXl * Math.Min(k, kh)));
             faces.Add((kind, size, cities, group));
             cells.Add((kind, size, col, row));
@@ -978,17 +978,46 @@ public sealed partial class MainWindow
     {
         cols = Math.Max(1, cols);
         rows = Math.Max(1, rows);
-        int count = raw.Count;
+        // Mirror RefitShelfGrid. A folded column has a single grid footprint, but
+        // the preview still paints each title at its own offset inside that footprint.
+        const double Step = WCell + WGap, StackGap = 8;
+        static int RowsFor(double height) => (int)Math.Ceiling((height + WGap) / Step);
+        var blocks = new List<(int Col, int Row, int Width, int Height)>();
+        var members = new (int Block, double Offset)[raw.Count];
+        var groups = Enumerable.Range(0, raw.Count).GroupBy(i =>
+            (raw[i].Col, raw[i].Row, WidgetSpan(raw[i].Size).Cols, Key: raw[i].Group.StackOrder > 0 ? -1 : i));
+        foreach (var group in groups)
+        {
+            double used = 0;
+            foreach (int i in group.OrderBy(i => raw[i].Group.StackOrder))
+            {
+                var item = raw[i];
+                var (width, height) = WidgetSpan(item.Size);
+                double h = item.Group.RolledUp ? WidgetFaces.GroupBarHeight : height * Step - WGap;
+                if (used == 0 || RowsFor(used + StackGap + h) > rows)
+                {
+                    blocks.Add(default);
+                    used = 0;
+                }
+                double offset = used == 0 ? 0 : used + StackGap;
+                members[i] = (blocks.Count - 1, offset);
+                used = offset + h;
+                int span = RowsFor(used);
+                int anchor = group.Count() > 1 ? Math.Clamp(item.Row, 0, Math.Max(0, rows - span)) : item.Row;
+                blocks[^1] = (item.Col, anchor, width, span);
+            }
+        }
+        int count = blocks.Count;
         var resolved = new (int Col, int Row, bool Visible)[count];
         var placed = new List<int>(count);
         var displaced = new List<int>();
-        bool Fits(int c, int r, string size)
+        bool Fits(int c, int r, int index)
         {
-            var (sc, sr) = WidgetSpan(size);
+            var (_, _, sc, sr) = blocks[index];
             if (c < 0 || r < 0 || c + sc > cols || r + sr > rows) return false;
             foreach (int j in placed)
             {
-                var (oc, or) = WidgetSpan(raw[j].Size);
+                var (_, _, oc, or) = blocks[j];
                 if (c < resolved[j].Col + oc && resolved[j].Col < c + sc && r < resolved[j].Row + or && resolved[j].Row < r + sr)
                 {
                     return false;
@@ -998,9 +1027,9 @@ public sealed partial class MainWindow
         }
         for (int i = 0; i < count; i++)
         {
-            if (Fits(raw[i].Col, raw[i].Row, raw[i].Size))
+            if (Fits(blocks[i].Col, blocks[i].Row, i))
             {
-                resolved[i] = (raw[i].Col, raw[i].Row, true);
+                resolved[i] = (blocks[i].Col, blocks[i].Row, true);
                 placed.Add(i);
             }
             else
@@ -1017,8 +1046,8 @@ public sealed partial class MainWindow
             {
                 for (int c = 0; c < cols; c++)
                 {
-                    if (!Fits(c, r, raw[i].Size)) continue;
-                    double dc = c - raw[i].Col, dr = r - raw[i].Row, d = dc * dc + dr * dr;
+                    if (!Fits(c, r, i)) continue;
+                    double dc = c - blocks[i].Col, dr = r - blocks[i].Row, d = dc * dc + dr * dr;
                     if (!found || d < bestDist)
                     {
                         bestDist = d;
@@ -1033,10 +1062,12 @@ public sealed partial class MainWindow
             placed.Add(i);
         }
         var outList = new List<(string Kind, string Size, int Col, int Row, IReadOnlyList<string> Cities, GroupPreview Group)>(placed.Count);
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < raw.Count; i++)
         {
-            if (resolved[i].Visible)
-                outList.Add((raw[i].Kind, raw[i].Size, resolved[i].Col, resolved[i].Row, raw[i].Cities, raw[i].Group));
+            var (block, offset) = members[i];
+            var pos = resolved[block];
+            if (pos.Visible)
+                outList.Add((raw[i].Kind, raw[i].Size, pos.Col, pos.Row, raw[i].Cities, raw[i].Group with { Offset = offset }));
         }
         return outList;
     }
@@ -1085,7 +1116,7 @@ public sealed partial class MainWindow
                         ? [.. a.Select(c => c is JsonValue v && v.TryGetValue(out string? s) ? s : "")]
                         : [];
                     GroupPreview group = kind == "deskbox"
-                        ? new((string?)o["groupTitle"], (bool?)o["rolledUp"] ?? false, (bool?)o["hideNames"] ?? false)
+                        ? new((string?)o["groupTitle"], (bool?)o["rolledUp"] ?? false, (bool?)o["hideNames"] ?? false, (int?)o["stackOrder"] ?? 0)
                         : default;
                     widgets.Add((kind, size, col, row, cities, group));
                 }

@@ -876,6 +876,7 @@ void PaintWidget(Canvas& c, WidgetKind kind, WidgetSize size, WidgetMaterial mat
     case WidgetKind::Photos: PaintPhotos(c, content, p, fw, fh); break;
     case WidgetKind::Weather: PaintWeatherFace(c, size, world, p, fw, fh); break;
     case WidgetKind::Bluetooth: PaintBluetooth(c, size, world, p, fw, fh); break;
+    case WidgetKind::Water: PaintWaterFace(c, size, content, world.now, p, hits); break;
     case WidgetKind::Network: PaintNetworkFace(c, size, world, p, fw, fh); break;
     case WidgetKind::Music: PaintMusicFace(c, size, world, p, fw, fh, hits); break;
     case WidgetKind::DeskBox: PaintShelfFace(c, kind, size, content, world, p, fw, fh, hits); break;

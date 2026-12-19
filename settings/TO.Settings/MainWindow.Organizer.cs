@@ -229,7 +229,7 @@ public sealed partial class MainWindow
             double left = CurrentSettings.WidgetsOnRight
                 ? waRight - WMargin - col * step - w
                 : waLeft + WMargin + col * step;
-            double top = waTop + WMargin + row * step;
+            double top = waTop + WMargin + row * step + group.Offset;
             tiles.Add(new GlassTile(left * k, top * kh, w * k, h * kh, Design.RadiusXl * Math.Min(k, kh)));
             faces.Add((kind, size, cities, group));
             cells.Add((kind, size, col, row));

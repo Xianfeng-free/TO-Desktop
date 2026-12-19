@@ -7,6 +7,88 @@
 
 using namespace to;
 
+TEST(ShelfColumnTest, ThreeTitlesShareOneCellAndExpandInOrder)
+{
+    std::vector<WidgetGridSlot> grid{
+        {WidgetSize::Small, 0, 0, 0, 0, false, 3, true},
+        {WidgetSize::Small, 0, 0, 0, 0, false, 1, true},
+        {WidgetSize::Small, 0, 0, 0, 0, false, 2, true},
+        {WidgetSize::Small, 0, 1},
+    };
+    RefitShelfGrid(grid, 2, 4);
+    EXPECT_EQ(grid[0].Rows(), 1);
+    EXPECT_FLOAT_EQ(grid[1].offset, 0);
+    EXPECT_FLOAT_EQ(grid[2].offset, 60);
+    EXPECT_FLOAT_EQ(grid[0].offset, 120);
+    EXPECT_EQ(grid[3].row, 1);
+
+    grid[1].folded = false;
+    RefitShelfGrid(grid, 2, 4);
+    EXPECT_EQ(grid[1].Rows(), 2);
+    EXPECT_FLOAT_EQ(grid[2].offset, 180);
+    EXPECT_FLOAT_EQ(grid[0].offset, 240);
+    EXPECT_FALSE(grid[3].overflowHidden);
+    EXPECT_TRUE(grid[3].col > 0 || grid[3].row >= 2);
+    grid[2].folded = false;
+    RefitShelfGrid(grid, 2, 4);
+    EXPECT_EQ(grid[1].Rows(), 3);
+    EXPECT_FLOAT_EQ(grid[0].offset, 360);
+    grid[1].folded = grid[2].folded = true;
+    RefitShelfGrid(grid, 2, 4);
+    EXPECT_FLOAT_EQ(grid[0].offset, 120);
+    EXPECT_EQ(grid[3].row, 1);
+    EXPECT_EQ(grid[3].col, 0);
+}
+
+TEST(ShelfColumnTest, FoldedLargeOnlyNeedsOneRowAndOpeningAtBottomLiftsColumn)
+{
+    std::vector<WidgetGridSlot> grid{
+        {WidgetSize::Large, 1, 3, 0, 0, false, 1, true},
+        {WidgetSize::Medium, 1, 3, 0, 0, false, 2, true},
+        {WidgetSize::Small, 0, 3},
+    };
+    RefitShelfGrid(grid, 3, 4);
+    EXPECT_EQ(grid[0].row, 3);
+    EXPECT_EQ(grid[0].Rows(), 1);
+    grid[0].folded = false;
+    RefitShelfGrid(grid, 3, 4);
+    EXPECT_EQ(grid[1].row, 1);
+    EXPECT_FLOAT_EQ(grid[1].offset, 356);
+    EXPECT_EQ(grid[1].Rows(), 3);
+    EXPECT_EQ(grid[2].row, 3);
+    grid[0].folded = true;
+    RefitShelfGrid(grid, 3, 4);
+    EXPECT_EQ(grid[1].row, 3);
+}
+
+TEST(ShelfColumnTest, LegacyOnlyJoinsAdjacentFoldedTitlesOnTheSameDisplay)
+{
+    WidgetLayoutData data;
+    ASSERT_TRUE(ParseWidgetLayoutJson(LR"({"widgets":[
+        {"kind":"deskbox","size":"small","col":4,"row":2,"rolledUp":true},
+        {"kind":"deskbox","size":"small","col":4,"row":0,"rolledUp":true},
+        {"kind":"deskbox","size":"small","col":4,"row":1,"rolledUp":true},
+        {"kind":"deskbox","size":"small","col":4,"row":3},
+        {"kind":"deskbox","size":"small","col":4,"row":4,"rolledUp":true},
+        {"kind":"deskbox","size":"small","col":4,"row":3,"display":"B","rolledUp":true}
+    ]})",
+                                      L"A", data));
+    ASSERT_EQ(data.widgets.size(), 6u);
+    EXPECT_EQ(data.widgets[0].content.stackOrder, 3);
+    EXPECT_EQ(data.widgets[1].content.stackOrder, 1);
+    EXPECT_EQ(data.widgets[2].content.stackOrder, 2);
+    EXPECT_EQ(data.widgets[0].row, 0);
+    for (int i = 3; i < 6; ++i)
+        EXPECT_EQ(data.widgets[i].content.stackOrder, 0);
+    data.widgets[1].content.rolledUp = false;
+    data.widgets[3].content.rolledUp = true;
+    WidgetLayoutData roundTrip;
+    ASSERT_TRUE(ParseWidgetLayoutJson(SerializeWidgetLayoutJson(data), L"A", roundTrip));
+    EXPECT_EQ(roundTrip.widgets[1].content.stackOrder, 1);
+    EXPECT_EQ(roundTrip.widgets[3].content.stackOrder, 0);
+    EXPECT_EQ(roundTrip.widgets[4].content.stackOrder, 0);
+}
+
 // The card's own numbers come back from the shared layout, so the music widget draws its rows.
 TEST(WidgetLayoutTest, NowPlayingLayoutIsTheCard)
 {
